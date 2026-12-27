@@ -38,8 +38,16 @@ pub struct Bookmarks {
     /// The names of those that lead to something we cannot connect to.
     skipped: Vec<String>,
     problems: Vec<String>,
-    /// A folder that macOS keeps from us until the user chooses it.
-    pub blocked: Option<PathBuf>,
+    /// What macOS keeps from us until the user chooses it.
+    pub blocked: Vec<BlockedFolder>,
+}
+
+/// A folder with the bookmarks of another app that we may not read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockedFolder {
+    /// What the other app is called.
+    pub app: &'static str,
+    pub folder: PathBuf,
 }
 
 impl Bookmark {
@@ -103,7 +111,7 @@ impl Bookmarks {
         self.known += other.known;
         self.skipped.extend(other.skipped);
         self.problems.extend(other.problems);
-        self.blocked = self.blocked.take().or(other.blocked);
+        self.blocked.extend(other.blocked);
     }
 
     /// Adds what is in property lists. One that is damaged is no reason to go without the others.
@@ -124,7 +132,7 @@ impl Bookmarks {
     /// Adds what was in a folder of an app, unless macOS protects that from other apps.
     fn add_folder(
         &mut self,
-        app: &str,
+        app: &'static str,
         folder: PathBuf,
         found: io::Result<Self>,
     ) -> io::Result<()> {
@@ -134,10 +142,7 @@ impl Bookmarks {
                 if cfg!(target_os = "macos") && error.kind() == io::ErrorKind::PermissionDenied =>
             {
                 tracing::warn!(folder = %folder.display(), %error, "may not read bookmarks");
-                self.problems.push(text!(
-                    "macOS did not let Starport read the bookmarks of {app}. To allow it, choose their folder."
-                ));
-                self.blocked.get_or_insert(folder);
+                self.blocked.push(BlockedFolder { app, folder });
             }
             Err(error) => return Err(error),
         }
@@ -467,14 +472,15 @@ mod tests {
 
     #[test]
     #[cfg(target_os = "macos")]
-    fn says_which_folder_is_blocked() {
+    fn says_which_folders_are_blocked() {
         let mut all = Bookmarks::default();
         // What macOS answers for the data of other apps.
         let denied = || Err(io::Error::from_raw_os_error(1));
         all.add_folder("Test", "/first".into(), denied()).unwrap();
         all.add_folder("Test", "/second".into(), denied()).unwrap();
-        assert_eq!(all.blocked.as_deref(), Some(Path::new("/first")));
-        assert!(all.note().starts_with("macOS did not let Starport read the bookmarks of Test."));
+        let blocked = |folder: &str| BlockedFolder { app: "Test", folder: folder.into() };
+        assert_eq!(all.blocked, [blocked("/first"), blocked("/second")]);
+        assert_eq!(all.note(), "", "the app explains what to do");
         let other = Err(io::Error::from(io::ErrorKind::InvalidData));
         assert!(all.add_folder("Test", "/third".into(), other).is_err());
     }
