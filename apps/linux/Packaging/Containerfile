@@ -1,0 +1,38 @@
+# What it takes to build packages for both architectures, on either of them. It is the oldest system that has what the
+# app needs, as what is built on a system does not run on older ones.
+FROM docker.io/library/ubuntu:24.04 AS tools
+
+ENV DEBIAN_FRONTEND=noninteractive RUSTUP_HOME=/opt/rustup PATH=/opt/rustup/bin:$PATH
+
+# Libraries can only be installed for both architectures if they are at the same version. But those are on different
+# servers, and one often gets updates before the other. So this goes without any, and takes back those in the image.
+# What people get does not have these libraries inside, but uses those of their system.
+RUN set -eu; \
+    rm /etc/apt/sources.list.d/ubuntu.sources; \
+    for server in "amd64 http://archive.ubuntu.com/ubuntu" "arm64 http://ports.ubuntu.com/ubuntu-ports"; do \
+        printf 'Types: deb\nArchitectures: %s\nURIs: %s\nSuites: noble\nComponents: main universe\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+            $server >"/etc/apt/sources.list.d/${server%% *}.sources"; \
+    done; \
+    printf 'Package: *\nPin: release n=noble\nPin-Priority: 1001\n' >/etc/apt/preferences.d/noble; \
+    case "$(dpkg --print-architecture)" in \
+        amd64) dpkg --add-architecture arm64; compiler=g++-aarch64-linux-gnu ;; \
+        arm64) dpkg --add-architecture amd64; compiler=g++-x86-64-linux-gnu ;; \
+    esac; \
+    apt-get update; \
+    apt-get dist-upgrade -y --allow-downgrades; \
+    apt-get install -y --no-install-recommends \
+        appstream apt-utils ca-certificates cmake createrepo-c curl desktop-file-utils dpkg-dev file g++ gettext gnupg \
+        $compiler make pkgconf python3 rpm xz-utils
+
+RUN curl -fsSL https://sh.rustup.rs | CARGO_HOME=/opt/rustup sh -s -- -y --no-modify-path --profile minimal \
+    --target x86_64-unknown-linux-gnu --target aarch64-unknown-linux-gnu
+
+# These cannot be installed for both at the same time. Without mentioning Python, it would become one that does not run
+# here.
+FROM tools AS amd64
+RUN apt-get install -y --no-install-recommends libadwaita-1-dev:amd64 libgtk-4-dev:amd64 \
+    "python3:$(dpkg --print-architecture)"
+
+FROM tools AS arm64
+RUN apt-get install -y --no-install-recommends libadwaita-1-dev:arm64 libgtk-4-dev:arm64 \
+    "python3:$(dpkg --print-architecture)"

@@ -1,0 +1,18 @@
+[package]
+name = "starport-text"
+description = "What Starport says, in the language of the user"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+starport-text-macros = { path = "../starport-text-macros" }
+
+[dev-dependencies]
+# To find what is said in the code.
+proc-macro2 = { version = "1", features = ["span-locations"] }
+syn = "2"
+
+[lints]
+workspace = true

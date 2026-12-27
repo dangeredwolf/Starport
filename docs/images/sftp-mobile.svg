@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="376" height="756" viewBox="0 0 376 756" role="img" aria-labelledby="title desc">
+  <title id="title">SFTP throughput by client and workload</title>
+  <desc id="desc">Each pair shows upload above download. Higher rates are faster. Each workload has its own scale.</desc>
+  <style>
+    text { font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #212937; font-variant-numeric: tabular-nums }
+    .panel { fill: #fff; stroke: #d9e0e8 }
+    .rule { stroke: #e3e8ef }
+    .track { fill: #edf1f6 }
+    .upload { fill: #3269ed }
+    .download { fill: #0bb5a3 }
+    .title { font-size: 17px; font-weight: 650 }
+    .name { font-size: 16px; font-weight: 550 }
+    .strong { font-weight: 700 }
+    .key { font-size: 14px; font-weight: 500 }
+    .sub { font-size: 14px; fill: #586578 }
+    .icon { fill: none; stroke: #617289; stroke-width: 1.6; stroke-linejoin: round }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #f0f4fa }
+      .panel { fill: #0d1117; stroke: #303846 }
+      .rule { stroke: #262d39 }
+      .track { fill: #1d2633 }
+      .upload { fill: #477dff }
+      .download { fill: #2dd2bf }
+      .sub { fill: #a2afc1 }
+      .icon { stroke: #a2afc1 }
+    }
+    .title, .name { font-size: 14px } .sub { font-size: 13px } text { font-size: 14px }
+  </style>
+  <rect class="panel" x=".5" y=".5" width="375" height="755" rx="15"/>
+  <rect class="upload" x="84" y="18" width="11" height="11" rx="3"/>
+  <text x="102" y="28" class="key">Upload</text>
+  <rect class="download" x="182" y="18" width="11" height="11" rx="3"/>
+  <text x="200" y="28" class="key">Download</text>
+  <path class="rule" d="M14 44.5H362"/>
+  <path class="icon" transform="translate(13 58)" d="M5 2h8l5 5v13H5ZM13 2v6h5M8 12h7M8 16h5"/>
+  <text x="40" y="75" class="title">256 MiB file</text>
+  <text x="362" y="75" class="sub" text-anchor="end">Local · MiB/s</text>
+  <text x="14" y="110" class="name strong">Starport</text>
+  <rect class="track" x="136" y="93" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="93" width="166.49" height="9" rx="3"/>
+  <text x="362" y="102" class="strong" text-anchor="end">1,773</text>
+  <rect class="track" x="136" y="108" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="108" width="171.00" height="9" rx="3"/>
+  <text x="362" y="117" class="strong" text-anchor="end">1,821</text>
+  <path class="rule" d="M14 127.5H362"/>
+  <text x="14" y="155" class="name">OpenSSH</text>
+  <rect class="track" x="136" y="138" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="138" width="34.66" height="9" rx="3"/>
+  <text x="362" y="147" class="value" text-anchor="end">369</text>
+  <rect class="track" x="136" y="153" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="153" width="29.76" height="9" rx="3"/>
+  <text x="362" y="162" class="value" text-anchor="end">317</text>
+  <path class="rule" d="M14 172.5H362"/>
+  <text x="14" y="200" class="name">rclone</text>
+  <rect class="track" x="136" y="183" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="183" width="114.93" height="9" rx="3"/>
+  <text x="362" y="192" class="value" text-anchor="end">1,224</text>
+  <rect class="track" x="136" y="198" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="198" width="65.17" height="9" rx="3"/>
+  <text x="362" y="207" class="value" text-anchor="end">694</text>
+  <path class="rule" d="M14 217.5H362"/>
+  <text x="14" y="245" class="name">Cyberduck CLI</text>
+  <rect class="track" x="136" y="228" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="228" width="24.95" height="9" rx="3"/>
+  <text x="362" y="237" class="value" text-anchor="end">266</text>
+  <rect class="track" x="136" y="243" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="243" width="24.39" height="9" rx="3"/>
+  <text x="362" y="252" class="value" text-anchor="end">260</text>
+  <path class="rule" d="M14 268.5H362"/>
+  <path class="icon" transform="translate(13 290)" d="M5 2h8l5 5v13H5ZM13 2v6h5M8 12h7M8 16h5"/>
+  <text x="40" y="307" class="title">32 MiB file</text>
+  <text x="362" y="307" class="sub" text-anchor="end">100 ms RTT · MiB/s</text>
+  <text x="14" y="342" class="name strong">Starport</text>
+  <rect class="track" x="136" y="325" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="325" width="88.03" height="9" rx="3"/>
+  <text x="362" y="334" class="strong" text-anchor="end">18.3</text>
+  <rect class="track" x="136" y="340" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="340" width="171.00" height="9" rx="3"/>
+  <text x="362" y="349" class="strong" text-anchor="end">35.6</text>
+  <path class="rule" d="M14 359.5H362"/>
+  <text x="14" y="387" class="name">OpenSSH</text>
+  <rect class="track" x="136" y="370" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="370" width="57.74" height="9" rx="3"/>
+  <text x="362" y="379" class="value" text-anchor="end">12.0</text>
+  <rect class="track" x="136" y="385" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="385" width="51.48" height="9" rx="3"/>
+  <text x="362" y="394" class="value" text-anchor="end">10.7</text>
+  <path class="rule" d="M14 404.5H362"/>
+  <text x="14" y="432" class="name">rclone</text>
+  <rect class="track" x="136" y="415" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="415" width="51.82" height="9" rx="3"/>
+  <text x="362" y="424" class="value" text-anchor="end">10.8</text>
+  <rect class="track" x="136" y="430" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="430" width="57.83" height="9" rx="3"/>
+  <text x="362" y="439" class="value" text-anchor="end">12.1</text>
+  <path class="rule" d="M14 449.5H362"/>
+  <text x="14" y="477" class="name">Cyberduck CLI</text>
+  <rect class="track" x="136" y="460" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="460" width="59.38" height="9" rx="3"/>
+  <text x="362" y="469" class="value" text-anchor="end">12.4</text>
+  <rect class="track" x="136" y="475" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="475" width="32.87" height="9" rx="3"/>
+  <text x="362" y="484" class="value" text-anchor="end">6.8</text>
+  <path class="rule" d="M14 500.5H362"/>
+  <path class="icon" transform="translate(13 522)" d="M2 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 10h18"/>
+  <text x="40" y="539" class="title">16 × 16 KiB files</text>
+  <text x="362" y="539" class="sub" text-anchor="end">100 ms RTT · files/s</text>
+  <text x="14" y="574" class="name strong">Starport</text>
+  <rect class="track" x="136" y="557" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="557" width="171.00" height="9" rx="3"/>
+  <text x="362" y="566" class="strong" text-anchor="end">43.7</text>
+  <rect class="track" x="136" y="572" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="572" width="90.06" height="9" rx="3"/>
+  <text x="362" y="581" class="strong" text-anchor="end">23.0</text>
+  <path class="rule" d="M14 591.5H362"/>
+  <text x="14" y="619" class="name">OpenSSH</text>
+  <rect class="track" x="136" y="602" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="602" width="10.32" height="9" rx="3"/>
+  <text x="362" y="611" class="value" text-anchor="end">2.6</text>
+  <rect class="track" x="136" y="617" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="617" width="7.59" height="9" rx="3"/>
+  <text x="362" y="626" class="value" text-anchor="end">1.9</text>
+  <path class="rule" d="M14 636.5H362"/>
+  <text x="14" y="664" class="name">rclone</text>
+  <rect class="track" x="136" y="647" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="647" width="7.48" height="9" rx="3"/>
+  <text x="362" y="656" class="value" text-anchor="end">1.9</text>
+  <rect class="track" x="136" y="662" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="662" width="13.53" height="9" rx="3"/>
+  <text x="362" y="671" class="value" text-anchor="end">3.5</text>
+  <path class="rule" d="M14 681.5H362"/>
+  <text x="14" y="709" class="name">Cyberduck CLI</text>
+  <rect class="track" x="136" y="692" width="171" height="9" rx="3"/>
+  <rect class="upload" x="136" y="692" width="10.86" height="9" rx="3"/>
+  <text x="362" y="701" class="value" text-anchor="end">2.8</text>
+  <rect class="track" x="136" y="707" width="171" height="9" rx="3"/>
+  <rect class="download" x="136" y="707" width="9.17" height="9" rx="3"/>
+  <text x="362" y="716" class="value" text-anchor="end">2.3</text>
+</svg>

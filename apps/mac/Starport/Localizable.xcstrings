@@ -1,0 +1,1772 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "“%@”" : {
+      "comment" : "The name of a file, folder or server in quotation marks"
+    },
+    "“%@” (%@)" : {
+      "comment" : "The name of a server, and its host"
+    },
+    "“%@” accepts the key %@, which is locked with a passphrase." : {
+
+    },
+    "“%@” already exists in “%@”" : {
+
+    },
+    "“%@” asks: %@" : {
+
+    },
+    "“%@” couldn't be saved to the server" : {
+
+    },
+    "“%@” couldn't be shown in Finder" : {
+
+    },
+    "“%@” has another address now. Resume if it is still the same server" : {
+
+    },
+    "“%@” is a folder. Only files can be downloaded." : {
+
+    },
+    "“%@” is not on “%@” yet" : {
+
+    },
+    "“%@” is not on the server yet" : {
+
+    },
+    "“%@” is not saved any more" : {
+
+    },
+    "“%@” was changed on the server" : {
+
+    },
+    "“%@” was changed on the server as well" : {
+
+    },
+    "“%@” was deleted on the server" : {
+
+    },
+    "“Keep Both” renames the incoming file." : {
+
+    },
+    "“Keep Both” saves your copy under a new name. “Use Theirs” moves your copy to the Trash." : {
+
+    },
+    "“Save Again” restores the file on the server. “Discard Mine” moves your copy to the Trash." : {
+
+    },
+    "(and %lld more problems)" : {
+      "comment" : "Follows the first problem",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "(and %lld more problem)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "(and %lld more problems)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@" : {
+
+    },
+    "%@ (default)" : {
+
+    },
+    "%@ file" : {
+      "comment" : "Such as “TOML file”"
+    },
+    "%@ has a new type of key" : {
+
+    },
+    "%@ has passwordless sudo enabled." : {
+
+    },
+    "%@ left" : {
+      "comment" : "Such as “5 min left”"
+    },
+    "%@ of %@" : {
+      "comment" : "Such as “2 MB of 5 MB”"
+    },
+    "%@ of %@ files" : {
+
+    },
+    "%@ of %@ selected" : {
+      "comment" : "“2 of 5 items selected”"
+    },
+    "%@ of %@+ files" : {
+      "comment" : "Not all files are counted yet"
+    },
+    "%@ on %@" : {
+      "comment" : "A folder on a server"
+    },
+    "%@ requires elevated permissions." : {
+
+    },
+    "%@, %@" : {
+      "comment" : "“3 files, 2 MB”",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@. Trying again soon" : {
+      "comment" : "After the reason why it did not work"
+    },
+    "%@/s" : {
+      "comment" : "Per second"
+    },
+    "%lld active" : {
+      "comment" : "Transfers"
+    },
+    "%lld files" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files so far…" : {
+      "comment" : "While counting",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file so far…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files so far…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld folders couldn't be searched" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folder couldn't be searched"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folders couldn't be searched"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items" : {
+      "comment" : "Files and folders. Part of texts such as “Downloading 3 items”",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items are not on “%@” yet" : {
+
+    },
+    "%lld items on server" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item on server"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items on server"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld problems. %@" : {
+      "comment" : "The first one follows"
+    },
+    "%lld results" : {
+      "comment" : "How much a search has found",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld result"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld results"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld skipped" : {
+      "comment" : "How many files were not replaced"
+    },
+    "%lld transfers are still running and will be stopped." : {
+
+    },
+    "A name cannot be empty or contain “/”." : {
+
+    },
+    "A transfer is still running and will be stopped." : {
+
+    },
+    "About Starport" : {
+
+    },
+    "Access key:" : {
+
+    },
+    "Add Another Port" : {
+
+    },
+    "Address" : {
+
+    },
+    "After 1 Hour" : {
+
+    },
+    "After 5 Minutes" : {
+
+    },
+    "All buckets" : {
+
+    },
+    "All shared folders" : {
+
+    },
+    "All shares" : {
+
+    },
+    "Allow" : {
+
+    },
+    "Allow in System Settings…" : {
+
+    },
+    "Always Open With" : {
+
+    },
+    "Always trust this certificate" : {
+
+    },
+    "Anonymous" : {
+
+    },
+    "Anyone who can reach the address you entered will be able to use this tunnel. To use it only on the same computer, enter just a port." : {
+
+    },
+    "Apply" : {
+
+    },
+    "Apply to all conflicts" : {
+
+    },
+    "Ask" : {
+
+    },
+    "At login:" : {
+
+    },
+    "At once per server:" : {
+
+    },
+    "Automatic" : {
+
+    },
+    "Automatic (%@)" : {
+
+    },
+    "Back" : {
+
+    },
+    "Back/Forward" : {
+
+    },
+    "Background notifications" : {
+
+    },
+    "Books" : {
+
+    },
+    "Briefcase" : {
+
+    },
+    "Bring All to Front" : {
+
+    },
+    "Bucket" : {
+
+    },
+    "Bucket:" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Changing the permissions of %@" : {
+
+    },
+    "Check for updates automatically" : {
+
+    },
+    "Check for Updates…" : {
+
+    },
+    "Check the password for %@ on %@ and try again." : {
+
+    },
+    "Check the secret key for %@ on %@ and try again." : {
+
+    },
+    "Choose" : {
+
+    },
+    "Choose a private key." : {
+
+    },
+    "Choose files with bookmarks, or their folder." : {
+
+    },
+    "Choose Files…" : {
+
+    },
+    "Choose…" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Clear finished transfers:" : {
+
+    },
+    "Close" : {
+
+    },
+    "Cloud" : {
+
+    },
+    "Code" : {
+
+    },
+    "Command" : {
+
+    },
+    "Connect" : {
+
+    },
+    "Connect Anyway" : {
+
+    },
+    "Connect through:" : {
+
+    },
+    "Connect to Server" : {
+
+    },
+    "Connect to Server…" : {
+
+    },
+    "Connect when Starport starts" : {
+
+    },
+    "Connecting to “%@”…" : {
+
+    },
+    "Copied %@ to “%@”" : {
+
+    },
+    "Copied %@, with problems" : {
+
+    },
+    "Copies files to a folder on a server, and tells their paths there." : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy Link" : {
+
+    },
+    "Copy Local Address" : {
+
+    },
+    "Copy Path" : {
+
+    },
+    "Copying %@ to “%@”" : {
+
+    },
+    "Couldn't change the permissions of %@" : {
+
+    },
+    "Couldn't Connect to “%@”" : {
+
+    },
+    "Couldn't Connect to the Server" : {
+
+    },
+    "Couldn't copy %@ to “%@”" : {
+
+    },
+    "Couldn't create a link to “%@”" : {
+
+    },
+    "Couldn't create folder" : {
+
+    },
+    "Couldn't create the symbolic link" : {
+
+    },
+    "Couldn't create the vault" : {
+
+    },
+    "Couldn't delete %@" : {
+
+    },
+    "Couldn't download %@" : {
+
+    },
+    "Couldn't Download This File" : {
+
+    },
+    "Couldn't get their version of “%@”" : {
+
+    },
+    "Couldn't Import the Bookmarks" : {
+
+    },
+    "Couldn't Log In to “%@”" : {
+
+    },
+    "Couldn't log in to “%@”: %@\n\nOpen Starport and connect to it there once. If it asks for a password, let Starport remember it." : {
+
+    },
+    "Couldn't Log In to the Server" : {
+
+    },
+    "Couldn't move %@ to “%@”" : {
+
+    },
+    "Couldn't open “%@”" : {
+
+    },
+    "Couldn't rename “%@”" : {
+
+    },
+    "Couldn't Save the Tunnel" : {
+
+    },
+    "Couldn't show the original of “%@”" : {
+
+    },
+    "Couldn't upload %@ to “%@”" : {
+
+    },
+    "Create" : {
+
+    },
+    "Create folder ${path} on ${server}" : {
+
+    },
+    "Create Folder on Server" : {
+
+    },
+    "Creates a folder on a server, unless it is there already, and tells its path." : {
+
+    },
+    "Creating “%@”" : {
+
+    },
+    "Cut" : {
+
+    },
+    "Database" : {
+
+    },
+    "Date Modified" : {
+
+    },
+    "Decide Later" : {
+
+    },
+    "Default" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete %@ from “%@”?" : {
+
+    },
+    "Delete…" : {
+
+    },
+    "Deleted %@" : {
+
+    },
+    "Deleted %@, with problems" : {
+
+    },
+    "Deleting %@" : {
+
+    },
+    "Desktop Computer" : {
+
+    },
+    "Destination" : {
+
+    },
+    "Discard Mine" : {
+
+    },
+    "Disconnect" : {
+
+    },
+    "Do Not Open" : {
+
+    },
+    "Do Nothing" : {
+
+    },
+    "Document" : {
+
+    },
+    "Don't Transfer First" : {
+
+    },
+    "Done" : {
+
+    },
+    "Double-click a file:" : {
+
+    },
+    "Download" : {
+
+    },
+    "Download ${path} from ${server}" : {
+
+    },
+    "Download and Preview" : {
+
+    },
+    "Download File" : {
+
+    },
+    "Download folder:" : {
+
+    },
+    "Download To…" : {
+
+    },
+    "Downloaded %@" : {
+
+    },
+    "Downloaded %@, with problems" : {
+
+    },
+    "Downloading %@" : {
+
+    },
+    "Downloading…" : {
+
+    },
+    "Edit" : {
+
+    },
+    "Edit Server" : {
+
+    },
+    "Edit SSH Tunnel" : {
+
+    },
+    "Edit…" : {
+
+    },
+    "Enclosing Folder" : {
+
+    },
+    "Encryption:" : {
+
+    },
+    "Endpoint:" : {
+
+    },
+    "Enter a name without “/” and a target path." : {
+
+    },
+    "Enter an address as well, like 0.0.0.0:8080, to let other devices connect." : {
+
+    },
+    "Enter Full Screen" : {
+
+    },
+    "Enter Sudo Mode" : {
+
+    },
+    "Enter Sudo Mode?" : {
+
+    },
+    "Enter Sudo Mode…" : {
+
+    },
+    "Enter the password of %@." : {
+
+    },
+    "Everything in it is encrypted on this device, including names. Cryptomator can open it as well. Without the password, nobody can recover the files." : {
+
+    },
+    "example.com" : {
+
+    },
+    "Execute" : {
+
+    },
+    "Exit Sudo Mode" : {
+
+    },
+    "Exit Sudo Mode?" : {
+
+    },
+    "Exit Sudo Mode…" : {
+
+    },
+    "Explicit TLS" : {
+
+    },
+    "File" : {
+
+    },
+    "File operations in this tab have root permissions." : {
+
+    },
+    "Files" : {
+
+    },
+    "Fingerprint" : {
+
+    },
+    "Folder" : {
+
+    },
+    "Folder contents will also be deleted. This cannot be undone." : {
+
+    },
+    "Folder editor:" : {
+
+    },
+    "Folder:" : {
+
+    },
+    "Following “%@”" : {
+
+    },
+    "For 1 Day" : {
+
+    },
+    "For 1 Week" : {
+
+    },
+    "Forever" : {
+
+    },
+    "Forward" : {
+
+    },
+    "From “%@” to “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "From “%1$@” to “%2$@”"
+          }
+        }
+      }
+    },
+    "From “%@” to “%@” on “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "From “%1$@” to “%2$@” on “%3$@”"
+          }
+        }
+      }
+    },
+    "From the server to this Mac" : {
+
+    },
+    "From URL" : {
+
+    },
+    "Games" : {
+
+    },
+    "General" : {
+
+    },
+    "Gets a file from a server." : {
+
+    },
+    "Globe" : {
+
+    },
+    "Go" : {
+
+    },
+    "Go to Folder" : {
+
+    },
+    "Go to Folder…" : {
+
+    },
+    "Group" : {
+      "comment" : "The users that a file belongs to"
+    },
+    "Guest" : {
+
+    },
+    "Hard Drive" : {
+
+    },
+    "Help" : {
+
+    },
+    "Hide Details" : {
+
+    },
+    "Hide Others" : {
+
+    },
+    "Hide Starport" : {
+
+    },
+    "Home" : {
+
+    },
+    "Home folder" : {
+
+    },
+    "Icon" : {
+
+    },
+    "Icon:" : {
+
+    },
+    "If a file exists:" : {
+
+    },
+    "If the Name Is Taken" : {
+
+    },
+    "Immediately" : {
+
+    },
+    "Implicit TLS (legacy)" : {
+
+    },
+    "Import" : {
+
+    },
+    "Import Bookmarks" : {
+
+    },
+    "Import Bookmarks…" : {
+
+    },
+    "Include Hidden Files" : {
+
+    },
+    "Install updates when I quit" : {
+
+    },
+    "Interrupted" : {
+
+    },
+    "Interrupted. Resume to go on moving, which deletes the originals" : {
+
+    },
+    "Interrupted. Resume to go on replacing files, which may have changed since" : {
+
+    },
+    "Is Folder" : {
+
+    },
+    "Item on Server" : {
+
+    },
+    "Items" : {
+
+    },
+    "Its key was previously of type %@. A new type is normal after a server upgrade, but could also mean that someone is impersonating the server." : {
+
+    },
+    "Jump host:" : {
+
+    },
+    "Keep Both" : {
+
+    },
+    "Keep finished transfers:" : {
+
+    },
+    "Keep folders on top" : {
+
+    },
+    "Keep Folders on Top" : {
+
+    },
+    "Keep in sidebar" : {
+
+    },
+    "Kind" : {
+
+    },
+    "Laptop" : {
+
+    },
+    "Leave the endpoint blank for Amazon S3. Starport will ask for the secret key when you connect." : {
+
+    },
+    "Let other devices connect?" : {
+
+    },
+    "Link" : {
+      "comment" : "A kind of file"
+    },
+    "List ${folder} on ${server}" : {
+
+    },
+    "List Folder on Server" : {
+
+    },
+    "Loading…" : {
+
+    },
+    "Local port" : {
+
+    },
+    "Location" : {
+
+    },
+    "Lock" : {
+
+    },
+    "Lock Vault" : {
+
+    },
+    "Lost Contact with “%@”" : {
+
+    },
+    "Lost Contact with the Server" : {
+
+    },
+    "Merge" : {
+
+    },
+    "Merging replaces only files with matching names." : {
+
+    },
+    "Minimize" : {
+
+    },
+    "Mixed" : {
+
+    },
+    "Mount and Open in Finder" : {
+
+    },
+    "Mount Server" : {
+
+    },
+    "Move Down" : {
+
+    },
+    "Move Up" : {
+
+    },
+    "Moved %@ to “%@”" : {
+
+    },
+    "Moved %@, with problems" : {
+
+    },
+    "Movies" : {
+
+    },
+    "Moving %@ to “%@”" : {
+
+    },
+    "Music" : {
+
+    },
+    "Name" : {
+
+    },
+    "Name:" : {
+
+    },
+    "Network" : {
+
+    },
+    "Never" : {
+
+    },
+    "New Folder" : {
+
+    },
+    "New SSH Tunnel" : {
+
+    },
+    "New SSH Tunnel…" : {
+
+    },
+    "New Symbolic Link" : {
+
+    },
+    "New Symbolic Link…" : {
+
+    },
+    "New Tab" : {
+
+    },
+    "New Vault" : {
+
+    },
+    "New Vault…" : {
+
+    },
+    "New Window" : {
+
+    },
+    "NFS does not support encryption in Starport. It should be used on trusted local networks or remote ones through a VPN." : {
+
+    },
+    "No File Selected" : {
+
+    },
+    "No Limit" : {
+
+    },
+    "No Results Found" : {
+
+    },
+    "No Server Selected" : {
+
+    },
+    "No Transfers" : {
+
+    },
+    "None (insecure)" : {
+
+    },
+    "Nothing was replaced." : {
+
+    },
+    "Octal" : {
+
+    },
+    "Office" : {
+
+    },
+    "On “%@”" : {
+
+    },
+    "Only for older servers that require it, usually on port 990." : {
+
+    },
+    "Open" : {
+
+    },
+    "Open %lld files at once?" : {
+
+    },
+    "Open ${target}" : {
+
+    },
+    "Open a Window" : {
+
+    },
+    "Open in %@" : {
+
+    },
+    "Open in Editor" : {
+
+    },
+    "Open in New Tab" : {
+
+    },
+    "Open Server" : {
+
+    },
+    "Open SSH Session" : {
+
+    },
+    "Open Starport" : {
+
+    },
+    "Open With" : {
+
+    },
+    "Opening “%@”" : {
+
+    },
+    "Optional" : {
+
+    },
+    "Other…" : {
+
+    },
+    "Others" : {
+      "comment" : "All other users"
+    },
+    "Others on this network can read your files. Guest access requires this option." : {
+
+    },
+    "Others on this network can read your files. Your secret key stays private." : {
+
+    },
+    "Others on this network can read your password and files." : {
+
+    },
+    "Owner" : {
+
+    },
+    "Package" : {
+
+    },
+    "Passphrase" : {
+
+    },
+    "Passphrase for your SSH key" : {
+
+    },
+    "Password" : {
+
+    },
+    "Password for %@ on “%@”" : {
+
+    },
+    "Password for the vault “%@”" : {
+
+    },
+    "Paste" : {
+
+    },
+    "Paste a WebDAV URL or enter a Nextcloud or ownCloud hostname." : {
+
+    },
+    "Path" : {
+
+    },
+    "Paths" : {
+
+    },
+    "Pause" : {
+
+    },
+    "Pause All" : {
+
+    },
+    "Paused" : {
+
+    },
+    "Paused: %@" : {
+
+    },
+    "Pausing…" : {
+
+    },
+    "Permissions" : {
+
+    },
+    "Permissions of %@" : {
+
+    },
+    "Permissions…" : {
+
+    },
+    "Photos" : {
+
+    },
+    "Pin to Sidebar" : {
+
+    },
+    "Port leads" : {
+
+    },
+    "Port:" : {
+
+    },
+    "Ports:" : {
+
+    },
+    "Preparing…" : {
+
+    },
+    "Protocol:" : {
+
+    },
+    "Quick Look" : {
+
+    },
+    "Quick Look limit:" : {
+
+    },
+    "Quit" : {
+
+    },
+    "Quit before your changes are on the server?" : {
+
+    },
+    "Quit Starport" : {
+
+    },
+    "Quit while files are being transferred?" : {
+
+    },
+    "Read" : {
+
+    },
+    "Recommended for most FTP servers. The server must support TLS." : {
+
+    },
+    "Redo" : {
+
+    },
+    "Refresh" : {
+
+    },
+    "Region:" : {
+
+    },
+    "Relative paths start in this folder." : {
+
+    },
+    "Remember in Keychain" : {
+
+    },
+    "Remember sudo password in Keychain" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove “%@” from the sidebar?" : {
+
+    },
+    "Remove from List" : {
+
+    },
+    "Remove the tunnel “%@”?" : {
+
+    },
+    "Remove…" : {
+
+    },
+    "Rename" : {
+
+    },
+    "Renaming “%@” to “%@”" : {
+
+    },
+    "Repeat password" : {
+
+    },
+    "Replace" : {
+
+    },
+    "Replace Theirs" : {
+
+    },
+    "Required" : {
+
+    },
+    "Resolve…" : {
+
+    },
+    "Resume" : {
+
+    },
+    "Resume All" : {
+
+    },
+    "Resume to sign in to “%@”" : {
+
+    },
+    "Resume when Starport opens" : {
+
+    },
+    "Run and Connect" : {
+
+    },
+    "Run this command to connect to “%@”?" : {
+
+    },
+    "S3/compatible" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save a Copy…" : {
+
+    },
+    "Save Again" : {
+
+    },
+    "Saved “%@”" : {
+
+    },
+    "Saving “%@”" : {
+
+    },
+    "Search" : {
+
+    },
+    "Searching all folders" : {
+
+    },
+    "Searching…" : {
+
+    },
+    "Secret Key" : {
+
+    },
+    "Secret key for %@ on “%@”" : {
+
+    },
+    "Select All" : {
+
+    },
+    "Separate several servers with commas. SSH aliases work as well." : {
+
+    },
+    "Server" : {
+
+    },
+    "Server port" : {
+
+    },
+    "Server:" : {
+
+    },
+    "Servers" : {
+
+    },
+    "Services" : {
+
+    },
+    "Set Group ID" : {
+
+    },
+    "Set User ID" : {
+
+    },
+    "Settings…" : {
+
+    },
+    "Share:" : {
+
+    },
+    "Show All" : {
+
+    },
+    "Show Details" : {
+
+    },
+    "Show hidden files" : {
+
+    },
+    "Show Hidden Files" : {
+
+    },
+    "Show in Enclosing Folder" : {
+
+    },
+    "Show in Finder" : {
+
+    },
+    "Show Original" : {
+
+    },
+    "Show Problem…" : {
+
+    },
+    "Show Problems" : {
+
+    },
+    "Show Sidebar" : {
+
+    },
+    "Show Starport in the menu bar" : {
+
+    },
+    "Shows the files on a server in Starport." : {
+
+    },
+    "Size" : {
+
+    },
+    "Size in Bytes" : {
+
+    },
+    "Skip" : {
+
+    },
+    "Skipped" : {
+
+    },
+    "Skipped %@" : {
+
+    },
+    "SOCKS5 proxy" : {
+
+    },
+    "Some files couldn't be moved" : {
+
+    },
+    "Someone could be impersonating the server to get your files. The problem is: %@" : {
+
+    },
+    "Someone could be impersonating the server to get your password. The problem is: %@" : {
+
+    },
+    "Something Went Wrong" : {
+
+    },
+    "Something with this name already exists" : {
+
+    },
+    "SSH key:" : {
+
+    },
+    "SSH server:" : {
+
+    },
+    "Star" : {
+
+    },
+    "Starport %@ is available" : {
+
+    },
+    "Starport can add servers from Cyberduck, Mountain Duck, FileZilla, Transmit, and WinSCP. It doesn't import passwords, so you'll enter them when you connect." : {
+
+    },
+    "Starport does not know this server any more. Choose another one." : {
+
+    },
+    "Starport tried these first:\n%@" : {
+      "comment" : "Followed by a list"
+    },
+    "Starport will keep running in the background so you can use your mounted disks in Finder." : {
+
+    },
+    "Starport will use this SSH key when connecting" : {
+
+    },
+    "Starport will use your default SSH key when connecting" : {
+
+    },
+    "Start in Background" : {
+
+    },
+    "Stay in Sudo Mode" : {
+
+    },
+    "Sticky" : {
+      "comment" : "The “sticky bit”, a permission of Unix"
+    },
+    "Stop" : {
+
+    },
+    "Stopped" : {
+
+    },
+    "Stopped: %@" : {
+
+    },
+    "Stopped." : {
+
+    },
+    "Such as “/backups/today” or “today”. Relative paths start in the server’s default folder." : {
+
+    },
+    "Such as “/var/www” or “logs”. Relative paths start in the server’s default folder." : {
+
+    },
+    "Such as “/var/www/index.html” or “notes.txt”. Relative paths start in the server’s default folder." : {
+
+    },
+    "Sudo password" : {
+
+    },
+    "Target path" : {
+
+    },
+    "Tells what is in a folder on a server." : {
+
+    },
+    "Terminal" : {
+
+    },
+    "Terminal:" : {
+
+    },
+    "Text editor:" : {
+
+    },
+    "That passphrase was not correct" : {
+
+    },
+    "That password was not accepted" : {
+
+    },
+    "That password was not correct" : {
+
+    },
+    "That secret key was not accepted" : {
+
+    },
+    "The certificate of “%@” cannot be verified" : {
+
+    },
+    "The files in %@ on “%@” are encrypted with Cryptomator. They are decrypted on this device, and the server does not get to see the password." : {
+
+    },
+    "The first %lld results" : {
+      "comment" : "A search has found more than that"
+    },
+    "The Identity of “%@” Was Not Accepted" : {
+
+    },
+    "The Identity of the Server Was Not Accepted" : {
+
+    },
+    "The passwords are not the same." : {
+
+    },
+    "The search was interrupted: %@" : {
+
+    },
+    "The server must support SMB 3 encryption." : {
+
+    },
+    "There are no new bookmarks. If yours are in another place or on another computer, choose the files." : {
+
+    },
+    "There is no app for files of this type. You can choose one with File > Open With." : {
+
+    },
+    "This cannot be undone." : {
+
+    },
+    "This connection is not encrypted. Others on the network can read the password." : {
+
+    },
+    "This File Is %@" : {
+
+    },
+    "This File Is Larger Than %@" : {
+
+    },
+    "This folder and all folders in it were searched." : {
+
+    },
+    "This Folder Does Not Exist" : {
+
+    },
+    "This is the jump host on the way to “%@”." : {
+
+    },
+    "To “%@” on “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "To “%1$@” on “%2$@”"
+          }
+        }
+      }
+    },
+    "To “%@” on “%@” at %@" : {
+      "comment" : "Where a file was saved: a folder, a server, and the time"
+    },
+    "To a remote service" : {
+
+    },
+    "To install it, use the Starport icon in the menu bar." : {
+
+    },
+    "To log in to %@." : {
+
+    },
+    "To upload %@, open the folder where it should go." : {
+
+    },
+    "To upload %@, open the folder where they should go." : {
+
+    },
+    "Transfer First" : {
+
+    },
+    "Transfers" : {
+
+    },
+    "Transfers at once:" : {
+
+    },
+    "Transfers that were started in sudo mode will be stopped." : {
+
+    },
+    "Trust and Connect" : {
+
+    },
+    "Trust the jump host %@?" : {
+
+    },
+    "Trust the server %@?" : {
+
+    },
+    "Try Again" : {
+
+    },
+    "Try again when a connection is lost" : {
+
+    },
+    "Trying again…" : {
+
+    },
+    "Tunnels" : {
+
+    },
+    "Undo" : {
+
+    },
+    "Unfinished transfers:" : {
+
+    },
+    "Unlock" : {
+
+    },
+    "Unpin from Sidebar" : {
+
+    },
+    "Until Starport Quits" : {
+
+    },
+    "untitled folder" : {
+
+    },
+    "untitled folder %lld" : {
+
+    },
+    "Update to Starport %@…" : {
+
+    },
+    "Upload" : {
+
+    },
+    "Upload %@ to “%@”?" : {
+
+    },
+    "Upload ${files} to ${server}" : {
+
+    },
+    "Upload Files" : {
+
+    },
+    "Upload Here" : {
+
+    },
+    "Upload…" : {
+
+    },
+    "Uploaded %@ to “%@”" : {
+
+    },
+    "Uploaded %@, with problems" : {
+
+    },
+    "Uploading %@ to “%@”" : {
+
+    },
+    "Uploads resume when you next connect." : {
+
+    },
+    "Use Theirs" : {
+
+    },
+    "User" : {
+
+    },
+    "User ID:" : {
+
+    },
+    "User:" : {
+
+    },
+    "Valid for 1 Day" : {
+
+    },
+    "Valid for 1 Hour" : {
+
+    },
+    "Valid for 7 Days" : {
+
+    },
+    "View" : {
+
+    },
+    "Waiting for “%@”" : {
+
+    },
+    "Waiting for other transfers" : {
+
+    },
+    "Waiting…" : {
+
+    },
+    "Welcome to Starport" : {
+
+    },
+    "When connecting:" : {
+
+    },
+    "Window" : {
+
+    },
+    "Write" : {
+
+    },
+    "You can temporarily enable sudo operations in this tab." : {
+
+    },
+    "You changed %@, but the server does not have the changes yet. Starport keeps them and tries again the next time you open it." : {
+
+    },
+    "You haven't connected to this server before. You can verify its fingerprint below." : {
+
+    },
+    "You May Not Open This Folder" : {
+
+    },
+    "Your changes haven’t uploaded." : {
+
+    },
+    "Your own (%@)" : {
+
+    },
+    "Your SSH configuration uses it to reach the server. Only go on if you know what it does." : {
+
+    },
+    "Your version stays on this Mac until it can be saved." : {
+
+    },
+    "Yours is next to it as “%@”." : {
+
+    },
+    "Zoom" : {
+
+    }
+  },
+  "version" : "1.0"
+}

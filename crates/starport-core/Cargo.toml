@@ -1,0 +1,80 @@
+[package]
+name = "starport-core"
+description = "Protocol, session and transfer engine for Starport"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+starport-text.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+zeroize.workspace = true
+data-encoding = "2"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+hmac = "0.12"
+percent-encoding = "2"
+rand = "0.9"
+sha1 = "0.10"
+sha2 = "0.10"
+thiserror = "2"
+unicode-normalization = "0.1"
+
+# Skip unused compression (`flate2`) and wire AES-CBC (excluded by `preferred.cipher`).
+russh = { version = "0.66", default-features = false, features = [
+    "aws-lc-rs",
+    "cipher-aes-ctr",
+    "cipher-aes-gcm",
+    "kex-dh",
+    "kex-ecdh",
+    "kex-mlkem",
+    "kex-mlkem-nistp",
+    "kex-sntrup",
+    "key-ecdsa",
+    "key-mldsa",
+    "key-rsa",
+    "key-encryption",
+    "hash-sha1",
+] }
+russh-sftp = { version = "4", features = ["raw-string"] }
+
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "std", "tls12", "logging"] }
+rustls-platform-verifier = "0.7"
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws-lc-rs", "tls12", "logging"] }
+
+# S3 and WebDAV are plain HTTP. One connection each is all that a `Remote` needs, so there is no client on top.
+hyper = { version = "1.13", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+jiff = { version = "1", default-features = false, features = ["std"] }
+digest_auth = "0.4"
+mime_guess = { version = "2", default-features = false }
+roxmltree = { version = "0.21", default-features = false, features = ["std"] }
+
+# SMB 2 and 3, all in Rust. SMB 1 is not secure, and not supported.
+smb2 = "0.44"
+
+# How NFS version 3 looks on the wire. Its own client waits for each answer before asking again.
+nfs3_types = "0.6"
+bytes = "1"
+
+# Cryptomator vaults. Everything but the names of files goes through AWS-LC, which is fast.
+aes-kw = "0.3"
+aes-siv = "0.8"
+aws-lc-rs = { version = "1", default-features = false }
+scrypt = { version = "0.12", default-features = false }
+serde_json = "1"
+
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
+[dev-dependencies]
+nfs3_server = { version = "0.12", features = ["memfs"] }
+socket2 = { version = "0.6", features = ["all"] }
+tempfile = "3"
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

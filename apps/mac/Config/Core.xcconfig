@@ -1,0 +1,7 @@
+// StarportCore: the generated Swift side of the Rust core.
+
+PRODUCT_NAME = StarportCore
+SWIFT_INCLUDE_PATHS = $(SRCROOT)/Generated
+// Unpacking large folder listings is painfully slow otherwise, even while debugging.
+SWIFT_OPTIMIZATION_LEVEL = -O
+SKIP_INSTALL = YES

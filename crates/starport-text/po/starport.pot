@@ -1,0 +1,6171 @@
+# What Starport says in its core, and in its apps for Linux and Windows.
+# This is made from the code. Copy it to add a language, such as to de.po for German.
+msgid ""
+msgstr ""
+"Project-Id-Version: Starport\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: apps/linux/Packaging/com.dangeredwolf.starport.desktop
+msgid "File Transfer"
+msgstr ""
+
+#: apps/linux/Packaging/com.dangeredwolf.starport.desktop
+#: apps/linux/Packaging/com.dangeredwolf.starport.metainfo.xml
+#: apps/linux/src/main.rs
+msgid "Files on other computers"
+msgstr ""
+
+#: apps/linux/Packaging/com.dangeredwolf.starport.desktop
+msgid "sftp;ftp;ssh;s3;smb;webdav;nfs;server;upload;download;"
+msgstr ""
+
+#: apps/linux/Packaging/com.dangeredwolf.starport.metainfo.xml
+msgid "Explore and mount SFTP, FTP, WebDAV, S3, NFS, SMB servers"
+msgstr ""
+
+#: apps/linux/src/bookmarks.rs
+msgid "Choose Bookmarks"
+msgstr ""
+
+#: apps/linux/src/bookmarks.rs
+msgid "Choose _Files…"
+msgstr ""
+
+#: apps/linux/src/bookmarks.rs
+msgid "Couldn't Import the Bookmarks"
+msgstr ""
+
+#: apps/linux/src/bookmarks.rs
+msgid "Import Bookmarks"
+msgstr ""
+
+#: apps/linux/src/bookmarks.rs
+msgid "Select All"
+msgstr ""
+
+#: apps/linux/src/bookmarks.rs
+#: apps/windows/Starport/Dialogs/ImportDialog.cs
+msgid "Starport can add servers from Cyberduck, Mountain Duck, FileZilla, Transmit, and WinSCP. It doesn't import passwords, so you'll enter them when you connect."
+msgstr ""
+
+#: apps/linux/src/bookmarks.rs
+#: apps/windows/Starport/Dialogs/ImportDialog.cs
+msgid "There are no new bookmarks. If yours are in another place or on another computer, choose the files."
+msgstr ""
+
+#: apps/linux/src/bookmarks.rs
+#: apps/linux/src/connect.rs
+#: apps/linux/src/questions.rs
+#: apps/linux/src/tunnels.rs
+msgid "_Cancel"
+msgstr ""
+
+#: apps/linux/src/bookmarks.rs
+#: apps/linux/src/settings.rs
+msgid "_Choose"
+msgstr ""
+
+#: apps/linux/src/bookmarks.rs
+msgid "_Import"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Access Key"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Bucket (all)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/linux/src/tunnels.rs
+#: crates/starport-app/src/questions.rs
+msgid "C_onnect"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Choose a File"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Choose a Private Key"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Connect Through"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/linux/src/window.rs
+msgid "Connect to Server"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Edit Server"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Encryption"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Endpoint"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Explicit TLS"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Folder (from URL)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Folder (home)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+msgid "Icon"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Implicit TLS (legacy)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Jump Host"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Leave the endpoint blank for Amazon S3. Starport will ask for the secret key when you connect."
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "NFS does not support encryption in Starport. It should be used on trusted local networks or remote ones through a VPN."
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/linux/src/tunnels.rs
+msgid "Name (optional)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "None (insecure)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Only for older servers that require it, usually on port 990."
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Others on this network can read your files. Guest access requires this option."
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Others on this network can read your files. Your secret key stays private."
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Others on this network can read your password and files."
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Paste a WebDAV URL or enter a Nextcloud or ownCloud hostname."
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#, python-brace-format
+msgid "Port ({default_port})"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Protocol"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Recommended for most FTP servers. The server must support TLS."
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Region (automatic)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "S3/compatible"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "SMB (Windows)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "SSH Key (automatic)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/linux/src/icons.rs
+#: apps/linux/src/tunnels.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+#: apps/windows/Starport.Model/Edits/WorkingCopy.cs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Server"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Server or SSH Alias"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Share (all)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Shared Folder (all)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Starport will use your default SSH key when connecting"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "The server must support SMB 3 encryption."
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "User (SSH or local username)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "User (anonymous)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "User (guest)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "User (required)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "User ID (your own)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "_Keep in Sidebar"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+#: apps/linux/src/tunnels.rs
+msgid "_Save"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+msgid "Couldn't Open It"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+#: apps/linux/src/files.rs
+#: apps/linux/src/window.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Couldn't open “{name}”"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+msgid "Couldn't show the server in your file manager"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+#, python-brace-format
+msgid "Couldn't start “{display_name}”"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+msgid "Decide _Later"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+msgid "Resolve"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+msgid "Starport does not open programs and archives on a server. You can download it instead."
+msgstr ""
+
+#: apps/linux/src/drives.rs
+msgid "That didn't work"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+#: apps/linux/src/transfers.rs
+msgid "Try Again"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+msgid "_Discard Mine"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+msgid "_Save a Copy…"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+#: apps/linux/src/page.rs
+msgid "_Try Again"
+msgstr ""
+
+#: apps/linux/src/drives.rs
+#, python-brace-format
+msgid ""
+"{detail}\n"
+"\n"
+"Your version stays on this computer until it can be saved."
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+msgid "A name cannot be empty or contain “/”."
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/linux/src/questions.rs
+msgid "C_reate"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Changing the permissions of {what}"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#, python-brace-format
+msgid "Copied a link to “{name}”"
+msgstr ""
+
+#: apps/linux/src/files.rs
+msgid "Copy Here"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#, python-brace-format
+msgid "Couldn't Show the Original of “{name}”"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Couldn't change the permissions of {what}"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Couldn't create a link to “{name}”"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+msgid "Couldn't create folder"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#, python-brace-format
+msgid "Couldn't create “{name}”"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Couldn't rename “{name}”"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#, python-brace-format
+msgid "Creating “{path}”"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#, python-brace-format
+msgid "Delete {count} Item from “{server}”?"
+msgid_plural "Delete {count} Items from “{server}”?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/files.rs
+#, python-brace-format
+msgid "Delete “{name}” from “{server}”?"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport/Browser/FileListView.xaml.cs
+msgid "Files"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+msgid "Folder contents will also be deleted. This cannot be undone."
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Following “{name}”"
+msgstr ""
+
+#: apps/linux/src/files.rs
+msgid "Kind"
+msgstr ""
+
+#: apps/linux/src/files.rs
+msgid "Modified"
+msgstr ""
+
+#: apps/linux/src/files.rs
+msgid "Move Here"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#, python-brace-format
+msgid "Moving {what} to “{folder}”"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/linux/src/questions.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+#: apps/windows/Starport/Browser/ColumnLayout.cs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Name"
+msgstr ""
+
+#: apps/linux/src/files.rs
+msgid "New Folder"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport/Browser/ColumnLayout.cs
+msgid "Permissions"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Permissions of {what}"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport/Commands.cs
+msgid "Rename"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#, python-brace-format
+msgid "Renaming “{from}” to “{name}”"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport/Browser/ColumnLayout.cs
+msgid "Size"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+msgid "Some files couldn't be moved"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+msgid "This cannot be undone."
+msgstr ""
+
+#: apps/linux/src/files.rs
+msgid "_Delete"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#, python-brace-format
+msgid "{count} items"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Automatic"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Books"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Briefcase"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Bucket"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Cloud"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Code"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Database"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+msgid "Desktop Computer"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Games"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Globe"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+msgid "Hard Drive"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Home"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Laptop"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Lock"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Movies"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Music"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Network"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Office"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Package"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Photos"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Star"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Terminal"
+msgstr ""
+
+#: apps/linux/src/kinds.rs
+msgid "%-d %b %Y %H:%M"
+msgstr ""
+
+#: apps/linux/src/kinds.rs
+msgid "Document"
+msgstr ""
+
+#: apps/linux/src/kinds.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Folder"
+msgstr ""
+
+#: apps/linux/src/kinds.rs
+#: apps/windows/Starport.Model/Browser/FileKinds.cs
+msgid "Link"
+msgstr ""
+
+#: apps/linux/src/kinds.rs
+msgid "Today %H:%M"
+msgstr ""
+
+#: apps/linux/src/kinds.rs
+msgid "Yesterday %H:%M"
+msgstr ""
+
+#: apps/linux/src/kinds.rs
+#, python-brace-format
+msgid "{extension} file"
+msgstr ""
+
+#: apps/linux/src/main.rs
+msgid "Start without a window"
+msgstr ""
+
+#: apps/linux/src/main.rs
+msgid "Transferring files"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#: apps/windows/Starport.Model/Browser/Message.cs
+#: apps/windows/Starport.Model/Connect/Question.cs
+#: apps/windows/Starport/Browser/BrowserView.cs
+#: apps/windows/Starport/Dialogs/ImportDialog.cs
+#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+#: crates/starport-app/src/questions.rs
+#: crates/starport-app/src/transfers.rs
+msgid "Cancel"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#: apps/windows/Starport.Model/Browser/Message.cs
+#, python-brace-format
+msgid "Connecting to “{title}”…"
+msgstr ""
+
+#: apps/linux/src/page.rs
+msgid "Couldn't Enter Sudo Mode"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#, python-brace-format
+msgid "In “{folder}” and all folders in it"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#: apps/windows/Starport.Model/Browser/Message.cs
+msgid "Loading…"
+msgstr ""
+
+#: apps/linux/src/page.rs
+msgid "No Results Found"
+msgstr ""
+
+#: apps/linux/src/page.rs
+msgid "No Server Selected"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Searching all folders"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#: apps/windows/Starport/Browser/FileListView.xaml.cs
+msgid "Searching…"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#: apps/windows/Starport.Model/Browser/Message.cs
+#: apps/windows/Starport.Model/Transfers/TransferPart.cs
+#: crates/starport-app/src/words.rs
+msgid "Stopped"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+#, python-brace-format
+msgid "The first {number} results"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#, python-brace-format
+msgid "The search was interrupted: {error}"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#: apps/windows/Starport.Model/Browser/Message.cs
+msgid "Welcome to Starport"
+msgstr ""
+
+#: apps/linux/src/page.rs
+msgid "_Connect to Server…"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#: apps/linux/src/window.rs
+msgid "_Enter Sudo Mode…"
+msgstr ""
+
+#: apps/linux/src/page.rs
+#, python-brace-format
+msgid "{count} folder couldn't be searched"
+msgid_plural "{count} folders couldn't be searched"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/page.rs
+#, python-brace-format
+msgid "{count} item selected"
+msgid_plural "{count} items selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/page.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+#, python-brace-format
+msgid "{number} result"
+msgid_plural "{number} results"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/page.rs
+#, python-brace-format
+msgid "{text}, {size}"
+msgstr ""
+
+#: apps/linux/src/permissions.rs
+#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+msgid "Mixed"
+msgstr ""
+
+#: apps/linux/src/permissions.rs
+#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+msgid "Octal"
+msgstr ""
+
+#: apps/linux/src/permissions.rs
+msgid "_Apply"
+msgstr ""
+
+#: apps/linux/src/permissions.rs
+#, python-brace-format
+msgid "{class}: {right}"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+msgid "Enter Sudo Mode?"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+#, python-brace-format
+msgid "Enter the password of {account}."
+msgstr ""
+
+#: apps/linux/src/questions.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Everything in it is encrypted on this computer, including names. Cryptomator can open it as well. Without the password, nobody can recover the files."
+msgstr ""
+
+#: apps/linux/src/questions.rs
+msgid "New Symbolic Link"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+msgid "New Vault"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: apps/windows/Starport/Browser/BrowserView.cs
+#: crates/starport-app/src/questions.rs
+msgid "Password"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Relative paths start in this folder."
+msgstr ""
+
+#: apps/linux/src/questions.rs
+msgid "Remember"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+msgid "Remember sudo password"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+msgid "Repeat Password"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Sudo password"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+msgid "Target Path"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+#, python-brace-format
+msgid "The password needs at least {count} characters."
+msgstr ""
+
+#: apps/linux/src/questions.rs
+msgid "The passwords are not the same."
+msgstr ""
+
+#: apps/linux/src/questions.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "User"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "You can temporarily enable sudo operations in this tab."
+msgstr ""
+
+#: apps/linux/src/questions.rs
+msgid "_Close"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+msgid "_Enter Sudo Mode"
+msgstr ""
+
+#: apps/linux/src/questions.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+#, python-brace-format
+msgid "{account} has passwordless sudo enabled."
+msgstr ""
+
+#: apps/linux/src/questions.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+#, python-brace-format
+msgid "{task} requires elevated permissions."
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "After 1 Hour"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "After 5 Minutes"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Ask"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "At Login"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "At Once per Server"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Background Notifications"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Clear Finished Transfers from List"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Do Not Start"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Do Nothing"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Double-Click a File"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport/Browser/BrowserView.cs
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "Download"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Download Folder"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "File List"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "File Manager"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Folder Editor"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Folders on Top"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "For 1 Day"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "For 1 Week"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Forever"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "General"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "If a File Exists"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Immediately"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: crates/starport-app/src/transfers.rs
+msgid "Keep Both"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Keep Finished Transfers"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Keep servers connected after closing all windows"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Mount Server"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Mount and Open"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Never"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "No suitable app is installed"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "None"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "On Connection"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+msgid "Open"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Open a Window"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Opening"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Other Apps"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Queue"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+#: crates/starport-app/src/transfers.rs
+msgid "Replace"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Reset to Default"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Resume When Starport Opens"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Run in Background"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Show Hidden Files"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+#: crates/starport-app/src/transfers.rs
+msgid "Skip"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Start in Background"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Startup"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Text Editor"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/linux/src/transfers.rs
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Transfers/ActivityList.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Transfers"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Transfers at Once"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Try Again Automatically"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Unfinished transfers go on by themselves. Otherwise, they are paused."
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "Until Starport Quits"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "What is not finished always stays until you remove it."
+msgstr ""
+
+#: apps/linux/src/settings.rs
+msgid "When Finished"
+msgstr ""
+
+#: apps/linux/src/settings.rs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "When the connection to a server is lost"
+msgstr ""
+
+#: apps/linux/src/through.rs
+#: apps/windows/Starport/Dialogs/JumpFields.cs
+msgid "Separate several servers with commas. SSH aliases work as well."
+msgstr ""
+
+#: apps/linux/src/through.rs
+#, python-brace-format
+msgid "{name} (user@host:port)"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+#: apps/windows/Starport/Transfers/ActivityList.cs
+msgid "Clear"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Don't Transfer First"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Hide Details"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Leave Out"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "More"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Move Down"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Move Up"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "No Transfers"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Pause"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Pause All"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Remove from List"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Resume"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Resume All"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Show Details"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Show Problems"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+#: apps/linux/src/window.rs
+msgid "Show in File Manager"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: apps/windows/Starport/Commands.cs
+msgid "Stop"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+#, python-brace-format
+msgid "There is {more} more."
+msgid_plural "There are {more} more."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/transfers.rs
+msgid "Transfer First"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+#, python-brace-format
+msgid "{count} more file"
+msgid_plural "{count} more files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Anyone who can reach the address you entered will be able to use this tunnel. To use it only on the same computer, enter just a port."
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+msgid "Connect"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "Connect When Starport _Starts"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "Couldn't Remove the Tunnel"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "Couldn't Save the Tunnel"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "Destination, like database.internal:5432"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "Destination, like localhost:3000"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/linux/src/window.rs
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+msgid "Disconnect"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "Edit SSH Tunnel"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Enter an address as well, like 0.0.0.0:8080, to let other devices connect."
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "From the server to this computer"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "Leads"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Let other devices connect?"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "Local Port (automatic)"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "New SSH Tunnel"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Port"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "Port on the Server (automatic)"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+msgid "Remove"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#, python-brace-format
+msgid "Remove the tunnel “{name}”?"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "SOCKS5 proxy"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "SSH Server"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "Show _Problem…"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "To a remote service"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+msgid "Tunnels"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "_Add Another Port"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "_Allow"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+msgid "_Copy Local Address"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/linux/src/window.rs
+msgid "_Disconnect"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/linux/src/window.rs
+msgid "_Edit…"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/linux/src/window.rs
+msgid "_Remove"
+msgstr ""
+
+#: apps/linux/src/tunnels.rs
+#: apps/linux/src/window.rs
+msgid "_Remove…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+#: apps/windows/Starport/Commands.cs
+msgid "Back"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Copy Lin_k"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Couldn't Remove the Server"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Couldn't Save the Server"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "D_elete…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Dis_connect"
+msgstr ""
+
+#: apps/linux/src/window.rs
+#, python-brace-format
+msgid "Disconnect from “{name}”?"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Download _To…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+#, python-brace-format
+msgid "Downloaded “{name}”"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "E_xit Sudo Mode"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Enclosing Folder"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Folders on _Top"
+msgstr ""
+
+#: apps/linux/src/window.rs
+#: apps/windows/Starport/Commands.cs
+msgid "Forward"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Go to Folder"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Loc_k Vault"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Main Menu"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "New SSH T_unnel…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "New Symbolic _Link…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "New _Folder…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "New _Tab"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "New _Vault…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "No servers yet"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Open _SSH Session"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Open in New _Tab"
+msgstr ""
+
+#: apps/linux/src/window.rs
+#, python-brace-format
+msgid "Open in {app}"
+msgstr ""
+
+#: apps/linux/src/window.rs
+#: apps/windows/Starport/Windows/AddressBar.xaml.cs
+msgid "Path"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Permi_ssions…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Quit Starport?"
+msgstr ""
+
+#: apps/linux/src/window.rs
+#, python-brace-format
+msgid "Reconnect to “{name}”?"
+msgstr ""
+
+#: apps/linux/src/window.rs
+#, python-brace-format
+msgid "Remove “{name}” from the Sidebar?"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Rena_me…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "Search"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Search in this folder and below"
+msgstr ""
+
+#: apps/linux/src/window.rs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+msgid "Servers"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Show Or_iginal"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Show Sidebar"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Show _Hidden Files"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Show in File Mana_ger"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Show in _Enclosing Folder"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Transfers from and to this server are not finished. They go on the next time you connect to it."
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Un_pin from Sidebar"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Upload F_olders…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Upload _Files…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Upload or Create"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Valid for 1 Day"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Valid for 1 Hour"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "Valid for 7 Days"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_About Starport"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Copy Path"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Details"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Download"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Go"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Go to Folder…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Import Bookmarks…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_New Window"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Open"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Paste"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Pin to Sidebar"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Quit"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Reconnect"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Reload"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Resolve…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Settings"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "_Upload"
+msgstr ""
+
+#: apps/linux/src/window.rs
+#, python-brace-format
+msgid "{folder} on {server}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileKinds.cs
+#: apps/windows/Starport/App.xaml.cs
+msgid "File"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileKinds.cs
+msgid "File folder"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileKinds.cs
+#: apps/windows/Starport/App.xaml.cs
+#, python-brace-format
+msgid "{type} File"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileList.cs
+msgid "Couldn't create the symbolic link"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileList.cs
+msgid "Couldn't create the vault"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Couldn't show the original of “{name}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Creating “{text}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#: apps/windows/Starport/Commands.cs
+msgid "Delete"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Delete {what} from “{title}”?"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Moving {what} to “{text}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "New folder"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Open {count} file at once?"
+msgid_plural "Open {count} files at once?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Opening “{text}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Renaming “{text}” to “{name}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FilePermissions.cs
+#: crates/starport-app/src/words.rs
+msgid "Execute"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FilePermissions.cs
+#: crates/starport-app/src/words.rs
+msgid "Group"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FilePermissions.cs
+#: crates/starport-app/src/words.rs
+msgid "Others"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FilePermissions.cs
+#: crates/starport-app/src/words.rs
+msgid "Owner"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FilePermissions.cs
+#: crates/starport-app/src/words.rs
+msgid "Read"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FilePermissions.cs
+msgid "Set group ID"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FilePermissions.cs
+msgid "Set user ID"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FilePermissions.cs
+#: crates/starport-app/src/words.rs
+msgid "Sticky"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FilePermissions.cs
+#: crates/starport-app/src/words.rs
+msgid "Write"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Connect to a server"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+#, python-brace-format
+msgid "Couldn't connect to {name}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+#, python-brace-format
+msgid "Couldn't log in to {name}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+#: apps/windows/Starport/Browser/BrowserView.cs
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "Enter sudo mode…"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+#, python-brace-format
+msgid "Lost contact with {name}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+msgid "No server selected"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+msgid "Something went wrong"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+#, python-brace-format
+msgid "The identity of {name} was not accepted"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+msgid "This folder does not exist"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Try again"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+msgid "You may not open this folder"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/Message.cs
+msgid "the server"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Question.cs
+msgid "OK"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "Always trust this certificate"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "Check the password for {user} on {host} and try again."
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "Check the secret key for {user} on {host} and try again."
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "Command"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+msgid "Connect anyway"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "Fingerprint"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#, python-brace-format
+msgid "Its key was previously of type {algorithms}. A new type is normal after a server upgrade, but could also mean that someone is impersonating the server."
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "Passphrase"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "Passphrase for your SSH key"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#, python-brace-format
+msgid "Password for the vault “{display_name}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "Password for {user} on “{title}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Remember in Credential Manager"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+msgid "Run and connect"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "Run this command to connect to “{title}”?"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "Secret key"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "Secret key for {user} on “{title}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "Someone could be impersonating the server to get your files. The problem is: {problem}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "Someone could be impersonating the server to get your password. The problem is: {problem}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid ""
+"Starport tried these first:\n"
+"{attempts}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "That passphrase was not correct"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "That password was not accepted"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "That password was not correct"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "That secret key was not accepted"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "The certificate of “{host}” cannot be verified"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "The files in {folder} on “{title}” are encrypted with Cryptomator. They are decrypted on this computer, and the server does not get to see the password."
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "This connection is not encrypted. Others on the network can read the password."
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "This is the jump host on the way to “{title}”."
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "To log in to {host}."
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+msgid "Trust and connect"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "Trust the jump host {name}?"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "Trust the server {name}?"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+msgid "Unlock"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+msgid "You have not connected to this server before. You can verify its fingerprint below."
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+msgid "Your SSH configuration uses it to reach the server. Only go on if you know what it does."
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "{name} has a new type of key"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "“{title}” ({host})"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "“{title}” accepts the key {path}, which is locked with a passphrase."
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "“{title}” asks: {label}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Desktop computer"
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/ServerIcon.cs
+msgid "Hard drive"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveCenter.cs
+msgid "Do not show servers there"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveCenter.cs
+msgid "Downloads 2 MB. Windows asks you to allow the installation."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveCenter.cs
+msgid "Install WinFsp"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveCenter.cs
+msgid "Not now"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveCenter.cs
+msgid "Servers cannot be shown in File Explorer yet"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveCenter.cs
+msgid "Show your servers in File Explorer?"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveCenter.cs
+msgid "While connected to a server, it can be mounted as network drive on your PC. This functionality requires installing WinFsp."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveCenter.cs
+msgid "You can change that later in the settings."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveCenter.cs
+#, python-brace-format
+msgid "“{path}” is not on the drive, which shows “{shown}”. You can choose another folder where you edit the server."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveCenter.cs
+#, python-brace-format
+msgid "“{path}” is not on the drive."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Decide later"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Discard mine"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+msgid "Puts your version somewhere else on this PC."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Save a copy…"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#, python-brace-format
+msgid "That didn't work for “{display_name}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: crates/starport-app/src/drives.rs
+#, python-brace-format
+msgid "Uploading {what} to {server}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: crates/starport-app/src/drives.rs
+msgid "Uploads resume when you next connect."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: apps/windows/Starport.Model/Transfers/TransferPart.cs
+#: crates/starport-app/src/drives.rs
+#: crates/starport-app/src/words.rs
+msgid "Waiting…"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Your version goes to the Recycle Bin."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Your version stays on this PC until it can be saved."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: crates/starport-app/src/drives.rs
+#, python-brace-format
+msgid "Yours is next to it as “{copy}”."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: crates/starport-app/src/drives.rs
+#, python-brace-format
+msgid "{count} item is not on {server} yet"
+msgid_plural "{count} items are not on {server} yet"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: crates/starport-app/src/drives.rs
+#, python-brace-format
+msgid "{file} is not on {server} yet"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#, python-brace-format
+msgid "{server} couldn't be shown in File Explorer"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: crates/starport-app/src/drives.rs
+#, python-brace-format
+msgid "“{name}” couldn't be saved to the server"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#, python-brace-format
+msgid "“{original}” was changed on the server as well"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/Driver.cs
+msgid "Something else is being installed. Try again after that."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/Driver.cs
+msgid "The installation of WinFsp was cancelled."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/Driver.cs
+msgid "What was downloaded is not the installer of WinFsp, so it was not run."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/Driver.cs
+msgid "WinFsp couldn't be downloaded. Check your internet connection."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/Driver.cs
+#, python-brace-format
+msgid "WinFsp couldn't be installed (error {code})."
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/Driver.cs
+#, python-brace-format
+msgid "WinFsp couldn't be installed. {message}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Drives/Driver.cs
+msgid "WinFsp was installed, but it cannot be found."
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Another app is using the file."
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Enter sudo mode"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Keep both"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#, python-brace-format
+msgid "Opening {name}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Overwrites the server copy."
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Replace theirs"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Restores the file on the server."
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Save again"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#, python-brace-format
+msgid "Saved {name}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Saves your version under another name."
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#, python-brace-format
+msgid "Saving {name}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#, python-brace-format
+msgid "Saving “{text}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Stopped."
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#, python-brace-format
+msgid "That didn't work for “{name}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "The server has a newer version, but an app that has the file open keeps it from being replaced. Close it there first."
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#, python-brace-format
+msgid "To “{folder}” on “{server}” at {time}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Trying again…"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Until you decide, your version stays on this PC."
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Use theirs"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+msgid "Your changes haven’t uploaded."
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#, python-brace-format
+msgid "{name} couldn't be saved to the server"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#, python-brace-format
+msgid "{name} is not on the server yet"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#, python-brace-format
+msgid "{name} was changed on the server"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#, python-brace-format
+msgid "{name} was deleted on the server"
+msgstr ""
+
+#: apps/windows/Starport.Model/Edits/Editors.cs
+msgid "There is no app for files of this type. You can choose one with “Open with”."
+msgstr ""
+
+#: apps/windows/Starport.Model/QuitWarning.cs
+#: apps/windows/Starport/App.xaml.cs
+msgid "Exit"
+msgstr ""
+
+#: apps/windows/Starport.Model/QuitWarning.cs
+msgid "Exit before your changes are on the server?"
+msgstr ""
+
+#: apps/windows/Starport.Model/QuitWarning.cs
+msgid "Exit while files are being transferred?"
+msgstr ""
+
+#: apps/windows/Starport.Model/QuitWarning.cs
+#, python-brace-format
+msgid "You changed {count} file, but it hasn't finished uploading to the server yet. We'll try uploading again when you reopen Starport."
+msgid_plural "You changed {count} files, but it hasn't finished uploading to the server yet. We'll try uploading again when you reopen Starport."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/QuitWarning.cs
+#, python-brace-format
+msgid "You changed “{file}”, but it hasn't finished uploading to the server yet. We'll try uploading again when you reopen Starport."
+msgstr ""
+
+#: apps/windows/Starport.Model/QuitWarning.cs
+#, python-brace-format
+msgid "{transfers} transfer is still running and will be stopped."
+msgid_plural "{transfers} transfers are still running and will be stopped."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Shell/DragOut.cs
+#: crates/starport-app/src/transfers.rs
+msgid "another app"
+msgstr ""
+
+#: apps/windows/Starport.Model/Shell/RecycleBin.cs
+#, python-brace-format
+msgid "“{path}” couldn't be moved to the Recycle Bin ({result})."
+msgstr ""
+
+#: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{count} byte"
+msgid_plural "{count} bytes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{count} item"
+msgid_plural "{count} items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{done} of {all}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{hours} hr left"
+msgstr ""
+
+#: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{minutes} min left"
+msgstr ""
+
+#: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{seconds} sec left"
+msgstr ""
+
+#: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "“{name}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: apps/windows/Starport/Windows/MainWindow.xaml.cs
+msgid "Close"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Copied {what} to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Copied {what}, with problems"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Copying {what} to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Couldn't copy {what} to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Couldn't delete {what}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Couldn't download {what}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Couldn't move {what} to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Couldn't upload {what} to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Deleted {what}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Deleted {what}, with problems"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Deleting {what}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Don't transfer first"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Downloaded {what}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Downloaded {what}, with problems"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Downloading {what}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "From “{name}” to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "From “{source}” to “{place}” on “{name}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Installing WinFsp"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+msgid "Interrupted. Resume to go on moving, which deletes the originals"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+msgid "Interrupted. Resume to go on replacing files, which may have changed since"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Move down"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Move up"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Moved {what} to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Moved {what}, with problems"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Moving {what} to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "On “{name}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+msgid "Paused"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+msgid "Pausing…"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Remove from list"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Resolve…"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Resume to sign in to “{name}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+msgid "Show in File Explorer"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Show in folder"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Show problems"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Skipped {what}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+msgid "Something with this name already exists"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Stopped: {what}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "To “{place}” on “{name}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Transfer first"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Uploaded {what} to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Uploaded {what}, with problems"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Uploading {what} to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+msgid "Waiting for other transfers"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Waiting for “{name}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+msgid "Windows asks you to allow it."
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#, python-brace-format
+msgid "{number} problem. {first}"
+msgid_plural "{number} problems. {first}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#, python-brace-format
+msgid "{reason}. Trying again soon"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#, python-brace-format
+msgid "{skipped} skipped"
+msgid_plural "{skipped} skipped"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "“{name}” has another address now. Resume if it is still the same server"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Activity.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "“{name}” is not saved any more"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+msgid "Adds a number to the new name."
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: crates/starport-app/src/transfers.rs
+msgid "Apply to all conflicts"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: crates/starport-app/src/transfers.rs
+msgid "Merge"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: apps/windows/Starport.Model/Transfers/TransferPart.cs
+#: crates/starport-app/src/words.rs
+msgid "Preparing…"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+msgid "Replaces only files with matching names."
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{count} file"
+msgid_plural "{count} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{count} file so far…"
+msgid_plural "{count} files so far…"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{done} of {all} file"
+msgid_plural "{done} of {all} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{done} of {all}+ file"
+msgid_plural "{done} of {all}+ files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{files}, {size}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{size}/s"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/Transfer.cs
+#, python-brace-format
+msgid "“{name}” already exists in “{place}”"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/TransferCenter.cs
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Couldn't enter sudo mode"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/TransferPart.cs
+#: crates/starport-app/src/words.rs
+msgid "Done"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/TransferPart.cs
+#: crates/starport-app/src/words.rs
+msgid "Interrupted"
+msgstr ""
+
+#: apps/windows/Starport.Model/Transfers/TransferPart.cs
+#: crates/starport-app/src/words.rs
+msgid "Skipped"
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
+#: apps/windows/Starport/Commands.cs
+msgid "Check for updates…"
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
+msgid "Files from your servers may still be open in other apps. Starport uploads them when you save."
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
+#: crates/starport-app/src/tray.rs
+msgid "Open Starport"
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
+#: apps/windows/Starport/Commands.cs
+#: crates/starport-app/src/tray.rs
+msgid "Settings"
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
+msgid "Starport is still here"
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
+msgid "Starport – keeps your SSH tunnels open"
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
+msgid "Starport – shows your servers in File Explorer"
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
+msgid "Starport – uploads files when you save them"
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
+msgid "Your SSH tunnels are still open. To disconnect them all, right-click this icon and choose Exit."
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
+msgid "Your servers are still available in File Explorer. To disconnect them all, right-click this icon and choose Exit."
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "At least 8 characters"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+#, python-brace-format
+msgid "Couldn't open the folder in {name}"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Create"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Enter sudo mode?"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "New symbolic link"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+#: apps/windows/Starport/Commands.cs
+msgid "New tab"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "New vault"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Remember sudo password in Credential Manager"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Repeat password"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Target path"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+#, python-brace-format
+msgid "The search was interrupted: {problem}"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "Upload"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+#, python-brace-format
+msgid "{number} folder couldn't be searched."
+msgid_plural "{number} folders couldn't be searched."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+#, python-brace-format
+msgid "{number} item selected"
+msgid_plural "{number} items selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport/Browser/ColumnLayout.cs
+msgid "Date modified"
+msgstr ""
+
+#: apps/windows/Starport/Browser/ColumnLayout.cs
+msgid "Type"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Drops.cs
+#, python-brace-format
+msgid "Copy to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Drops.cs
+msgid "Couldn't get the files from the other app"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Drops.cs
+#, python-brace-format
+msgid "Move to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Drops.cs
+#, python-brace-format
+msgid "Upload to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport/Browser/FileListHeader.cs
+#, python-brace-format
+msgid "{title}, ascending"
+msgstr ""
+
+#: apps/windows/Starport/Browser/FileListHeader.cs
+#, python-brace-format
+msgid "{title}, descending"
+msgstr ""
+
+#: apps/windows/Starport/Browser/FileListView.xaml.cs
+msgid "No results found"
+msgstr ""
+
+#: apps/windows/Starport/Browser/FileListView.xaml.cs
+msgid "This folder is empty"
+msgstr ""
+
+#: apps/windows/Starport/Browser/FileRowView.cs
+msgid "New name"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+msgid "Always open with"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+msgid "Ascending"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+msgid "Choose an app on this PC…"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Choose another app…"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+msgid "Copy link"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+msgid "Descending"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+#, python-brace-format
+msgid "Open in {name}"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+msgid "Open with"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "Sort by"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+msgid "Unpin from sidebar"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+msgid "Valid for 1 day"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+msgid "Valid for 1 hour"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+msgid "Valid for 7 days"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "View"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
+msgid "What suits the file"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "About Starport"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Alt+"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Backspace"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Close tab"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Compact view"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Connect to a server…"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Copy path"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Ctrl+"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Del"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Download to…"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Edit address"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Esc"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Home folder"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Import bookmarks…"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Keep folders on top"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Left arrow"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Lock vault"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "New SSH tunnel…"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "New symbolic link…"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "New vault…"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "New window"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Next tab"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Open SSH session"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Open file location"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Open in editor"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+msgid "Open in new tab"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Paste"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Permissions…"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Pin to sidebar"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Previous tab"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Refresh"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Right arrow"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Dialogs/ImportDialog.cs
+msgid "Select all"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Shift+"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Show hidden files"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Show original"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Show servers"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Up arrow"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Up one level"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Upload files…"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Upload folder…"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ImportDialog.cs
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/System/Pickers.cs
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Choose"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ImportDialog.cs
+msgid "Choose files…"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ImportDialog.cs
+msgid "Import"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ImportDialog.cs
+msgid "Import bookmarks"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+msgid "Apply"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/QuestionDialog.cs
+msgid "Details"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Access key"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "All buckets"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "All shared folders"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "All shares"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Anonymous"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Browse…"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Connect through"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Edit server"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "From URL"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Guest"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Jump host"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Keep in sidebar"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Nobody"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Optional"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Region"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Required"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "SSH key"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "SSH or Windows username"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Save"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Share"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Starport will use this SSH key when connecting"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "User ID"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "example.com"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Add another port"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Connect when Starport starts"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Destination"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Edit SSH tunnel"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Let other devices connect"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Local port"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "New SSH tunnel"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Port leads"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Port on the server"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+#: crates/starport-client/src/tunnels.rs
+msgid "SSH server"
+msgstr ""
+
+#: apps/windows/Starport/Transfers/ActivityList.cs
+msgid "Hide details"
+msgstr ""
+
+#: apps/windows/Starport/Transfers/ActivityList.cs
+msgid "No transfers"
+msgstr ""
+
+#: apps/windows/Starport/Transfers/ActivityList.cs
+msgid "Pause all"
+msgstr ""
+
+#: apps/windows/Starport/Transfers/ActivityList.cs
+msgid "Resume all"
+msgstr ""
+
+#: apps/windows/Starport/Transfers/ActivityList.cs
+msgid "Show details"
+msgstr ""
+
+#: apps/windows/Starport/Transfers/ActivityList.cs
+#, python-brace-format
+msgid "{others} more item"
+msgid_plural "{others} more items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport/Windows/AddressBar.xaml.cs
+msgid "Address"
+msgstr ""
+
+#: apps/windows/Starport/Windows/AddressBar.xaml.cs
+msgid "Address, like sftp://user@example.com"
+msgstr ""
+
+#: apps/windows/Starport/Windows/MainWindow.xaml.cs
+msgid "Free client for SFTP, FTP, WebDAV and more\n"
+msgstr ""
+
+#: apps/windows/Starport/Windows/MainWindow.xaml.cs
+#, python-brace-format
+msgid "Starport {version}"
+msgstr ""
+
+#: apps/windows/Starport/Windows/MainWindow.xaml.cs
+msgid "The SSH session couldn't be opened"
+msgstr ""
+
+#: apps/windows/Starport/Windows/MainWindow.xaml.cs
+msgid "Your changes couldn't be saved"
+msgstr ""
+
+#: apps/windows/Starport/Windows/MainWindow.xaml.cs
+#, python-brace-format
+msgid "“{title}” couldn't be shown in File Explorer"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "After 1 hour"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "After 5 minutes"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Apps"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "At once per server"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "At sign-in"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+#, python-brace-format
+msgid "Automatic ({name})"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Background notifications"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Change download folder"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Change…"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Check for updates automatically"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Clear finished transfers from list"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Do not start"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Do nothing"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Double-click a file"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Download folder"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "File Explorer"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "File list"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Folder editor"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "For 1 day"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "For 1 week"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "If a file exists"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Keep Starport in the notification area"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Keep finished transfers"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Map and open drive"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Map drive"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "On connection"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Open Windows startup settings"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Open a window"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Reset"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Resume when Starport opens"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Servers stay connected after you close all windows."
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Starport settings"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Start in background"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Text editor"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Transfers at once"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Try again automatically"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Turned off in Windows"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Until Starport exits"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Updates"
+msgstr ""
+
+#: apps/windows/Starport/Windows/SettingsWindow.cs
+msgid "Used for SSH sessions"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+#, python-brace-format
+msgid "Disconnect from {title}"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+msgid "Edit…"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+msgid "Open in new window"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+#, python-brace-format
+msgid "Remove “{title}” from the sidebar?"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+msgid "Remove…"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+#, python-brace-format
+msgid "{folder} on {title}"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+#, python-brace-format
+msgid "{title}, connected"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "Exit sudo mode"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "Files…"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "Folder…"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+msgid "Problems"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+#, python-brace-format
+msgid "Search {title}"
+msgstr ""
+
+#: apps/windows/Starport/Windows/Toolbar.xaml.cs
+#, python-brace-format
+msgid "{active} active"
+msgid_plural "{active} active"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+#, python-brace-format
+msgid "Connect to {title}"
+msgstr ""
+
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+msgid "Copy local address"
+msgstr ""
+
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+#, python-brace-format
+msgid "Remove the tunnel “{title}”?"
+msgstr ""
+
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+msgid "Show problem…"
+msgstr ""
+
+#: apps/windows/Starport/Windows/TunnelList.xaml.cs
+msgid "The tunnel couldn't be removed"
+msgstr ""
+
+#: crates/starport-app/src/drives.rs
+msgid "Mounted drives use your regular login. Exit sudo mode to open files in another app, or download a copy."
+msgstr ""
+
+#: crates/starport-app/src/drives.rs
+msgid "Some of what you are deleting, or doing as root, is not finished. Quitting now will stop it."
+msgstr ""
+
+#: crates/starport-app/src/drives.rs
+#, python-brace-format
+msgid "cannot make room for it: {error}"
+msgstr ""
+
+#: crates/starport-app/src/drives.rs
+#, python-brace-format
+msgid "cannot move it to the trash: {error}"
+msgstr ""
+
+#: crates/starport-app/src/drives.rs
+#: crates/starport-drive/src/lib.rs
+#, python-brace-format
+msgid "cannot save the copy: {error}"
+msgstr ""
+
+#: crates/starport-app/src/drives.rs
+#, python-brace-format
+msgid "{count} file hasn't finished uploading to the server. The upload will resume when you next open Starport."
+msgid_plural "{count} files hasn't finished uploading to the server. The uploads will resume when you next open Starport."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/starport-app/src/drives.rs
+#, python-brace-format
+msgid "{server} couldn't be shown in other apps"
+msgstr ""
+
+#: crates/starport-app/src/drives.rs
+#, python-brace-format
+msgid "“{file}” is not on the server yet. The upload resumes when you next open Starport."
+msgstr ""
+
+#: crates/starport-app/src/drives.rs
+#, python-brace-format
+msgid "“{file}” was changed on the server as well"
+msgstr ""
+
+#: crates/starport-app/src/keyring.rs
+msgid "Starport SSH key"
+msgstr ""
+
+#: crates/starport-app/src/keyring.rs
+#, python-brace-format
+msgid "Starport sudo: {user} on {host}"
+msgstr ""
+
+#: crates/starport-app/src/keyring.rs
+msgid "Starport: Cryptomator vault"
+msgstr ""
+
+#: crates/starport-app/src/keyring.rs
+#, python-brace-format
+msgid "Starport: {user} on {host}"
+msgstr ""
+
+#: crates/starport-app/src/lib.rs
+msgid "There is no SSH session for this server."
+msgstr ""
+
+#: crates/starport-app/src/offers.rs
+#, python-brace-format
+msgid "cannot read: {error}"
+msgstr ""
+
+#: crates/starport-app/src/offers.rs
+#: crates/starport-core/src/smb/mod.rs
+msgid "is a folder"
+msgstr ""
+
+#: crates/starport-app/src/offers.rs
+msgid "no longer offered"
+msgstr ""
+
+#: crates/starport-app/src/offers.rs
+msgid "the app is gone"
+msgstr ""
+
+#: crates/starport-app/src/questions.rs
+msgid "Connect Anyway"
+msgstr ""
+
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "Its key was previously of type {known_algorithms}. A new type is normal after a server upgrade, but could also mean that someone is impersonating the server."
+msgstr ""
+
+#: crates/starport-app/src/questions.rs
+#, python-brace-format
+msgid "Password for the vault “{name}”"
+msgstr ""
+
+#: crates/starport-app/src/questions.rs
+msgid "Run and Connect"
+msgstr ""
+
+#: crates/starport-app/src/questions.rs
+msgid "Trust and Connect"
+msgstr ""
+
+#: crates/starport-app/src/questions.rs
+msgid "You haven't connected to this server before. You can verify its fingerprint below."
+msgstr ""
+
+#: crates/starport-app/src/questions.rs
+msgid "_Unlock"
+msgstr ""
+
+#: crates/starport-app/src/transfers.rs
+msgid "Merging replaces only files with matching names."
+msgstr ""
+
+#: crates/starport-app/src/transfers.rs
+msgid "“Keep Both” renames the incoming file."
+msgstr ""
+
+#: crates/starport-app/src/transfers.rs
+#, python-brace-format
+msgid "“{item}” already exists in “{place}”"
+msgstr ""
+
+#: crates/starport-app/src/tray.rs
+msgid "Quit"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Couldn't Connect to “{server}”"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Couldn't Log In to “{server}”"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "Lost Contact with “{server}”"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+msgid "Nothing was replaced."
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+msgid "Set Group ID"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+msgid "Set User ID"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+msgid "Something Went Wrong"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "The Identity of “{server}” Was Not Accepted"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+msgid "This Folder Does Not Exist"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+msgid "You May Not Open This Folder"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{count} problem. {first}"
+msgid_plural "{count} problems. {first}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{count} skipped"
+msgid_plural "{count} skipped"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{reason}. Trying again in {seconds} sec"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{size} GB"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{size} MB"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{size} PB"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{size} TB"
+msgstr ""
+
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{size} kB"
+msgstr ""
+
+#: crates/starport-client/src/bookmarks.rs
+#, python-brace-format
+msgid "Starport cannot connect to {count} bookmark: {names}"
+msgid_plural "Starport cannot connect to {count} bookmarks: {names}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/starport-client/src/bookmarks.rs
+#, python-brace-format
+msgid "The bookmarks of {app} could not be read: {error}"
+msgstr ""
+
+#: crates/starport-client/src/bookmarks.rs
+#, python-brace-format
+msgid "macOS did not let Starport read the bookmarks of {app}. To allow it, choose their folder."
+msgstr ""
+
+#: crates/starport-client/src/bookmarks.rs
+msgid "these are not bookmarks of an app that Starport knows"
+msgstr ""
+
+#: crates/starport-client/src/bookmarks.rs
+#, python-brace-format
+msgid "{app} · {address} · Not encrypted"
+msgstr ""
+
+#: crates/starport-client/src/bookmarks.rs
+#, python-brace-format
+msgid "{count} bookmark is already in your list of servers."
+msgid_plural "{count} bookmarks are already in your list of servers."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/starport-client/src/client.rs
+msgid "cannot follow symbolic links on this server"
+msgstr ""
+
+#: crates/starport-client/src/client.rs
+#: crates/starport-core/src/error.rs
+#: crates/starport-core/src/transfer.rs
+#: crates/starport-core/src/tree/place.rs
+#, python-brace-format
+msgid "{path} already exists"
+msgstr ""
+
+#: crates/starport-client/src/modes.rs
+#, python-brace-format
+msgid "{failed} of {count} were not changed. {message}"
+msgstr ""
+
+#: crates/starport-client/src/modes.rs
+#, python-brace-format
+msgid "{path}: the server does not say what the permissions are, so they can only be changed all at once"
+msgstr ""
+
+#: crates/starport-client/src/modes.rs
+#, python-brace-format
+msgid "{path}: the server does not say where this link leads"
+msgstr ""
+
+#: crates/starport-client/src/runtime.rs
+#: crates/starport-core/src/tree/copy.rs
+#: crates/starport-core/src/vault/mod.rs
+#, python-brace-format
+msgid "internal error: {error}"
+msgstr ""
+
+#: crates/starport-client/src/server.rs
+msgid "Direct Connection"
+msgstr ""
+
+#: crates/starport-client/src/server.rs
+msgid "NFS servers cannot be reached through SSH servers"
+msgstr ""
+
+#: crates/starport-client/src/server.rs
+msgid "Other SSH Server…"
+msgstr ""
+
+#: crates/starport-client/src/server.rs
+msgid "Unavailable Server"
+msgstr ""
+
+#: crates/starport-client/src/server.rs
+msgid "the SSH server that leads there is no longer in your list of servers. Choose another way to connect in the settings of this server"
+msgstr ""
+
+#: crates/starport-client/src/server.rs
+#, python-brace-format
+msgid "the jump hosts go in a circle: {title} comes up twice"
+msgstr ""
+
+#: crates/starport-client/src/server.rs
+msgid "the way to the server is unknown"
+msgstr ""
+
+#: crates/starport-client/src/transfer.rs
+msgid "not connected"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+msgid "Automatic port"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+msgid "Choose an SSH server for the tunnel."
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+msgid "Connected"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+msgid "Connecting…"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+msgid "Could not connect"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+msgid "Not connected"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+msgid "SOCKS Proxy"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+msgid "SOCKS proxy on an automatic port"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+#, python-brace-format
+msgid "SOCKS proxy on {address}"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+msgid "Trying to reconnect…"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+#, python-brace-format
+msgid "cannot save the tunnels: {error}"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+#: crates/starport-core/src/tunnel.rs
+msgid "the tunnel leads nowhere"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+#, python-brace-format
+msgid "{server}, automatic port"
+msgstr ""
+
+#: crates/starport-client/src/tunnels.rs
+#, python-brace-format
+msgid "{server}, port {port}"
+msgstr ""
+
+#: crates/starport-core/src/error.rs
+#: crates/starport-core/src/transfer.rs
+#, python-brace-format
+msgid "the server didn't respond within {seconds}s while {step}"
+msgstr ""
+
+#: crates/starport-core/src/error.rs
+#, python-brace-format
+msgid "{path}: no such file or folder"
+msgstr ""
+
+#: crates/starport-core/src/error.rs
+#: crates/starport-mirror/src/lib.rs
+#, python-brace-format
+msgid "{path}: the folder is not empty"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#, python-brace-format
+msgid "FTP cannot handle line breaks in names: {path}"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/mod.rs
+#: crates/starport-core/src/smb/server.rs
+msgid "checking the connection"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/http.rs
+#: crates/starport-core/src/nfs/shares.rs
+#: crates/starport-core/src/sftp/connection.rs
+#: crates/starport-core/src/smb/mod.rs
+#, python-brace-format
+msgid "connecting to {host}"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#, python-brace-format
+msgid "couldn't set up encryption with {host}: {reason}"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+msgid "home"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/session.rs
+msgid "listing a folder"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/auth.rs
+msgid "logging in"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "opening a folder"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+msgid "server"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+msgid "setting up the session"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/http.rs
+msgid "the answer never ends"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+msgid "transfer"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/smb/mod.rs
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{host} didn't accept the password for {user}"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#, python-brace-format
+msgid "{host} doesn't support encryption ({response}). To connect anyway, choose unencrypted FTP; your password and files will be readable by others on the network"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#, python-brace-format
+msgid "{host} doesn't support implicit TLS on this port. Try explicit TLS instead, which most servers use"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#, python-brace-format
+msgid "{host} refused another connection: {response}"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#, python-brace-format
+msgid "{path}: FTP cannot change owners"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#, python-brace-format
+msgid "{path}: the connection failed ({error})"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/http.rs
+#: crates/starport-core/src/smb/stream.rs
+#: crates/starport-core/src/webdav/http.rs
+#, python-brace-format
+msgid "{path}: the connection was lost ({error})"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#, python-brace-format
+msgid "{path}: the server stopped responding"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#, python-brace-format
+msgid "{problem}. Most servers use explicit TLS, so try that unless this one requires implicit TLS"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#, python-brace-format
+msgid "{problem}. Port 990 is usually for implicit TLS, so try that instead"
+msgstr ""
+
+#: crates/starport-core/src/http.rs
+#, python-brace-format
+msgid "couldn't set up encryption with {host} ({error}). If it does not support HTTPS, choose {protocol} without encryption; your files will be readable by others on the network"
+msgstr ""
+
+#: crates/starport-core/src/http.rs
+#, python-brace-format
+msgid "lost the connection to {host}: {error}"
+msgstr ""
+
+#: crates/starport-core/src/http.rs
+#, python-brace-format
+msgid "the connection failed: {error}"
+msgstr ""
+
+#: crates/starport-core/src/http.rs
+#: crates/starport-core/src/sftp/mod.rs
+#, python-brace-format
+msgid "the connection was lost ({error})"
+msgstr ""
+
+#: crates/starport-core/src/http.rs
+msgid "the upload ended early"
+msgstr ""
+
+#: crates/starport-core/src/http.rs
+#, python-brace-format
+msgid "{host} has a new certificate, which is not trusted"
+msgstr ""
+
+#: crates/starport-core/src/http.rs
+#, python-brace-format
+msgid "{path}: the file changed while it was being uploaded"
+msgstr ""
+
+#: crates/starport-core/src/http.rs
+#, python-brace-format
+msgid "{path}: the server stopped listening"
+msgstr ""
+
+#: crates/starport-core/src/http.rs
+#, python-brace-format
+msgid "{path}: the upload has ended"
+msgstr ""
+
+#: crates/starport-core/src/http.rs
+#: crates/starport-core/src/s3/http.rs
+#, python-brace-format
+msgid "{subject}: the connection was lost ({problem})"
+msgstr ""
+
+#: crates/starport-core/src/http.rs
+#, python-brace-format
+msgid "{value} is not a host name"
+msgstr ""
+
+#: crates/starport-core/src/interaction.rs
+msgid "accepted, but not sufficient"
+msgstr ""
+
+#: crates/starport-core/src/interaction.rs
+msgid "refused by the server"
+msgstr ""
+
+#: crates/starport-core/src/nfs/data.rs
+msgid "the server returned more than was asked for"
+msgstr ""
+
+#: crates/starport-core/src/nfs/data.rs
+#, python-brace-format
+msgid "{path} grew while it was being downloaded"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#: crates/starport-core/src/smb/mod.rs
+msgid "already exists"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "cannot be moved to another share, only copied"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#: crates/starport-core/src/s3/http.rs
+#: crates/starport-core/src/sftp/mod.rs
+#: crates/starport-core/src/webdav/http.rs
+msgid "no such file or folder"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "not a folder"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#: crates/starport-core/src/smb/mod.rs
+msgid "the folder is not empty"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "the name is too long"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "the server does not accept this"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#, python-brace-format
+msgid "the server does not allow this to user number {uid}"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/rpc.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#: crates/starport-core/src/smb/mod.rs
+msgid "the server does not support this"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#, python-brace-format
+msgid "the server failed to do this ({status})"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "the server is too busy"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#: crates/starport-core/src/smb/mod.rs
+msgid "the server's disk is full 🫪"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "there is no space left for you on the server"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "this is a folder"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "this share is read-only"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "this was replaced on the server"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "too large for the server"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#, python-brace-format
+msgid "{path} grew beyond the small-file limit"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#: crates/starport-core/src/s3/upload.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+#: crates/starport-core/src/vault/remote.rs
+#: crates/starport-core/src/vault/tree.rs
+#, python-brace-format
+msgid "{path} is a folder"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#: crates/starport-core/src/tree/copy.rs
+#, python-brace-format
+msgid "{path} is not a regular file"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#, python-brace-format
+msgid "{path} is not the name of anything"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#, python-brace-format
+msgid "{path}: the server does not get to the end of this folder"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#, python-brace-format
+msgid "{path}: the server does not take any more data"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#, python-brace-format
+msgid "{path}: the server was restarted before everything was stored"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#: crates/starport-core/src/nfs/v4/files.rs
+#, python-brace-format
+msgid "{path}: these links lead in circles"
+msgstr ""
+
+#: crates/starport-core/src/nfs/files.rs
+#, python-brace-format
+msgid "{path}: what the server shares can only be changed on the server itself"
+msgstr ""
+
+#: crates/starport-core/src/nfs/mod.rs
+#, python-brace-format
+msgid "NFS knows users by their number on the server, such as 1000, or 1000:100 with a group. “{user}” is not one. On the server, “id {user}” shows it"
+msgstr ""
+
+#: crates/starport-core/src/nfs/mod.rs
+#, python-brace-format
+msgid "{host} offers neither version 3 nor version 4 of NFS: {error}"
+msgstr ""
+
+#: crates/starport-core/src/nfs/rpc.rs
+msgid "it stopped responding"
+msgstr ""
+
+#: crates/starport-core/src/nfs/rpc.rs
+msgid "the connection was closed"
+msgstr ""
+
+#: crates/starport-core/src/nfs/rpc.rs
+#, python-brace-format
+msgid "the connection was lost ({reason})"
+msgstr ""
+
+#: crates/starport-core/src/nfs/rpc.rs
+msgid "the server asked instead of answering"
+msgstr ""
+
+#: crates/starport-core/src/nfs/rpc.rs
+msgid "the server closed it"
+msgstr ""
+
+#: crates/starport-core/src/nfs/rpc.rs
+msgid "the server couldn't process the request"
+msgstr ""
+
+#: crates/starport-core/src/nfs/rpc.rs
+#, python-brace-format
+msgid "the server does not accept this kind of login ({reason})"
+msgstr ""
+
+#: crates/starport-core/src/nfs/rpc.rs
+msgid "the server needs a Kerberos login, which Starport does not yet support"
+msgstr ""
+
+#: crates/starport-core/src/nfs/rpc.rs
+#, python-brace-format
+msgid "the server speaks another version of this protocol ({low} to {high})"
+msgstr ""
+
+#: crates/starport-core/src/nfs/rpc.rs
+#: crates/starport-core/src/sftp/mod.rs
+#: crates/starport-core/src/smb/mod.rs
+msgid "the server stopped responding"
+msgstr ""
+
+#: crates/starport-core/src/nfs/rpc.rs
+#, python-brace-format
+msgid "the server's answer makes no sense ({error})"
+msgstr ""
+
+#: crates/starport-core/src/nfs/shares.rs
+msgid "looking up a port"
+msgstr ""
+
+#: crates/starport-core/src/nfs/shares.rs
+#, python-brace-format
+msgid "{host} cannot open this share ({status})"
+msgstr ""
+
+#: crates/starport-core/src/nfs/shares.rs
+#, python-brace-format
+msgid "{host} does not list any shares. If you know the path of one, enter that as the folder"
+msgstr ""
+
+#: crates/starport-core/src/nfs/shares.rs
+#, python-brace-format
+msgid "{host} does not say how to open its shares with version 3 of NFS, and does not let us in with version 4. A firewall may block port {port}"
+msgstr ""
+
+#: crates/starport-core/src/nfs/shares.rs
+#, python-brace-format
+msgid "{host} does not share such a folder"
+msgstr ""
+
+#: crates/starport-core/src/nfs/shares.rs
+#, python-brace-format
+msgid "{host} does not share this with your device. Check that the share allows its address"
+msgstr ""
+
+#: crates/starport-core/src/nfs/shares.rs
+#, python-brace-format
+msgid "{host} does not share this with your device. Check that the share allows its address, and that it accepts connections from ports above 1023 (“insecure” in the exports of a Linux server)"
+msgstr ""
+
+#: crates/starport-core/src/nfs/shares.rs
+#: crates/starport-core/src/nfs/v4/client.rs
+#, python-brace-format
+msgid "{path} needs a Kerberos login, which Starport does not yet support"
+msgstr ""
+
+#: crates/starport-core/src/nfs/shares.rs
+#, python-brace-format
+msgid "{path}: too long"
+msgstr ""
+
+#: crates/starport-core/src/nfs/shares.rs
+#, python-brace-format
+msgid "{path}: {host} does not share such a folder"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/client.rs
+msgid "the server answered something else than what was asked"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/client.rs
+#, python-brace-format
+msgid "the server keeps forgetting this connection ({status})"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/client.rs
+#, python-brace-format
+msgid "{host} accepts neither version 4.0 nor version 4.1 of NFS"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/client.rs
+#, python-brace-format
+msgid "{host} does not let us in ({status})"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/client.rs
+#, python-brace-format
+msgid "{host} is too busy to let us in ({status})"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "another program is using this"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "the server does not accept this name"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "the server does not know this user or group"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "the server forgot that this is open 💀"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "the server wants another kind of login, or encryption, which Starport does not support"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "the server was restarted, and does not open files for another minute or two"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/files.rs
+msgid "this is on another server now, where Starport cannot follow"
+msgstr ""
+
+#: crates/starport-core/src/nfs/v4/files.rs
+#, python-brace-format
+msgid "{path} does not belong to the same user and group as {other}"
+msgstr ""
+
+#: crates/starport-core/src/remote.rs
+msgid "Sudo mode requires a normal SFTP session."
+msgstr ""
+
+#: crates/starport-core/src/remote.rs
+#, python-brace-format
+msgid "couldn't replace {to}, and couldn't restore it ({restore}); the original is at {backup}"
+msgstr ""
+
+#: crates/starport-core/src/remote.rs
+#, python-brace-format
+msgid "{path}: cannot be stored in one step"
+msgstr ""
+
+#: crates/starport-core/src/remote.rs
+#, python-brace-format
+msgid "{path}: cannot create symbolic links"
+msgstr ""
+
+#: crates/starport-core/src/remote.rs
+#, python-brace-format
+msgid "{path}: this server does not have links to files"
+msgstr ""
+
+#: crates/starport-core/src/route.rs
+#, python-brace-format
+msgid "the SSH server {name} cannot connect to {host}:{port}"
+msgstr ""
+
+#: crates/starport-core/src/route.rs
+#, python-brace-format
+msgid "the SSH server {name} does not allow connections to {host}:{port}"
+msgstr ""
+
+#: crates/starport-core/src/route.rs
+#, python-brace-format
+msgid "the connection to the SSH server {name} was lost: {error}"
+msgstr ""
+
+#: crates/starport-core/src/s3/bulk.rs
+#: crates/starport-core/src/s3/download.rs
+#, python-brace-format
+msgid "the server stopped after {got} of {expected} bytes"
+msgstr ""
+
+#: crates/starport-core/src/s3/bulk.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/vault/tree.rs
+#, python-brace-format
+msgid "{path} is larger than {limit} bytes"
+msgstr ""
+
+#: crates/starport-core/src/s3/bulk.rs
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{path}: files can only be stored inside of a bucket"
+msgstr ""
+
+#: crates/starport-core/src/s3/download.rs
+#: crates/starport-core/src/transfer/download.rs
+msgid "cannot write the download"
+msgstr ""
+
+#: crates/starport-core/src/s3/download.rs
+#, python-brace-format
+msgid "the server stopped after {final_written} of {total} bytes"
+msgstr ""
+
+#: crates/starport-core/src/s3/download.rs
+#, python-brace-format
+msgid "the server stopped after {offset} of {expected} bytes"
+msgstr ""
+
+#: crates/starport-core/src/s3/download.rs
+#, python-brace-format
+msgid "the server stopped after {start} of {end} bytes"
+msgstr ""
+
+#: crates/starport-core/src/s3/download.rs
+#, python-brace-format
+msgid "{place} was changed just now"
+msgstr ""
+
+#: crates/starport-core/src/s3/download.rs
+#: crates/starport-core/src/s3/http.rs
+#: crates/starport-core/src/s3/upload.rs
+#, python-brace-format
+msgid "{place}: the connection was lost ({error})"
+msgstr ""
+
+#: crates/starport-core/src/s3/download.rs
+#, python-brace-format
+msgid "{place}: the server cannot continue an interrupted download"
+msgstr ""
+
+#: crates/starport-core/src/s3/download.rs
+#, python-brace-format
+msgid "{place}: the server sent more data than requested"
+msgstr ""
+
+#: crates/starport-core/src/s3/http.rs
+msgid "S3 needs names to be UTF-8"
+msgstr ""
+
+#: crates/starport-core/src/s3/http.rs
+#: crates/starport-core/src/webdav/http.rs
+msgid "access denied"
+msgstr ""
+
+#: crates/starport-core/src/s3/http.rs
+msgid "the list of buckets"
+msgstr ""
+
+#: crates/starport-core/src/s3/http.rs
+#: crates/starport-core/src/webdav/http.rs
+#, python-brace-format
+msgid "the server answered “{status}”"
+msgstr ""
+
+#: crates/starport-core/src/s3/http.rs
+msgid "the server gave no reason"
+msgstr ""
+
+#: crates/starport-core/src/s3/http.rs
+#, python-brace-format
+msgid "{host} is not an S3 server ({error})"
+msgstr ""
+
+#: crates/starport-core/src/s3/http.rs
+#, python-brace-format
+msgid "{subject} is larger than {limit} bytes"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#: crates/starport-core/src/tree/moving.rs
+msgid "copied, but couldn't delete the original"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "everything is in {to} now, but some of it is still in {from}"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+msgid "links work for up to 7 days"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+msgid "seeing the list of buckets takes an access key. Without one, enter the name of a public bucket to go there directly"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "some of {from} has been copied to {to}"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+msgid "this access key may not list the buckets. Enter the name of the bucket to go there directly"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{from} cannot be moved into itself"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{host} did not accept the secret key for {access_key}"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{host} did not accept the secret key for {access_key}. If the key is only for certain buckets, enter the name of one of them"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{host} did not understand the request. It may only support HTTPS"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{host} does not know the access key {access_key}"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{path} was changed just now"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{path}: S3 can only store whole files"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{path}: S3 cannot change owners"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{path}: S3 has no such permissions"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{path}: buckets can only be created where you manage your storage"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{path}: buckets can only be deleted where you manage your storage"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{path}: buckets can only be renamed where you manage your storage"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{path}: only files can have links"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#, python-brace-format
+msgid "{path}: the server cannot continue an interrupted download"
+msgstr ""
+
+#: crates/starport-core/src/s3/mod.rs
+#: crates/starport-core/src/s3/objects.rs
+#, python-brace-format
+msgid "{place}: the server didn't confirm the copy"
+msgstr ""
+
+#: crates/starport-core/src/s3/objects.rs
+#, python-brace-format
+msgid "{folder}: S3 needs names to be UTF-8"
+msgstr ""
+
+#: crates/starport-core/src/s3/objects.rs
+#: crates/starport-core/src/s3/upload.rs
+#: crates/starport-core/src/smb/server.rs
+#: crates/starport-core/src/transfer.rs
+#: crates/starport-core/src/tree/moving.rs
+#: crates/starport-drive/src/reads.rs
+#: crates/starport-mirror/src/lib.rs
+#, python-brace-format
+msgid "{path} was changed on the server in the meantime"
+msgstr ""
+
+#: crates/starport-core/src/s3/upload.rs
+msgid "cannot read the local file"
+msgstr ""
+
+#: crates/starport-core/src/s3/upload.rs
+#: crates/starport-core/src/transfer/source.rs
+#: crates/starport-core/src/tree/place.rs
+#: crates/starport-core/src/tree/upload.rs
+#, python-brace-format
+msgid "cannot read {local}"
+msgstr ""
+
+#: crates/starport-core/src/s3/upload.rs
+#: crates/starport-core/src/transfer/source.rs
+#: crates/starport-core/src/vault/stream.rs
+#, python-brace-format
+msgid "{path} changed while it was being uploaded"
+msgstr ""
+
+#: crates/starport-core/src/s3/upload.rs
+#, python-brace-format
+msgid "{path}: the server didn't confirm it"
+msgstr ""
+
+#: crates/starport-core/src/s3/upload.rs
+#, python-brace-format
+msgid "{place}: the server gave up on the upload"
+msgstr ""
+
+#: crates/starport-core/src/s3/upload.rs
+#, python-brace-format
+msgid "{place}: upload cancelled"
+msgstr ""
+
+#: crates/starport-core/src/s3/upload.rs
+#, python-brace-format
+msgid "{remote}: files can only be stored inside of a bucket"
+msgstr ""
+
+#: crates/starport-core/src/s3/xml.rs
+msgid "the server didn't confirm the copy"
+msgstr ""
+
+#: crates/starport-core/src/s3/xml.rs
+msgid "the server didn't name the upload"
+msgstr ""
+
+#: crates/starport-core/src/s3/xml.rs
+msgid "the server left out files without saying how to get at them"
+msgstr ""
+
+#: crates/starport-core/src/s3/xml.rs
+#, python-brace-format
+msgid "this does not look like an S3 server ({problem})"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "cannot create symbolic links on this server"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "changing permissions"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "checking what to delete"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "creating a folder"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "creating a link"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "creating a symbolic link"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "creating the vault"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "deleting a file"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "deleting a folder"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "finding the home folder"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "following a link"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "invalid symbolic link name"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/vault/remote.rs
+msgid "invalid symbolic link target"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "looking up a file"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "looking up the free space"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "renaming"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/mod.rs
+msgid "starting SFTP"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+msgid "there cannot be a vault in another one"
+msgstr ""
+
+#: crates/starport-core/src/session.rs
+#, python-brace-format
+msgid "{path} changed since it was selected"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+#, python-brace-format
+msgid ""
+"\n"
+"  the server allows: {offered}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "SSH agent"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+#, python-brace-format
+msgid "cannot be read ({error})"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+#, python-brace-format
+msgid "cannot be used ({error})"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "checking a key"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "didn't respond"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+#, python-brace-format
+msgid "failed ({error})"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "interactive login"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "is no longer on this device"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+#, python-brace-format
+msgid "is not a usable private key ({error})"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "logging in with a key"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "logging in with a password"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+#, python-brace-format
+msgid "not reachable ({error})"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "only the public key is here, and the SSH agent does not have it"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "password"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "the SSH agent went away"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+#, python-brace-format
+msgid "the SSH agent would not sign with it ({error})"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "the key chosen for this server"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "the passphrase was wrong"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "there is no such file"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+msgid "waiting for the SSH agent"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+#, python-brace-format
+msgid "{comment} (SSH agent)"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+#, python-brace-format
+msgid "{fingerprint} (SSH agent)"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+#, python-brace-format
+msgid "{hostname} didn't accept any way of logging in as {user}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/auth.rs
+#, python-brace-format
+msgid "{label} (SSH agent)"
+msgstr ""
+
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "couldn't reopen SFTP channels"
+msgstr ""
+
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/sftp/mod.rs
+msgid "couldn't start SFTP"
+msgstr ""
+
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+msgid "downloading"
+msgstr ""
+
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "finishing the upload"
+msgstr ""
+
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "looking up the file"
+msgstr ""
+
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "opening the file"
+msgstr ""
+
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "preparing the upload"
+msgstr ""
+
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "replacing the file"
+msgstr ""
+
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "uploading"
+msgstr ""
+
+#: crates/starport-core/src/sftp/config.rs
+#, python-brace-format
+msgid "a user name is needed to log in to {host}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/config.rs
+msgid "cannot run ssh"
+msgstr ""
+
+#: crates/starport-core/src/sftp/config.rs
+msgid "reading the SSH configuration"
+msgstr ""
+
+#: crates/starport-core/src/sftp/config.rs
+#, python-brace-format
+msgid "ssh rejected the configuration for {host}: {reason}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/config.rs
+#, python-brace-format
+msgid "the jump hosts go in a circle: {host} comes up twice"
+msgstr ""
+
+#: crates/starport-core/src/sftp/config.rs
+msgid "there are too many jump hosts"
+msgstr ""
+
+#: crates/starport-core/src/sftp/config.rs
+#, python-brace-format
+msgid "your SSH configuration reaches {host} through a proxy in a way that Starport does not support ({command})"
+msgstr ""
+
+#: crates/starport-core/src/sftp/config.rs
+#, python-brace-format
+msgid "“{text}” is not a valid jump host"
+msgstr ""
+
+#: crates/starport-core/src/sftp/connection.rs
+#, python-brace-format
+msgid "the SSH handshake with {host} failed: {error}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/connection.rs
+#, python-brace-format
+msgid "the identity of {host} was not accepted"
+msgstr ""
+
+#: crates/starport-core/src/sftp/connection.rs
+#, python-brace-format
+msgid "{host} identified itself with a key marked as revoked on line {line} of {file}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/connection.rs
+#, python-brace-format
+msgid "{host} only offers outdated {kind} algorithms: {theirs}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/gateway.rs
+#, python-brace-format
+msgid "could not get through the jump host {name}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/keys.rs
+msgid "This is not a private SSH key."
+msgstr ""
+
+#: crates/starport-core/src/sftp/keys.rs
+msgid "This is the public half of a key. Starport needs the private one, which is in the file without “.pub” at the end."
+msgstr ""
+
+#: crates/starport-core/src/sftp/keys.rs
+#, python-brace-format
+msgid "cannot make a key: {error}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/keys.rs
+#, python-brace-format
+msgid "unusable key: {error}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/known_hosts.rs
+#, python-brace-format
+msgid "cannot read {file}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/known_hosts.rs
+#, python-brace-format
+msgid "cannot write {file}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/known_hosts.rs
+#, python-brace-format
+msgid "the identity of {host} has changed. Someone may be intercepting the connection, or the server was reinstalled. If you are sure the change is legitimate, remove line {line} of {file}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/mod.rs
+#, python-brace-format
+msgid "cannot rename {from}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/mod.rs
+#, python-brace-format
+msgid "couldn't start SFTP: {error}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/mod.rs
+msgid "download workers stopped unexpectedly"
+msgstr ""
+
+#: crates/starport-core/src/sftp/mod.rs
+#: crates/starport-core/src/smb/mod.rs
+msgid "permission denied"
+msgstr ""
+
+#: crates/starport-core/src/sftp/mod.rs
+#, python-brace-format
+msgid "the server refused to open another channel ({reason})"
+msgstr ""
+
+#: crates/starport-core/src/sftp/mod.rs
+#, python-brace-format
+msgid "this server does not offer SFTP to this account ({error})"
+msgstr ""
+
+#: crates/starport-core/src/sftp/proxy.rs
+#, python-brace-format
+msgid "cannot run the command that leads to {host}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/proxy.rs
+#, python-brace-format
+msgid "the command that leads to {host} was not allowed to run"
+msgstr ""
+
+#: crates/starport-core/src/sftp/proxy.rs
+#, python-brace-format
+msgid "your SSH configuration uses {what} in a place where Starport does not know it"
+msgstr ""
+
+#: crates/starport-core/src/sftp/proxy.rs
+#, python-brace-format
+msgid "“{name}” has characters in it that cannot be used with the proxy in your SSH configuration"
+msgstr ""
+
+#: crates/starport-core/src/sftp/sudo.rs
+msgid "Connect to the server before entering sudo mode."
+msgstr ""
+
+#: crates/starport-core/src/sftp/sudo.rs
+msgid "Couldn't start sudo. Check the password, your sudo permissions, and whether the server allows SSH commands and has an external sftp-server."
+msgstr ""
+
+#: crates/starport-core/src/sftp/sudo.rs
+#, python-brace-format
+msgid "Couldn't start sudo: {error}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/sudo.rs
+msgid "Enter a valid Unix account name."
+msgstr ""
+
+#: crates/starport-core/src/sftp/sudo.rs
+msgid "Invalid sudo password."
+msgstr ""
+
+#: crates/starport-core/src/sftp/sudo.rs
+msgid "The server couldn't start SFTP under sudo."
+msgstr ""
+
+#: crates/starport-core/src/sftp/sudo.rs
+msgid "The sudo password was refused."
+msgstr ""
+
+#: crates/starport-core/src/sftp/sudo.rs
+msgid "The sudo session ended. Exit sudo mode and enter it again."
+msgstr ""
+
+#: crates/starport-core/src/sftp/sudo.rs
+msgid "starting sudo"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "an answer was damaged or tampered with on its way from the server"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "another program has it open"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+#, python-brace-format
+msgid "cannot connect to {host}: {reason}"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+#, python-brace-format
+msgid "cannot find {host}: {source}"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+#, python-brace-format
+msgid "guests cannot use encryption with {host}. Enter a user name, or choose unencrypted SMB; your files will be readable by others on the network"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "is not a folder"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "it didn't respond"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "it is being deleted, but another program still has it open"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "it is write-protected"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "not found"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "the account has expired"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "the account is disabled"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "the account is locked, usually after too many wrong passwords. Try again later"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "the account may not be used at this time"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "the account may not be used from this computer"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "the account may not be used over the network. It may not have a password"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "the account needs a new password, which has to be set on the server"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "the server does not allow this name"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "the server leaves it to us to follow this link"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+#, python-brace-format
+msgid "the server refused ({status})"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "the server wants you to log in as somebody else"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+msgid "was changed on the server in the meantime"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+#, python-brace-format
+msgid "{host} didn't let {user} in: {reason}"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+#, python-brace-format
+msgid "{host} does not accept any more connections"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+#, python-brace-format
+msgid "{host} does not let guests in. Enter a user name"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+#, python-brace-format
+msgid "{host} does not support encryption. To connect anyway, choose unencrypted SMB; your files will be readable by others on the network"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+#, python-brace-format
+msgid "{what} is on another server. Connect to {target} to open it"
+msgstr ""
+
+#: crates/starport-core/src/smb/mod.rs
+#, python-brace-format
+msgid "{what}: the connection was lost ({error})"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+msgid "SMB cannot handle names that are not Unicode"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+msgid "not a complete path"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
+msgid "{from} cannot be moved to {to}, as that is in another share"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
+msgid "{host} does not have a share called {share}"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
+msgid "{host} does not say which shares it has ({message}). If you know the name of one, go to it directly, for example to /files"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
+msgid "{path} cannot be created. Shares are managed in the settings of the server"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
+msgid "{path} cannot be deleted. Shares are managed in the settings of the server"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
+msgid "{path} cannot be opened as a file. Shares are managed in the settings of the server"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
+msgid "{path} cannot be renamed. Shares are managed in the settings of the server"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
+msgid "{path} cannot be replaced by a file. Shares are managed in the settings of the server"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
+msgid "{path} is larger than the {limit}-byte bulk read limit ({actual} bytes)"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
+msgid "{path}: cannot verify the file before resuming"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
+msgid "{path}: permissions cannot be changed over SMB"
+msgstr ""
+
+#: crates/starport-core/src/smb/stream.rs
+#, python-brace-format
+msgid "{path}: stopped before the end"
+msgstr ""
+
+#: crates/starport-core/src/smb/stream.rs
+#, python-brace-format
+msgid "{path}: the connection was lost"
+msgstr ""
+
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+msgid "finishing the download"
+msgstr ""
+
+#: crates/starport-core/src/tcp.rs
+#, python-brace-format
+msgid "cannot connect to {host}: {error}"
+msgstr ""
+
+#: crates/starport-core/src/tcp.rs
+msgid "it has no address"
+msgstr ""
+
+#: crates/starport-core/src/tls.rs
+#, python-brace-format
+msgid "cannot set up TLS: {error}"
+msgstr ""
+
+#: crates/starport-core/src/tls.rs
+#, python-brace-format
+msgid "the certificate of {host} was not accepted ({problem})"
+msgstr ""
+
+#: crates/starport-core/src/transfer.rs
+msgid "gave up after several attempts"
+msgstr ""
+
+#: crates/starport-core/src/transfer.rs
+msgid "the connection stopped responding after a network change"
+msgstr ""
+
+#: crates/starport-core/src/transfer.rs
+#: crates/starport-core/src/tree/moving.rs
+#, python-brace-format
+msgid "{path} was deleted on the server in the meantime"
+msgstr ""
+
+#: crates/starport-core/src/transfer/copy.rs
+#, python-brace-format
+msgid "cannot create {path}"
+msgstr ""
+
+#: crates/starport-core/src/transfer/download.rs
+#, python-brace-format
+msgid "cannot save {local}"
+msgstr ""
+
+#: crates/starport-core/src/transfer/download.rs
+#, python-brace-format
+msgid "cannot write to {part}"
+msgstr ""
+
+#: crates/starport-core/src/transfer/download.rs
+#, python-brace-format
+msgid "the server stopped after {position} of {size} bytes"
+msgstr ""
+
+#: crates/starport-core/src/transfer/download.rs
+#, python-brace-format
+msgid "{local} already exists"
+msgstr ""
+
+#: crates/starport-core/src/transfer/download.rs
+#, python-brace-format
+msgid "{local} is not a file name"
+msgstr ""
+
+#: crates/starport-core/src/transfer/source.rs
+msgid "cannot read the file being uploaded"
+msgstr ""
+
+#: crates/starport-core/src/transfer/source.rs
+#, python-brace-format
+msgid "the server does not say how large {path} is"
+msgstr ""
+
+#: crates/starport-core/src/transfer/source.rs
+#, python-brace-format
+msgid "the server stopped after {left} of {size} bytes"
+msgstr ""
+
+#: crates/starport-core/src/transfer/source.rs
+#, python-brace-format
+msgid "{path} changed while it was being copied"
+msgstr ""
+
+#: crates/starport-core/src/transfer/upload.rs
+msgid "checking progress"
+msgstr ""
+
+#: crates/starport-core/src/transfer/upload.rs
+msgid "cleaning up"
+msgstr ""
+
+#: crates/starport-core/src/transfer/upload.rs
+msgid "comparing"
+msgstr ""
+
+#: crates/starport-core/src/transfer/upload.rs
+msgid "finishing the comparison"
+msgstr ""
+
+#: crates/starport-core/src/transfer/upload.rs
+msgid "the server does not report permissions"
+msgstr ""
+
+#: crates/starport-core/src/transfer/upload.rs
+msgid "the server stopped accepting data"
+msgstr ""
+
+#: crates/starport-core/src/transfer/upload.rs
+#, python-brace-format
+msgid "the server stored {stored} of {size} bytes of {target}"
+msgstr ""
+
+#: crates/starport-core/src/transfer/upload.rs
+#, python-brace-format
+msgid "the upload of {remote} was cut off"
+msgstr ""
+
+#: crates/starport-core/src/transfer/upload.rs
+#, python-brace-format
+msgid "the uploaded copy of {target} disappeared"
+msgstr ""
+
+#: crates/starport-core/src/transfer/upload.rs
+#, python-brace-format
+msgid "{remote} is not a file name"
+msgstr ""
+
+#: crates/starport-core/src/transfer/upload.rs
+#, python-brace-format
+msgid "{target} is a folder"
+msgstr ""
+
+#: crates/starport-core/src/tree.rs
+msgid "every name is taken"
+msgstr ""
+
+#: crates/starport-core/src/tree.rs
+msgid "it appeared while the folder was being moved"
+msgstr ""
+
+#: crates/starport-core/src/tree.rs
+msgid "it is a link to a folder"
+msgstr ""
+
+#: crates/starport-core/src/tree.rs
+msgid "it is not a regular file"
+msgstr ""
+
+#: crates/starport-core/src/tree.rs
+msgid "it seems to lead back to a folder that it is in"
+msgstr ""
+
+#: crates/starport-core/src/tree.rs
+#, python-brace-format
+msgid "skipped: {reason}"
+msgstr ""
+
+#: crates/starport-core/src/tree.rs
+msgid "the other server cannot tell its name from that of another file"
+msgstr ""
+
+#: crates/starport-core/src/tree/copy.rs
+msgid "couldn't check whether both servers are the same"
+msgstr ""
+
+#: crates/starport-core/src/tree/copy.rs
+#, python-brace-format
+msgid "{path} cannot be copied as a whole"
+msgstr ""
+
+#: crates/starport-core/src/tree/copy.rs
+#, python-brace-format
+msgid "{path}: both servers have the same files, and this would copy the file onto itself"
+msgstr ""
+
+#: crates/starport-core/src/tree/copy.rs
+#, python-brace-format
+msgid "{path}: both servers have the same files, and this would copy the folder into itself"
+msgstr ""
+
+#: crates/starport-core/src/tree/download.rs
+#, python-brace-format
+msgid "{path} was changed in the meantime"
+msgstr ""
+
+#: crates/starport-core/src/tree/download.rs
+#, python-brace-format
+msgid "{path} was changed on the server and on this computer since it was downloaded"
+msgstr ""
+
+#: crates/starport-core/src/tree/find.rs
+msgid "cannot open"
+msgstr ""
+
+#: crates/starport-core/src/tree/find.rs
+msgid "cannot read"
+msgstr ""
+
+#: crates/starport-core/src/tree/moving.rs
+msgid "kept the original, as not everything in it was copied"
+msgstr ""
+
+#: crates/starport-core/src/tree/place.rs
+#, python-brace-format
+msgid "cannot create {target}"
+msgstr ""
+
+#: crates/starport-core/src/tree/place.rs
+#, python-brace-format
+msgid "cannot save {to}"
+msgstr ""
+
+#: crates/starport-core/src/tree/place.rs
+#, python-brace-format
+msgid "{path} is not a file name"
+msgstr ""
+
+#: crates/starport-core/src/tree/upload.rs
+#, python-brace-format
+msgid "cannot read {source}"
+msgstr ""
+
+#: crates/starport-core/src/tree/upload.rs
+#, python-brace-format
+msgid "{local} has no name"
+msgstr ""
+
+#: crates/starport-core/src/tree/upload.rs
+#, python-brace-format
+msgid "{local} is not a regular file"
+msgstr ""
+
+#: crates/starport-core/src/tree/upload.rs
+#, python-brace-format
+msgid "{path} was changed after it had been uploaded"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+msgid "Enter where the tunnel leads as a host and a port, like example.com:80."
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+#, python-brace-format
+msgid "another program is using port {port}"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+#, python-brace-format
+msgid "cannot listen on {address}"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+msgid "connecting"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+#, python-brace-format
+msgid "listening on {host} lets other computers use the tunnel, which has to be allowed first"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+msgid "opening a port"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+#, python-brace-format
+msgid "the connection to {name} was lost"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+msgid "the tunnel needs a host to lead to"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+msgid "the tunnel needs a port to lead to"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+#, python-brace-format
+msgid "you are not allowed to use port {port}. Choose one above 1023"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+#, python-brace-format
+msgid "you have to log in to {name} again"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+#, python-brace-format
+msgid "{host} is not an address to listen on. Use one like 127.0.0.1"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+#, python-brace-format
+msgid "{name} does not let you use its port {port}. It may be taken, or the server does not allow this"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+#, python-brace-format
+msgid "{name} is not connected"
+msgstr ""
+
+#: crates/starport-core/src/tunnel.rs
+#, python-brace-format
+msgid "{port} is not a port"
+msgstr ""
+
+#: crates/starport-core/src/types.rs
+#, python-brace-format
+msgid "{text} does not describe a version"
+msgstr ""
+
+#: crates/starport-core/src/vault/config.rs
+#, python-brace-format
+msgid "the password of a vault needs at least {count} characters"
+msgstr ""
+
+#: crates/starport-core/src/vault/config.rs
+msgid "this vault is encrypted in a way that Starport does not know"
+msgstr ""
+
+#: crates/starport-core/src/vault/config.rs
+msgid "this vault is from an old version of Cryptomator. Open it there once to upgrade it"
+msgstr ""
+
+#: crates/starport-core/src/vault/config.rs
+msgid "this vault is managed by Cryptomator Hub, which Starport does not support"
+msgstr ""
+
+#: crates/starport-core/src/vault/config.rs
+msgid "this vault is of a version that Starport does not know"
+msgstr ""
+
+#: crates/starport-core/src/vault/config.rs
+msgid "this vault keeps its key where Starport cannot find it"
+msgstr ""
+
+#: crates/starport-core/src/vault/config.rs
+#, python-brace-format
+msgid "{file} is damaged, or not from Cryptomator"
+msgstr ""
+
+#: crates/starport-core/src/vault/config.rs
+#, python-brace-format
+msgid "{file} is missing"
+msgstr ""
+
+#: crates/starport-core/src/vault/mod.rs
+#, python-brace-format
+msgid "cannot open the vault in {folder}"
+msgstr ""
+
+#: crates/starport-core/src/vault/mod.rs
+msgid "opening the vault"
+msgstr ""
+
+#: crates/starport-core/src/vault/mod.rs
+#, python-brace-format
+msgid "the vault in {folder} is locked"
+msgstr ""
+
+#: crates/starport-core/src/vault/mod.rs
+msgid "the vault stays locked"
+msgstr ""
+
+#: crates/starport-core/src/vault/mod.rs
+#, python-brace-format
+msgid "{folder} is not a vault"
+msgstr ""
+
+#: crates/starport-core/src/vault/mod.rs
+#, python-brace-format
+msgid "{folder} is there now, but the vault in it is not complete"
+msgstr ""
+
+#: crates/starport-core/src/vault/remote.rs
+msgid "the file has to be opened again"
+msgstr ""
+
+#: crates/starport-core/src/vault/remote.rs
+#, python-brace-format
+msgid "{from} would have to be encrypted or decrypted, so it can only be copied"
+msgstr ""
+
+#: crates/starport-core/src/vault/remote.rs
+#, python-brace-format
+msgid "{path} cannot be moved into itself"
+msgstr ""
+
+#: crates/starport-core/src/vault/remote.rs
+#, python-brace-format
+msgid "{path} is encrypted, so nobody could do anything with a link to it"
+msgstr ""
+
+#: crates/starport-core/src/vault/remote.rs
+#, python-brace-format
+msgid "{path}: cannot write to the middle of an encrypted file"
+msgstr ""
+
+#: crates/starport-core/src/vault/stream.rs
+msgid "the upload cannot be continued"
+msgstr ""
+
+#: crates/starport-core/src/vault/tree.rs
+msgid "this stands for the whole vault. To move or delete that, do so with its folder"
+msgstr ""
+
+#: crates/starport-core/src/vault/tree.rs
+#, python-brace-format
+msgid "{name}: names in a vault have to be valid Unicode"
+msgstr ""
+
+#: crates/starport-core/src/vault/tree.rs
+#, python-brace-format
+msgid "{path} cannot be decrypted, so it was damaged or somebody has tampered with it"
+msgstr ""
+
+#: crates/starport-core/src/vault/tree.rs
+#, python-brace-format
+msgid "{path} has files in it that cannot be decrypted"
+msgstr ""
+
+#: crates/starport-core/src/vault/tree.rs
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{path} is not a folder"
+msgstr ""
+
+#: crates/starport-core/src/vault/tree.rs
+#, python-brace-format
+msgid "{path}: too many links that lead to each other"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+#, python-brace-format
+msgid "it has moved to {to}"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+msgid "it was changed on the server in the meantime"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+msgid "someone else is using it and has locked it"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+msgid "the folder that it should be in does not exist"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+msgid "the server does not allow this here"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+msgid "the server does not take files of this size"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+msgid "there is no space left on the server"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+msgid "this takes a user name and password"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+#, python-brace-format
+msgid "{folder} is not a folder"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+#, python-brace-format
+msgid "{host} hung up. It may only support HTTPS"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+#, python-brace-format
+msgid "{host} is not a web server ({error})"
+msgstr ""
+
+#: crates/starport-core/src/webdav/http.rs
+#, python-brace-format
+msgid "{path}: it is now a folder"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+msgid "Check the folder"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+msgid "Check the folder, and whether the server only supports HTTPS"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+msgid "Enter the folder that is part of its WebDAV address, such as “/webdav”"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+msgid "the top folder cannot be deleted"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+msgid "there is nothing at the top"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{host} does not offer WebDAV at {folder} ({error}). {advice}"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{host} wants a user name and password"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{path}: WebDAV can only store whole files"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{path}: WebDAV cannot change owners"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{path}: WebDAV has no such permissions"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{path}: couldn't check whether the folder is empty"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{path}: the server answered “{status}”"
+msgstr ""
+
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{path}: the server sent an unexpected byte range"
+msgstr ""
+
+#: crates/starport-core/src/webdav/upload.rs
+#, python-brace-format
+msgid "{path} was created just now"
+msgstr ""
+
+#: crates/starport-core/src/webdav/xml.rs
+#, python-brace-format
+msgid "this does not look like a WebDAV server ({problem})"
+msgstr ""
+
+#: crates/starport-core/src/xml.rs
+#, python-brace-format
+msgid "it answered with “{tag_name}”"
+msgstr ""
+
+#: crates/starport-drive/src/drafts.rs
+#: crates/starport-drive/src/uploads.rs
+#, python-brace-format
+msgid "cannot save a file: {error}"
+msgstr ""
+
+#: crates/starport-drive/src/fuse_mount.rs
+msgid "it takes “fusermount3”, which is in the package “fuse3” of most systems"
+msgstr ""
+
+#: crates/starport-drive/src/lib.rs
+msgid "another Starport already has this drive"
+msgstr ""
+
+#: crates/starport-drive/src/lib.rs
+#, python-brace-format
+msgid "cannot listen: {error}"
+msgstr ""
+
+#: crates/starport-drive/src/lib.rs
+#, python-brace-format
+msgid "cannot read the file: {error}"
+msgstr ""
+
+#: crates/starport-drive/src/lib.rs
+#, python-brace-format
+msgid "cannot save {to}: {error}"
+msgstr ""
+
+#: crates/starport-drive/src/lib.rs
+#, python-brace-format
+msgid "cannot use {storage}: {error}"
+msgstr ""
+
+#: crates/starport-drive/src/lib.rs
+#, python-brace-format
+msgid "couldn't eject the drive: {error}"
+msgstr ""
+
+#: crates/starport-drive/src/lib.rs
+#: crates/starport-drive/src/windows/mod.rs
+#, python-brace-format
+msgid "couldn't mount the drive: {error}"
+msgstr ""
+
+#: crates/starport-drive/src/lib.rs
+#, python-brace-format
+msgid "couldn't prepare for drives: {error}"
+msgstr ""
+
+#: crates/starport-drive/src/lib.rs
+msgid "it is not there any more"
+msgstr ""
+
+#: crates/starport-drive/src/mount.rs
+#, python-brace-format
+msgid "the system couldn't load NFS ({code})"
+msgstr ""
+
+#: crates/starport-drive/src/windows/mod.rs
+msgid "WinFsp is not installed"
+msgstr ""
+
+#: crates/starport-drive/src/windows/mod.rs
+#, python-brace-format
+msgid "WinFsp says {code}"
+msgstr ""
+
+#: crates/starport-drive/src/windows/mod.rs
+msgid "a file on the drive is still in use"
+msgstr ""
+
+#: crates/starport-drive/src/windows/mod.rs
+msgid "all drive letters are taken"
+msgstr ""
+
+#: crates/starport-drive/src/windows/mod.rs
+#, python-brace-format
+msgid "couldn't remove the drive: {error}"
+msgstr ""
+
+#: crates/starport-mirror/src/lib.rs
+msgid "a folder cannot be moved into itself"
+msgstr ""
+
+#: crates/starport-mirror/src/lib.rs
+#, python-brace-format
+msgid "“{name}” cannot be a name"
+msgstr ""
+
+#: crates/starport-mirror/src/store.rs
+#, python-brace-format
+msgid "cannot keep track of files: {error}"
+msgstr ""
+
+#: crates/starport-mirror/src/store.rs
+#, python-brace-format
+msgid "cannot use {folder}: {error}"
+msgstr ""
+
+#: crates/starport-mirror/src/store.rs
+msgid "this no longer exists"
+msgstr ""
+
+#. This is about how numbers are written. Please translate it as 1.234,5 for example, if that is how it is done in your language.
+#: crates/starport-text/src/lib.rs
+msgid "1,234.5"
+msgstr ""
+
+#: crates/starport-text/src/lib.rs
+#, python-brace-format
+msgid "{place} file"
+msgid_plural "{place} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/starport-text/src/lib.rs
+#, python-brace-format
+msgid "{what} is in {place}"
+msgstr ""

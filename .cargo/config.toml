@@ -1,0 +1,4 @@
+# On macOS, keep debug info in a dSYM instead of leaving a new set of
+# object files on disk after each incremental rebuild.
+[target.'cfg(target_os = "macos")']
+rustflags = ["-Csplit-debuginfo=packed"]

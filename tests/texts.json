@@ -1,0 +1,20 @@
+[
+  {"what": "nothing", "bytes": "", "text": "", "edited": "é\n", "saved": "c3a90a"},
+  {"what": "UTF-8", "bytes": "6772c3bc c39f650a", "text": "grüße\n", "edited": "grüße 🐺\n", "saved": "6772c3bc c39f6520 f09f90ba 0a"},
+  {"what": "UTF-8 with a mark", "bytes": "efbbbf 610a", "text": "a\n", "edited": "é\n", "saved": "efbbbf c3a90a"},
+  {"what": "only a mark", "bytes": "efbbbf", "text": "", "edited": "a", "saved": "efbbbf 61"},
+  {"what": "Windows line ends", "bytes": "610d0a 620d0a", "text": "a\nb\n", "edited": "a\nb\nc\n", "saved": "610d0a 620d0a 630d0a"},
+  {"what": "mixed line ends", "bytes": "610d0a 620a 63", "text": "a\r\nb\nc", "edited": "a\r\nb\nc\n", "saved": "610d0a 620a 630a"},
+  {"what": "old Mac line ends", "bytes": "610d620d", "text": "a\rb\r", "edited": "a\rb\rc\r", "saved": "610d620d630d"},
+  {"what": "a return before a Windows line end", "bytes": "610d0d0a", "text": "a\r\n", "edited": "a\r\nb\n", "saved": "610d0d0a 620d0a"},
+  {"what": "windows-1252", "bytes": "63 61 66 e9 20 93 78 94 0a", "text": "café “x”\n", "edited": "café €\n", "saved": "63 61 66 e9 20 80 0a"},
+  {"what": "windows-1252 with Windows line ends", "bytes": "e90d0a", "text": "é\n", "edited": "é\né\n", "saved": "e90d0a e90d0a"},
+  {"what": "bytes that windows-1252 does not have", "bytes": "818d41", "text": "\u0081\u008dA", "edited": "\u0081\u008dAé", "saved": "818d41e9"},
+  {"what": "too much for windows-1252", "bytes": "63 61 66 e9", "text": "café", "edited": "カフェ", "saved": null, "utf8": "e382ab e38395 e382a7"},
+  {"what": "too much for windows-1252, with Windows line ends", "bytes": "e90d0a", "text": "é\n", "edited": "カ\n", "saved": null, "utf8": "e382ab 0d0a"},
+  {"what": "UTF-16, little end first", "bytes": "fffe 6800 e900 0a00", "text": "hé\n", "edited": "カ\n", "saved": "fffe ab30 0a00"},
+  {"what": "UTF-16, big end first", "bytes": "feff 0068 00e9 000a", "text": "hé\n", "edited": "🐺\n", "saved": "feff d83d dc3a 000a"},
+  {"what": "UTF-16 with Windows line ends", "bytes": "fffe 6100 0d00 0a00", "text": "a\n", "edited": "a\nb\n", "saved": "fffe 6100 0d00 0a00 6200 0d00 0a00"},
+  {"what": "a mark for UTF-8 before something else", "bytes": "efbbbf e9", "text": "ï»¿é", "edited": "ï»¿éa", "saved": "efbbbf e961"},
+  {"what": "a mark for UTF-16 before half a letter", "bytes": "fffe 41", "text": "ÿþA", "edited": "ÿþAB", "saved": "fffe 4142"}
+]

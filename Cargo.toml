@@ -1,0 +1,76 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/linux"]
+# The Linux app needs GTK, so it is only built when asked for: `cargo run -p starport-gtk`.
+default-members = ["crates/*"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+# With an additional permission, see APP-STORE-EXCEPTION.md.
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+starport-core = { path = "crates/starport-core" }
+starport-client = { path = "crates/starport-client" }
+starport-text = { path = "crates/starport-text" }
+async-trait = "0.1"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+tokio-util = "0.7"
+tracing = "0.1"
+uniffi = { version = "0.33", default-features = false }
+zeroize = "1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+# Keep file and line numbers in backtraces without full debug data for every test binary.
+[profile.dev]
+debug = "line-tables-only"
+
+# Encryption without optimisation is slow enough to get in the way of trying things out.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
+# Keep hot symmetric crypto, hashing and compression at full speed (aws-lc-sys is C/asm).
+[profile.release.package.aes]
+opt-level = 3
+[profile.release.package.aes-gcm]
+opt-level = 3
+[profile.release.package.aes-siv]
+opt-level = 3
+[profile.release.package.ccm]
+opt-level = 3
+[profile.release.package.chacha20]
+opt-level = 3
+[profile.release.package.cmac]
+opt-level = 3
+[profile.release.package.curve25519-dalek]
+opt-level = 3
+[profile.release.package.ed25519-dalek]
+opt-level = 3
+[profile.release.package.ghash]
+opt-level = 3
+[profile.release.package.lz4rip-decode]
+opt-level = 3
+[profile.release.package.lz4rip-encode]
+opt-level = 3
+[profile.release.package.poly1305]
+opt-level = 3
+[profile.release.package.polyval]
+opt-level = 3
+[profile.release.package.salsa20]
+opt-level = 3
+[profile.release.package.scrypt]
+opt-level = 3
+[profile.release.package.sha1]
+opt-level = 3
+[profile.release.package.sha2]
+opt-level = 3

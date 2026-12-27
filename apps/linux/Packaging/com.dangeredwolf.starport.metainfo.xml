@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.dangeredwolf.starport</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Starport</name>
+  <summary>Files on other computers</summary>
+  <developer id="com.dangeredwolf">
+    <name>dangeredwolf</name>
+  </developer>
+  <description>
+    <p>
+      Explore and mount SFTP, FTP, WebDAV, S3, NFS, SMB servers
+    </p>
+  </description>
+  <launchable type="desktop-id">com.dangeredwolf.starport.desktop</launchable>
+  <url type="homepage">https://starport.dangeredwolf.com</url>
+  <url type="vcs-browser">https://github.com/dangeredwolf/starport</url>
+  <content_rating type="oars-1.1"/>
+</component>

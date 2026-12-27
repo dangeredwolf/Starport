@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Servers that were used lately show up when something is shared, see Shortcuts.kt. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="com.dangeredwolf.starport.ui.ShareActivity">
+        <data android:mimeType="*/*" />
+        <category android:name="com.dangeredwolf.starport.SERVER" />
+    </share-target>
+</shortcuts>

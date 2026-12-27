@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Starport
+GenericName=File Transfer
+Comment=Files on other computers
+Exec=starport-gtk
+Icon=com.dangeredwolf.starport
+Categories=GTK;Network;FileTransfer;
+Keywords=sftp;ftp;ssh;s3;smb;webdav;nfs;server;upload;download;
+StartupNotify=true
+StartupWMClass=com.dangeredwolf.starport

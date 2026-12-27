@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From Icon/monochrome.svg. Only the alpha counts, as the system tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1800"
+    android:viewportHeight="1800">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M721.355 714.091C732.388 714.091 742.609 719.887 748.272 729.355L780.089 782.549H1096.48C1139.8 782.549 1180.21 804.356 1203.98 840.564L1346.8 1058.08C1355.93 1071.99 1345.95 1090.47 1329.32 1090.47H673.393C665.461 1090.47 658.212 1085.98 654.676 1078.88L492.562 753.393C483.561 735.321 496.704 714.091 516.893 714.091H721.355ZM992.445 841.411C980.17 841.411 972.654 854.878 979.099 865.326L1046.35 974.354C1047.87 976.824 1050.57 978.328 1053.47 978.328H1246.87C1251.89 978.328 1254.88 972.719 1252.08 968.553L1175.85 855.266C1170.02 846.605 1160.26 841.411 1149.82 841.411H992.445Z" />
+    <path android:pathData="M462.809 714.091C448.637 727.228 443.088 748.925 452.81 768.443L608.976 1081.99C610.62 1085.29 612.703 1088.29 615.134 1090.92H0V714.091H462.809Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="158.487"
+                android:endY="1281.29"
+                android:startX="691.505"
+                android:startY="876.317"
+                android:type="linear">
+                <item android:color="#96FFFFFF" android:offset="0.302885" />
+                <item android:color="#3BFFFFFF" android:offset="0.586538" />
+                <item android:color="#00FFFFFF" android:offset="0.884615" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

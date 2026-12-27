@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Starport</RootNamespace>
+    <AssemblyName>Starport</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Starport.ico</ApplicationIcon>
+    <UseWinUI>true</UseWinUI>
+    <RuntimeIdentifier>win-$(Platform.ToLower())</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- Also what puts the compiled XAML into the folder made by `dotnet publish`. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType Condition="'$(WindowsPackageType)' == ''">None</WindowsPackageType>
+    <!-- Compiled ahead of time, as much of the time to start would go into that otherwise. -->
+    <PublishReadyToRun Condition="'$(Configuration)' == 'Release'">true</PublishReadyToRun>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <!-- The public half of the key that updates are signed with. Scripts\release.ps1 makes it. -->
+    <StarportUpdateKey></StarportUpdateKey>
+    <!-- Where the app looks for updates. Only Scripts\release.ps1 sets this. All other builds never look. -->
+    <StarportFeedUrl></StarportFeedUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- `Say` is in front of everything that the user gets to read. -->
+    <Using Include="Starport.Localization" Static="true" />
+    <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What is not ours wants its license to come along. -->
+    <Content Include="Licenses\**" CopyToOutputDirectory="PreserveNewest" />
+    <AssemblyMetadata Include="StarportUpdateKey" Value="$(StarportUpdateKey)" />
+    <AssemblyMetadata Include="StarportFeedUrl" Value="$(StarportFeedUrl)" />
+    <!-- Not the whole of the SDK, most of which is about running language models. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <!-- Installs updates. -->
+    <PackageReference Include="WinSparkle" Version="0.9.4" />
+    <ProjectReference Include="..\Starport.Model\Starport.Model.csproj" />
+  </ItemGroup>
+</Project>

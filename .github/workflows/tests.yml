@@ -1,0 +1,145 @@
+# See docs/development.md for test commands and platform requirements.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # Enough for backtraces. The rest takes longer to compile, and makes the caches larger.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Otherwise, one failing test means that the next run starts from nothing.
+          cache-on-failure: true
+      - name: Check Linux signing isolation with mock keys
+        if: runner.os == 'Linux'
+        run: bash apps/linux/Scripts/test-signing.sh
+      - name: Get OpenSSH and FUSE
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes openssh-server fuse3
+          # The tests start servers of their own.
+          sudo systemctl disable --now ssh.socket || true
+      - run: cargo test --locked --no-fail-fast
+
+  servers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { cache-on-failure: true }
+      - name: Get OpenSSH, FUSE and the NFS server of the kernel
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes openssh-server fuse3
+          sudo systemctl disable --now ssh.socket || true
+          sudo modprobe nfsd || {
+            sudo apt-get install --yes "linux-modules-extra-$(uname -r)"
+            sudo modprobe nfsd
+          }
+      - run: tests/servers/run.sh
+      - run: cargo test --locked -p starport-core --test vaults -- --ignored cryptomator_agrees
+
+  # Two jobs that run at once, as the core is built with other settings for each.
+  windows-drive:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { cache-on-failure: true }
+      - name: Get WinFsp
+        run: choco install winfsp --yes --no-progress
+      - run: cargo test --locked -p starport-drive --test windows
+
+  windows-app:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { cache-on-failure: true }
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 10.0.x
+      - name: Get WinFsp and OpenSSH
+        run: |
+          choco install winfsp --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+      - run: dotnet test apps/windows/Starport.Tests
+
+  # These use what is new in the SDK of Xcode 27.
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { cache-on-failure: true }
+      - run: xcodebuild -project apps/mac/Starport.xcodeproj -scheme Starport -destination 'platform=macOS,arch=arm64' test
+
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { cache-on-failure: true }
+      - run: rustup target add aarch64-apple-ios-sim
+      - name: Test on whichever iPhone there is
+        run: |
+          id=$(xcrun simctl list devices available | grep -m 1 iPhone | grep -oE '[0-9A-F-]{36}')
+          xcodebuild -project apps/ios/Starport.xcodeproj -scheme Starport \
+              -destination "platform=iOS Simulator,id=$id" test
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with: { cache-on-failure: true }
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: rustup target add aarch64-linux-android x86_64-linux-android
+      - name: Get the NDK that the app asks for
+        run: |
+          version=$(sed -n 's/.*ndkVersion = "\(.*\)".*/\1/p' apps/android/app/build.gradle.kts)
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$version"
+      # Those that run on a device are only built. Run them with apps/android/Scripts/test.sh
+      - run: ./gradlew :app:testDebugUnitTest :app:assembleDebugAndroidTest
+        working-directory: apps/android

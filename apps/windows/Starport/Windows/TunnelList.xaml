@@ -1,0 +1,50 @@
+<UserControl
+    x:Class="Starport.TunnelList"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Starport">
+  <Grid RowDefinitions="Auto,*">
+    <Grid Padding="16,8,8,4" ColumnDefinitions="*,Auto">
+      <TextBlock
+          x:Name="Heading" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}"
+          AutomationProperties.HeadingLevel="Level2" />
+      <Button x:Name="Add" Grid.Column="1" Style="{StaticResource ToolbarButton}">
+        <FontIcon Glyph="&#xE710;" FontSize="14" />
+      </Button>
+    </Grid>
+    <ListView x:Name="List" Grid.Row="1" MaxHeight="280" SelectionMode="None" IsItemClickEnabled="True">
+      <ListView.ItemContainerStyle>
+        <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+          <Setter Property="MinHeight" Value="36" />
+          <Setter Property="Padding" Value="16,4,6,4" />
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+      </ListView.ItemContainerStyle>
+      <ListView.ItemTemplate>
+        <DataTemplate x:DataType="local:TunnelItem">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" ToolTipService.ToolTip="{x:Bind ToolTip}">
+            <FontIcon Glyph="&#xE71B;" FontSize="16" Opacity="{x:Bind IconOpacity}" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+              <TextBlock
+                  Text="{x:Bind Summary}" TextTrimming="CharacterEllipsis" Style="{StaticResource CaptionTextBlockStyle}"
+                  TextWrapping="NoWrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+              <TextBlock
+                  Text="{x:Bind Status}" TextTrimming="CharacterEllipsis" Style="{StaticResource CaptionTextBlockStyle}"
+                  TextWrapping="NoWrap" Visibility="{x:Bind BusyVisibility}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+              <TextBlock
+                  Text="{x:Bind Status}" TextTrimming="CharacterEllipsis" Style="{StaticResource CaptionTextBlockStyle}"
+                  TextWrapping="NoWrap" Visibility="{x:Bind ProblemVisibility}" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+            </StackPanel>
+            <Button
+                Grid.Column="2" Style="{StaticResource QuietButton}" Width="28" Height="28"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="{x:Bind Toggle}"
+                ToolTipService.ToolTip="{x:Bind ToggleTitle}" AutomationProperties.Name="{x:Bind ToggleName}">
+              <FontIcon Glyph="{x:Bind ToggleGlyph}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Button>
+          </Grid>
+        </DataTemplate>
+      </ListView.ItemTemplate>
+    </ListView>
+  </Grid>
+</UserControl>

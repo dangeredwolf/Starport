@@ -1,0 +1,539 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B00000000000000000000001 /* StarportCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000004 /* StarportCore.swift */; };
+		B00000000000000000000002 /* libStarportCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002 /* libStarportCore.a */; };
+		B00000000000000000000003 /* StarportShare.appex in Embed Extensions */ = {isa = PBXBuildFile; fileRef = F00000000000000000000005 /* StarportShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B00000000000000000000004 /* Staging.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000006 /* Staging.swift */; };
+		B00000000000000000000005 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = AB0000000000000000000001 /* Sparkle */; };
+		B00000000000000000000020 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000020 /* AppIcon.icon */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D00000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A00000000000000000000003;
+			remoteInfo = StarportCore;
+		};
+		D00000000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A00000000000000000000002;
+			remoteInfo = Starport;
+		};
+		D00000000000000000000003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A00000000000000000000005;
+			remoteInfo = StarportShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C00000000000000000000007 /* Embed Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B00000000000000000000003 /* StarportShare.appex in Embed Extensions */,
+			);
+			name = "Embed Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		F00000000000000000000001 /* Starport.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Starport.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00000000000000000000002 /* libStarportCore.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libStarportCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00000000000000000000003 /* StarportTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StarportTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00000000000000000000004 /* StarportCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarportCore.swift; sourceTree = "<group>"; };
+		F00000000000000000000005 /* StarportShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StarportShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F00000000000000000000006 /* Staging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Staging.swift; path = ../apple/Shared/Transfers/Staging.swift; sourceTree = SOURCE_ROOT; };
+		F00000000000000000000020 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = AppIcon.icon; path = ../apple/Icon/AppIcon.icon; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		E00000000000000000000001 /* Starport */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Starport;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000002 /* StarportTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = StarportTests;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000003 /* Config */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Config;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000004 /* Scripts */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Scripts;
+			path = ../apple/Scripts;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000005 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Shared;
+			path = ../apple/Shared;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000006 /* Intents */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Intents;
+			path = ../apple/Intents;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000007 /* StarportShare */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = StarportShare;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000020 /* Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Tests;
+			path = ../apple/Tests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C00000000000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000000000000000000002 /* libStarportCore.a in Frameworks */,
+				B00000000000000000000005 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		364042AC30DA7DD60006C78A /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				F00000000000000000000006 /* Staging.swift */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
+		E00000000000000000000010 = {
+			isa = PBXGroup;
+			children = (
+				E00000000000000000000001 /* Starport */,
+				E00000000000000000000005 /* Shared */,
+				E00000000000000000000006 /* Intents */,
+				E00000000000000000000007 /* StarportShare */,
+				E00000000000000000000002 /* StarportTests */,
+				E00000000000000000000020 /* Tests */,
+				E00000000000000000000003 /* Config */,
+				E00000000000000000000004 /* Scripts */,
+				F00000000000000000000020 /* AppIcon.icon */,
+				E00000000000000000000011 /* Generated */,
+				E00000000000000000000012 /* Products */,
+				364042AC30DA7DD60006C78A /* Recovered References */,
+			);
+			sourceTree = "<group>";
+		};
+		E00000000000000000000011 /* Generated */ = {
+			isa = PBXGroup;
+			children = (
+				F00000000000000000000004 /* StarportCore.swift */,
+			);
+			path = Generated;
+			sourceTree = "<group>";
+		};
+		E00000000000000000000012 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F00000000000000000000001 /* Starport.app */,
+				F00000000000000000000002 /* libStarportCore.a */,
+				F00000000000000000000003 /* StarportTests.xctest */,
+				F00000000000000000000005 /* StarportShare.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A00000000000000000000002 /* Starport */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 900000000000000000000020 /* Build configuration list for PBXNativeTarget "Starport" */;
+			buildPhases = (
+				C00000000000000000000004 /* Sources */,
+				C00000000000000000000003 /* Frameworks */,
+				C00000000000000000000005 /* Resources */,
+				C00000000000000000000007 /* Embed Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D00000000000000000000011 /* PBXTargetDependency */,
+				D00000000000000000000013 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E00000000000000000000001 /* Starport */,
+				E00000000000000000000005 /* Shared */,
+				E00000000000000000000006 /* Intents */,
+			);
+			name = Starport;
+			packageProductDependencies = (
+				AB0000000000000000000001 /* Sparkle */,
+			);
+			productName = Starport;
+			productReference = F00000000000000000000001 /* Starport.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A00000000000000000000003 /* StarportCore */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 900000000000000000000030 /* Build configuration list for PBXNativeTarget "StarportCore" */;
+			buildPhases = (
+				C00000000000000000000001 /* Build the Rust core */,
+				C00000000000000000000002 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = StarportCore;
+			productName = StarportCore;
+			productReference = F00000000000000000000002 /* libStarportCore.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+		A00000000000000000000004 /* StarportTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 900000000000000000000040 /* Build configuration list for PBXNativeTarget "StarportTests" */;
+			buildPhases = (
+				C00000000000000000000006 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D00000000000000000000012 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E00000000000000000000002 /* StarportTests */,
+				E00000000000000000000020 /* Tests */,
+			);
+			name = StarportTests;
+			productName = StarportTests;
+			productReference = F00000000000000000000003 /* StarportTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A00000000000000000000005 /* StarportShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 900000000000000000000050 /* Build configuration list for PBXNativeTarget "StarportShare" */;
+			buildPhases = (
+				C00000000000000000000008 /* Sources */,
+				C00000000000000000000016 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				E00000000000000000000007 /* StarportShare */,
+			);
+			name = StarportShare;
+			productName = StarportShare;
+			productReference = F00000000000000000000005 /* StarportShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					A00000000000000000000004 = {
+						TestTargetID = A00000000000000000000002;
+					};
+				};
+			};
+			buildConfigurationList = 900000000000000000000010 /* Build configuration list for PBXProject "Starport" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = E00000000000000000000010;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				AA0000000000000000000001 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E00000000000000000000012 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A00000000000000000000002 /* Starport */,
+				A00000000000000000000003 /* StarportCore */,
+				A00000000000000000000005 /* StarportShare */,
+				A00000000000000000000004 /* StarportTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C00000000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000000000000000000020 /* AppIcon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C00000000000000000000016 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		C00000000000000000000001 /* Build the Rust core */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Build the Rust core";
+			outputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/libstarport_ffi.a",
+				"$(SRCROOT)/Generated/StarportCore.swift",
+				"$(SRCROOT)/Generated/StarportCoreFFI.h",
+				"$(SRCROOT)/Generated/module.modulemap",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "\"$SRCROOT/../apple/Scripts/build-core.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C00000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000000000000000000001 /* StarportCore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C00000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C00000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C00000000000000000000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B00000000000000000000004 /* Staging.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D00000000000000000000011 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A00000000000000000000003 /* StarportCore */;
+			targetProxy = D00000000000000000000001 /* PBXContainerItemProxy */;
+		};
+		D00000000000000000000012 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A00000000000000000000002 /* Starport */;
+			targetProxy = D00000000000000000000002 /* PBXContainerItemProxy */;
+		};
+		D00000000000000000000013 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A00000000000000000000005 /* StarportShare */;
+			targetProxy = D00000000000000000000003 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		900000000000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Debug.xcconfig;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		900000000000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Release.xcconfig;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		900000000000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = App.xcconfig;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		900000000000000000000022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = App.xcconfig;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		900000000000000000000031 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Core.xcconfig;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		900000000000000000000032 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Core.xcconfig;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		900000000000000000000041 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Tests.xcconfig;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		900000000000000000000042 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Tests.xcconfig;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		900000000000000000000051 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Share.xcconfig;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		900000000000000000000052 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Share.xcconfig;
+			buildSettings = {
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		900000000000000000000010 /* Build configuration list for PBXProject "Starport" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				900000000000000000000011 /* Debug */,
+				900000000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		900000000000000000000020 /* Build configuration list for PBXNativeTarget "Starport" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				900000000000000000000021 /* Debug */,
+				900000000000000000000022 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		900000000000000000000030 /* Build configuration list for PBXNativeTarget "StarportCore" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				900000000000000000000031 /* Debug */,
+				900000000000000000000032 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		900000000000000000000040 /* Build configuration list for PBXNativeTarget "StarportTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				900000000000000000000041 /* Debug */,
+				900000000000000000000042 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		900000000000000000000050 /* Build configuration list for PBXNativeTarget "StarportShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				900000000000000000000051 /* Debug */,
+				900000000000000000000052 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AA0000000000000000000001 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.11.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AB0000000000000000000001 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA0000000000000000000001 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A00000000000000000000001 /* Project object */;
+}

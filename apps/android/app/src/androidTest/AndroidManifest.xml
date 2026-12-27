@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- In a process of its own, and so without anything of Starport's. -->
+        <activity
+            android:name="com.dangeredwolf.starport.stranger.StrangerActivity"
+            android:exported="true"
+            android:label="Starport's Test Editor"
+            android:process=":stranger"
+            android:theme="@android:style/Theme.DeviceDefault">
+            <!-- Many editors only answer to this. -->
+            <intent-filter>
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <!-- Not a real one of Android's, as those only let the system in. -->
+        <provider
+            android:name="com.dangeredwolf.starport.stranger.StrangerFiles"
+            android:authorities="com.dangeredwolf.starport.stranger.files"
+            android:exported="true"
+            android:process=":stranger" />
+    </application>
+</manifest>

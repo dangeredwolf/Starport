@@ -1,0 +1,46 @@
+[package]
+name = "starport-drive"
+description = "Shows a server as a network drive"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+starport-client.workspace = true
+starport-core.workspace = true
+starport-text.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+rand = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-normalization = "0.1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+fuser = { version = "0.23", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+async-trait.workspace = true
+socket2 = { version = "0.6", features = ["all"] }
+tempfile = "3"
+
+# Not inherited: mounting is a call to the system, and all that is unsafe here. See `src/mount.rs` and
+# `src/windows/winfsp.rs`.
+[lints.rust]
+unsafe_code = "deny"

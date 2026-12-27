@@ -1,0 +1,35 @@
+[package]
+name = "starport-app"
+description = "What the Linux app does that has nothing to do with GTK"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+starport-client.workspace = true
+starport-core.workspace = true
+starport-text.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["serde", "v4"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+fuser = { version = "0.23", default-features = false }
+rustix = { version = "1", features = ["process"] }
+starport-drive = { path = "../starport-drive" }
+sha2 = "0.10"
+ksni = { version = "0.3", default-features = false, features = ["tokio"] }
+oo7 = { version = "0.7", default-features = false, features = ["native_crypto", "tokio"] }
+
+[dev-dependencies]
+russh = { version = "0.66", default-features = false, features = ["aws-lc-rs"] }
+sha2 = "0.10"
+socket2 = { version = "0.6", features = ["all"] }
+tempfile = "3"
+
+[lints]
+workspace = true

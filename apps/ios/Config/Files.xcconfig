@@ -1,0 +1,9 @@
+#include "Product.xcconfig"
+
+PRODUCT_NAME = StarportFiles
+PRODUCT_BUNDLE_IDENTIFIER = $(STARPORT_BUNDLE_IDENTIFIER).files
+INFOPLIST_FILE = Config/Files-Info.plist
+CODE_SIGN_ENTITLEMENTS = Config/Starport.entitlements
+APPLICATION_EXTENSION_API_ONLY = YES
+SKIP_INSTALL = YES
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @executable_path/../../Frameworks

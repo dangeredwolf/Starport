@@ -1,0 +1,17 @@
+// StarportCore: the generated Swift side of the Rust core, built as a shared dynamic framework
+// so the app and its extensions link the Rust static library once instead of three times.
+
+PRODUCT_NAME = StarportCore
+PRODUCT_BUNDLE_IDENTIFIER = $(STARPORT_BUNDLE_IDENTIFIER).core
+GENERATE_INFOPLIST_FILE = YES
+DEFINES_MODULE = YES
+DYLIB_INSTALL_NAME_BASE = @rpath
+INSTALL_PATH = $(LOCAL_LIBRARY_DIR)/Frameworks
+SWIFT_INCLUDE_PATHS = $(SRCROOT)/Generated
+APPLICATION_EXTENSION_API_ONLY = YES
+// Unpacking large folder listings is painfully slow otherwise, even while debugging.
+SWIFT_OPTIMIZATION_LEVEL = -O
+SKIP_INSTALL = YES
+
+LIBRARY_SEARCH_PATHS = $(BUILT_PRODUCTS_DIR)
+OTHER_LDFLAGS = -lstarport_ffi -lsqlite3 -framework Security -framework SystemConfiguration

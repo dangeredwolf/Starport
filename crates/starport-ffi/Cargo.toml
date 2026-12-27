@@ -1,0 +1,38 @@
+[package]
+name = "starport-ffi"
+description = "Starport's core, callable from Swift, C# and Kotlin"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+async-trait.workspace = true
+starport-client.workspace = true
+starport-core.workspace = true
+starport-text.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+uniffi = { workspace = true, features = ["macro-scaffolding"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+starport-mirror = { path = "../starport-mirror" }
+
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+starport-drive = { path = "../starport-drive" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22"
+rustls-platform-verifier = "0.7"
+
+[target.'cfg(unix)'.dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+socket2 = { version = "0.6", features = ["all"] }
+
+# Not inherited: UniFFI generates unsafe code, which the workspace forbids.
+[lints]

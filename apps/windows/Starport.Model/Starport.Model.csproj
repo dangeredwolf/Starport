@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Starport</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
+    <CoreFolder>$(MSBuildProjectDirectory)\..\Generated\</CoreFolder>
+    <CoreLibrary>$(CoreFolder)$(Platform)\$(Configuration)\starport_ffi.dll</CoreLibrary>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- `Say` is in front of everything that the user gets to read. -->
+    <Using Include="Starport.Localization" Static="true" />
+    <None Include="$(CoreLibrary)" Link="starport_ffi.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="Starport" />
+    <InternalsVisibleTo Include="Starport.Tests" />
+  </ItemGroup>
+
+  <!-- Building the app builds the Rust core as well. Cargo knows best whether there is anything to do. -->
+  <Target Name="BuildCore" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\Scripts\build-core.ps1&quot; -Platform $(Platform) -Configuration $(Configuration)" StandardOutputImportance="low" />
+  </Target>
+  <Target Name="IncludeCore" BeforeTargets="CoreCompile" DependsOnTargets="BuildCore">
+    <ItemGroup>
+      <Compile Include="$(CoreFolder)StarportCore.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

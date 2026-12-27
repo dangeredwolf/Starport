@@ -1,0 +1,41 @@
+[package]
+name = "starport-client"
+description = "What every Starport app does around a session, on computers and on phones"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+starport-core.workspace = true
+starport-text.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+percent-encoding = "2"
+plist = { version = "1", default-features = false }
+roxmltree = { version = "0.21", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-normalization = "0.1"
+thiserror = "2"
+
+# Apple platforms have a recent SQLite, as in starport-mirror.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+rusqlite = { version = "0.44", default-features = false, features = ["cache", "modern_sqlite"] }
+
+[target.'cfg(not(target_vendor = "apple"))'.dependencies]
+rusqlite = { version = "0.44", default-features = false, features = ["cache", "bundled"] }
+
+# WinSCP keeps its sites in the registry.
+[target.'cfg(windows)'.dependencies]
+winreg = { version = "0.56", default-features = false }
+
+[dev-dependencies]
+russh = { version = "0.66", default-features = false, features = ["aws-lc-rs"] }
+socket2 = { version = "0.6", features = ["all"] }
+tempfile = "3"
+
+[lints]
+workspace = true

@@ -1,0 +1,5 @@
+// For the app and its extensions alike.
+
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+SWIFT_APPROACHABLE_CONCURRENCY = YES
+SWIFT_INCLUDE_PATHS = $(SRCROOT)/Generated

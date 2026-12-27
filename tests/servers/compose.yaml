@@ -1,0 +1,143 @@
+# Servers for crates/starport-core/tests/servers.rs. Start them with ./run.sh
+# Reachable from this machine only, because the password is in this repository.
+name: starport-test
+services:
+  vsftpd:
+    init: true
+    build: { context: ., args: { PACKAGES: vsftpd } }
+    command: vsftpd /etc/starport/vsftpd.conf
+    ports: ["127.0.0.1:2121:21", "127.0.0.1:30000-30009:30000-30009"]
+  proftpd:
+    init: true
+    build: { context: ., args: { PACKAGES: proftpd-core proftpd-mod-crypto } }
+    command: proftpd --nodaemon --config /etc/starport/proftpd.conf
+    ports: ["127.0.0.1:2122:21", "127.0.0.1:30010-30019:30010-30019"]
+  pureftpd:
+    init: true
+    build: { context: ., args: { PACKAGES: pure-ftpd } }
+    # It refuses to start unless it can hold these, even just to drop them.
+    cap_add: [DAC_READ_SEARCH, SYS_NICE]
+    # It lets in half as many users as it has ports for data, whatever else it is told.
+    command: pure-ftpd -l unix -Y 2 -p 30040:30079 -A -j -c 20 -C 20
+    ports: ["127.0.0.1:2123:21", "127.0.0.1:30040-30079:30040-30079"]
+  vsftpd-plain:
+    init: true
+    build: { context: ., args: { PACKAGES: vsftpd } }
+    command: vsftpd /etc/starport/vsftpd-plain.conf
+    ports: ["127.0.0.1:2124:21", "127.0.0.1:30030-30039:30030-30039"]
+  openssh:
+    init: true
+    build: { context: ., args: { PACKAGES: openssh-server sudo } }
+    command: >-
+      sh -ec 'echo "alice ALL=(root) /usr/lib/openssh/sftp-server, (nobody) NOPASSWD: /usr/lib/openssh/sftp-server" > /etc/sudoers.d/starport
+      && mkdir -p /srv/test && exec /usr/sbin/sshd -D -e -f /etc/starport/sshd.conf'
+    ports: ["127.0.0.1:2125:22"]
+  versitygw:
+    init: true
+    build:
+      dockerfile_inline: |
+        FROM versity/versitygw:v1.12.0
+        RUN apk add --no-cache openssl \
+         && openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=starport-test \
+              -keyout /etc/server.key -out /etc/server.pem \
+         && mkdir -p /srv/s3/files
+    command: >-
+      --access alice --secret wonderland --region wonderland-1 --keep-alive
+      --cert /etc/server.pem --key /etc/server.key --port :443 posix /srv/s3
+    ports: ["127.0.0.1:2126:443"]
+  garage:
+    image: dxflrs/garage:v2.6.0
+    command: /garage server --single-node --default-bucket
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: GK0123456789abcdef01234567
+      GARAGE_DEFAULT_SECRET_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      GARAGE_DEFAULT_BUCKET: files
+    configs: [{ source: garage, target: /etc/garage.toml }]
+    ports: ["127.0.0.1:2127:3900"]
+  samba: &samba
+    init: true
+    build: { context: ., args: { PACKAGES: samba } }
+    command:
+      - sh
+      - -c
+      - >-
+        mkdir -p /srv/other /srv/open && chown alice /srv/other && chmod 777 /srv/open
+        && printf 'wonderland\nwonderland\n' | smbpasswd -a -s -c /etc/starport/$$CONFIG alice
+        && exec smbd --foreground --no-process-group --configfile /etc/starport/$$CONFIG
+    environment: { CONFIG: samba.conf }
+    ports: ["127.0.0.1:2128:445"]
+  samba-plain:
+    <<: *samba
+    environment: { CONFIG: samba-plain.conf }
+    ports: ["127.0.0.1:2129:445"]
+  nfs-kernel: &nfs
+    init: true
+    build:
+      dockerfile_inline: |
+        FROM debian:trixie-slim
+        RUN apt-get update && apt-get install -y --no-install-recommends \
+              nfs-ganesha nfs-ganesha-vfs nfs-kernel-server rpcbind \
+         && rm -rf /var/lib/apt/lists/*
+        COPY nfs.sh ganesha.conf /etc/starport/
+    # The server is part of the kernel, and not every kernel has it.
+    privileged: true
+    command: /etc/starport/nfs.sh kernel 3
+    ports: ["127.0.0.1:2140:2049", "127.0.0.1:2141:20048"]
+  nfs-ganesha:
+    <<: *nfs
+    command: /etc/starport/nfs.sh ganesha 3
+    volumes: [/srv]
+    ports: ["127.0.0.1:2142:2049", "127.0.0.1:2143:20048"]
+  # Version 4 only, so that nothing falls back to 3 without anybody noticing.
+  nfs-kernel-4:
+    <<: *nfs
+    command: /etc/starport/nfs.sh kernel 4
+    ports: ["127.0.0.1:2144:2049"]
+  nfs-kernel-4-1:
+    <<: *nfs
+    command: /etc/starport/nfs.sh kernel 4.1
+    ports: ["127.0.0.1:2145:2049"]
+  # The tests restart these, which would be in the way of all others.
+  nfs-kernel-4-restarted:
+    <<: *nfs
+    command: /etc/starport/nfs.sh kernel 4
+    ports: ["127.0.0.1:2149:2049"]
+  nfs-kernel-4-1-restarted:
+    <<: *nfs
+    command: /etc/starport/nfs.sh kernel 4.1
+    ports: ["127.0.0.1:2150:2049"]
+  nfs-ganesha-4:
+    <<: *nfs
+    command: /etc/starport/nfs.sh ganesha 4
+    volumes: [/srv]
+    ports: ["127.0.0.1:2146:2049"]
+  nfs-ganesha-both:
+    <<: *nfs
+    command: /etc/starport/nfs.sh ganesha both
+    volumes: [/srv]
+    ports: ["127.0.0.1:2147:2049", "127.0.0.1:2148:20048"]
+  # Encrypted, and logs in by proof. Without encryption, it takes the password itself.
+  apache:
+    init: true
+    build: { context: ., args: { PACKAGES: apache2 } }
+    command: sh /etc/starport/apache.sh
+    ports: ["127.0.0.1:2130:443", "127.0.0.1:2131:80"]
+  # Written in Go, whose library for WebDAV is behind many small servers.
+  rclone:
+    image: rclone/rclone:1.76.1
+    command: >-
+      serve webdav /tmp --addr :8080 --baseurl /files --user alice --pass wonderland
+      --vfs-cache-mode writes
+    ports: ["127.0.0.1:2132:8080"]
+configs:
+  garage:
+    content: |
+      metadata_dir = "/tmp/meta"
+      data_dir = "/tmp/data"
+      db_engine = "sqlite"
+      replication_factor = 1
+      rpc_bind_addr = "127.0.0.1:3901"
+      rpc_secret = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      [s3_api]
+      s3_region = "garage"
+      api_bind_addr = "0.0.0.0:3900"

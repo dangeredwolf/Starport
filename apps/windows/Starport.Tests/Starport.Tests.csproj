@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Starport.Tests</RootNamespace>
+    <IsTestProject>true</IsTestProject>
+    <!-- Names of tests are sentences. -->
+    <NoWarn>$(NoWarn);CA1707;MSTEST0049</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="4.5.3" />
+    <ProjectReference Include="..\Starport.Model\Starport.Model.csproj" />
+    <!-- Cases that all apps have in common. -->
+    <None Include="..\..\..\tests\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+</Project>
