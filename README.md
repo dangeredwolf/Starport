@@ -8,7 +8,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/build.md"><strong>Build from source</strong></a> ·
+  <a href="https://github.com/dangeredwolf/Starport/releases"><strong>Download</strong></a> ·
+  <a href="docs/build.md">Build from source</a> ·
   <a href="docs/guide.md">Guide</a> ·
   <a href="docs/cli.md">CLI</a> ·
   <a href="docs/development.md">Development</a>
