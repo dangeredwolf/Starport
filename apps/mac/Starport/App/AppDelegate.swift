@@ -7,7 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var shortcuts: ShortcutSupport?
     private var settings: SettingsWindowController?
     private var menuBarItem: MenuBarItem?
-    private(set) var updates: Updates?
+    private(set) var updates: (any Updating)?
     private let notices = Notices()
     private let updateNotice = UUID()
     private let observers = Observers()
@@ -45,7 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         guard !isTesting else { return }
         if !AppContext.isTrial {
             LoginItem.reconcile()
+            #if !MAC_APP_STORE
             if Updates.areAvailable { updates = Updates { [weak self] in self?.updatesChanged() } }
+            #endif
         }
         updatePresence()
         if !isHidden { NSApp.activate() }
@@ -302,6 +304,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func applicationWillTerminate(_ notification: Notification) {
         context?.previews.removeAll()
+        #if MAC_APP_STORE
+        SandboxAccess.current?.close()
+        #endif
     }
 
 }

@@ -9,6 +9,9 @@ publish.workspace = true
 [lib]
 crate-type = ["staticlib"]
 
+[features]
+mac-app-store = ["starport-drive/mac-app-store"]
+
 [dependencies]
 async-trait.workspace = true
 starport-client.workspace = true

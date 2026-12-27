@@ -16,7 +16,9 @@ enum MainMenu {
     private static func app() -> NSMenu {
         let menu = NSMenu(title: "Starport")
         menu.add("About Starport", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        #if !MAC_APP_STORE
         if Updates.areAvailable { menu.add("Check for Updates…", #selector(AppDelegate.checkForUpdates)) }
+        #endif
         menu.addItem(.separator())
         menu.add("Settings…", #selector(AppDelegate.showSettings), ",")
         menu.addItem(.separator())
@@ -44,7 +46,7 @@ enum MainMenu {
         menu.add("Connect to Server…", #selector(Window.connectToServer), "k")
         menu.add("Import Bookmarks…", #selector(Window.importBookmarks))
         menu.add("New SSH Tunnel…", #selector(Window.newTunnel))
-        menu.add("Open SSH Session", #selector(Window.openShell))
+        menu.add(Terminals.actionTitle, #selector(Window.openShell))
         menu.add("Enter Sudo Mode…", #selector(Window.toggleSudo))
         menu.add("Disconnect", #selector(Window.disconnect), "e")
         menu.addItem(.separator())

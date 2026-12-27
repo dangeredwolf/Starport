@@ -259,7 +259,11 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
         // Keys usually are in a hidden folder.
         panel.showsHiddenFiles = true
         panel.treatsFilePackagesAsDirectories = true
+        #if MAC_APP_STORE
+        let usual = SandboxAccess.usualSSHFolder
+        #else
         let usual = URL.homeDirectory.appending(path: ".ssh")
+        #endif
         if FileManager.default.fileExists(atPath: usual.path) { panel.directoryURL = usual }
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let file = panel.url else { return }
@@ -268,8 +272,12 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
     }
 
     func use(key file: URL) {
+        #if MAC_APP_STORE
+        sshKey.stringValue = file.path
+        #else
         // This way it also works for the same person on another Mac.
         sshKey.stringValue = (file.path as NSString).abbreviatingWithTildeInPath
+        #endif
         kindChanged()
     }
 
@@ -285,6 +293,11 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
     @objc private func finish() {
         read()
         dismiss(nil)
+        #if MAC_APP_STORE
+        if let path = draft.server.sshKey, isEditing || keep.state == .on {
+            SandboxAccess.current?.remember([URL(filePath: path)], for: SandboxAccess.keys)
+        }
+        #endif
         onDone(draft.server, isEditing || keep.state == .on)
     }
 

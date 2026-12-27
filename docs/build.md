@@ -14,6 +14,34 @@ For developer signing, see [Project.xcconfig](../apps/mac/Config/Project.xcconfi
 Universal release builds need both architectures. Install them once with
 `rustup target add aarch64-apple-darwin x86_64-apple-darwin`.
 
+### Mac App Store
+
+Use the **StarportStore** scheme. Run uses **StoreDebug** with its own bundle identifier
+and sandbox container. Archive uses **AppStore**, the release Rust profile and the production
+bundle identifier. The **Starport** scheme still uses Debug and Release for direct distribution.
+
+```sh
+xcodebuild -project apps/mac/Starport.xcodeproj -scheme StarportStore \
+    -configuration StoreDebug -destination 'platform=macOS' build
+apps/mac/Scripts/SandboxTests/run.sh
+```
+
+The test needs a logged-in desktop. It launches a signed sandboxed helper to check that an
+upload file and a writable download folder can be reopened after quitting.
+
+For distribution, configure your Apple Developer team and signing for the app and StarportShare
+extension, then use **Product → Archive** and distribute through App Store Connect in Organizer.
+The default ad hoc identity is for local testing. The Store target excludes Sparkle and uses
+[Store.entitlements](../apps/mac/Config/Store.entitlements). Keep the direct release script for
+Developer ID builds.
+
+The Store app keeps its own settings, servers, transfer queue and SSH host trust in its container.
+It does not automatically import an existing direct installation. Select private keys in the server
+sheet or grant access to a trusted SSH folder in **Settings → General**. Use **Copy SSH Command**
+to run a session in your terminal. Network drives still use local NFS, without requesting a kernel
+extension load. Before shipping, test mounting after reboot, saving from a sandboxed editor,
+and restarting during a queued transfer on a Mac signed into the intended distribution account.
+
 ## Windows
 
 Requires Windows 10 version 1809 or later, the [.NET 10 SDK](https://dotnet.microsoft.com/download),

@@ -126,6 +126,10 @@ final class ServerList {
     private func write(_ updated: [SavedServer]) throws {
         try file.save(updated, formatting: [.prettyPrinted, .sortedKeys])
         servers = updated
+        #if MAC_APP_STORE
+        let keys = updated.compactMap(\.sshKey) + updated.flatMap { $0.through?.compactMap(\.sshKey) ?? [] }
+        SandboxAccess.current?.retainKeys(Set(keys))
+        #endif
         changed()
     }
 

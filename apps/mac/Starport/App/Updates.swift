@@ -1,9 +1,21 @@
 import AppKit
+
+protocol Updating: AnyObject {
+    var waiting: String? { get }
+    var isShowing: Bool { get }
+    var title: String { get }
+    var canCheck: Bool { get }
+    var checksAutomatically: Bool { get set }
+    var installsAutomatically: Bool { get set }
+    func check()
+}
+
+#if !MAC_APP_STORE
 import Sparkle
 
 /// Looks for new versions of the app, and installs them. Only `Scripts/release.sh` makes apps that do. What
 /// people have built themselves should not be replaced behind their back.
-final class Updates: NSObject, SPUStandardUserDriverDelegate {
+final class Updates: NSObject, Updating, SPUStandardUserDriverDelegate {
     /// Whether this app is one of those.
     static var areAvailable: Bool {
         (Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String)?.isEmpty == false
@@ -76,3 +88,4 @@ final class Updates: NSObject, SPUStandardUserDriverDelegate {
         onChange()
     }
 }
+#endif

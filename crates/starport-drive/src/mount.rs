@@ -11,6 +11,7 @@ use std::{
     path::Path,
 };
 
+#[cfg(not(feature = "mac-app-store"))]
 use starport_text::text;
 
 use crate::{nfs::CHUNK, xdr::Writer};
@@ -43,6 +44,7 @@ pub fn mount(source: &Source, at: &Path) -> io::Result<()> {
     };
     match attempt() {
         // Nobody has used NFS on this Mac since it was started.
+        #[cfg(not(feature = "mac-app-store"))]
         Err(error) if error.raw_os_error() == Some(libc::ENODEV) => {
             load_nfs()?;
             attempt()
@@ -84,6 +86,7 @@ fn path(path: &Path) -> io::Result<CString> {
     Ok(CString::new(path.as_os_str().as_bytes())?)
 }
 
+#[cfg(not(feature = "mac-app-store"))]
 fn load_nfs() -> io::Result<()> {
     #[link(name = "CoreFoundation", kind = "framework")]
     unsafe extern "C" {

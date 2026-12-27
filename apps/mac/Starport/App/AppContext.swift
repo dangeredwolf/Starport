@@ -8,7 +8,12 @@ final class AppContext {
     let servers: ServerList
     /// Used instead of `~/.ssh/config`.
     private let sshConfig: String?
-    var ssh: SshSetup { .system(configFile: sshConfig) }
+    var ssh: SshSetup {
+        #if MAC_APP_STORE
+        if sshConfig == nil { return .system(configFile: SandboxAccess.current?.sshConfig ?? "none") }
+        #endif
+        return .system(configFile: sshConfig)
+    }
     let dialogs: any Dialogs
     private(set) lazy var connections = Connections(app: self)
     private(set) lazy var transfers = TransferCenter(app: self, folder: keepsTransfers ? folder : nil)
@@ -46,6 +51,9 @@ final class AppContext {
         isTrial = defaults.string(forKey: "SupportFolder") != nil
         let folder = defaults.string(forKey: "SupportFolder").map { URL(filePath: $0) }
             ?? URL.applicationSupportDirectory.appending(path: "Starport")
+        #if MAC_APP_STORE
+        SandboxAccess.current = SandboxAccess(folder: folder)
+        #endif
         Preferences.open(folder)
         Staging.keep(in: folder)
         return AppContext(

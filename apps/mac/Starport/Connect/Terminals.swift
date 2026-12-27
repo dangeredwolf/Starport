@@ -4,6 +4,23 @@ import UniformTypeIdentifiers
 
 /// Opens shells on servers, in whichever app the user has for that.
 enum Terminals {
+    static func canOpen(_ server: SavedServer) -> Bool { server.kind == .sftp }
+
+    #if MAC_APP_STORE
+    static let actionTitle: LocalizedStringResource = "Copy SSH Command"
+
+    /// A sandboxed app cannot reliably launch a terminal with arbitrary arguments or create
+    /// an executable .command file. The user's terminal reads its own SSH configuration.
+    static func open(_ server: SavedServer, in context: AppContext) async throws {
+        guard let command = try server.serverAddress.shellCommand(
+            known: context.servers.known, ssh: .system(configFile: nil))
+        else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(command.map(quoted).joined(separator: " "), forType: .string)
+    }
+    #else
+    static let actionTitle: LocalizedStringResource = "Open SSH Session"
+
     private struct Known {
         let app: URL
         let arguments: [String]?
@@ -30,8 +47,6 @@ enum Terminals {
     static var chosen: URL? {
         Preferences.settings.terminal.flatMap(NSWorkspace.shared.urlForApplication(withBundleIdentifier:)) ?? usual
     }
-
-    static func canOpen(_ server: SavedServer) -> Bool { server.kind == .sftp }
 
     static func open(_ server: SavedServer, in context: AppContext) async throws {
         let command = try server.serverAddress.shellCommand(known: context.servers.known, ssh: context.ssh)
@@ -75,6 +90,8 @@ enum Terminals {
             throw error
         }
     }
+
+    #endif
 
     private static func quoted(_ text: String) -> String {
         "'\(text.replacing("'", with: #"'\''"#))'"

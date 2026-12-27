@@ -2,9 +2,9 @@ import AppKit
 import StarportCore
 
 final class GeneralPane: SettingsPane {
-    private let updates: Updates?
+    private let updates: (any Updating)?
 
-    init(title: String, updates: Updates? = nil) {
+    init(title: String, updates: (any Updating)? = nil) {
         self.updates = updates
         super.init(title: title)
     }
@@ -32,6 +32,36 @@ final class GeneralPane: SettingsPane {
         addSwitch(
             nil, "Show hidden files", get: { Preferences.showsHiddenFiles }, set: { .showHiddenFiles(value: $0) })
 
+        #if MAC_APP_STORE
+        let ssh = SettingButton(title: String(localized: "Choose SSH Folder…"), target: nil, action: nil)
+        let forget = SettingButton(title: String(localized: "Forget Folder"), target: nil, action: nil)
+        let showSSHFolder = { [weak ssh, weak forget] in
+            guard let ssh, let forget else { return }
+            ssh.toolTip = SandboxAccess.current?.sshDirectory?.path
+            forget.isHidden = ssh.toolTip == nil
+        }
+        showSSHFolder()
+        forget.onClick = { _ in
+            SandboxAccess.current?.chooseSSHFolder(nil)
+            showSSHFolder()
+        }
+        ssh.onClick = { [weak self] _ in
+            guard let window = self?.view.window else { return }
+            let panel = NSOpenPanel()
+            panel.showsHiddenFiles = true
+            panel.canChooseDirectories = true
+            panel.canChooseFiles = false
+            panel.directoryURL = SandboxAccess.usualSSHFolder
+            panel.message = String(localized: "Choose your .ssh folder to use its configuration and keys.")
+            panel.beginSheetModal(for: window) { response in
+                guard response == .OK, let url = panel.url else { return }
+                SandboxAccess.current?.chooseSSHFolder(url)
+                showSSHFolder()
+            }
+        }
+        add(nil, NSStackView(views: [ssh, forget]), isFirst: true)
+        #endif
+
         guard let updates else { return }
         addSwitch(
             nil, "Check for updates automatically", isFirst: true, get: { updates.checksAutomatically },
@@ -56,9 +86,11 @@ final class FilesPane: SettingsPane {
             String(localized: "Folder editor:"), suggested: { Editors.folderEditors },
             usual: { Editors.folderEditors.first },
             get: { Preferences.settings.folderEditor }, change: { .folderEditor(value: $0) })
+        #if !MAC_APP_STORE
         addApp(
             String(localized: "Terminal:"), suggested: { Terminals.installed }, usual: { Terminals.usual },
             get: { Preferences.settings.terminal }, change: { .terminal(value: $0) })
+        #endif
 
         addChoice(
             String(localized: "When connecting:"), isFirst: true,
@@ -150,11 +182,17 @@ final class TransfersPane: SettingsPane {
         }
         button.onChoose = { [weak self, weak button] index in
             if index == 0 {
+                #if MAC_APP_STORE
+                SandboxAccess.current?.forget(SandboxAccess.downloads)
+                #endif
                 Preferences.change(.downloadFolder(value: nil))
             } else if index == (button?.numberOfItems ?? 0) - 1 {
                 // Until there is something else to show.
                 self?.update()
                 self?.choose(nil, in: FileListViewController.downloads) {
+                    #if MAC_APP_STORE
+                    SandboxAccess.current?.remember([$0], for: SandboxAccess.downloads)
+                    #endif
                     Preferences.change(.downloadFolder(value: $0.path))
                 }
             }

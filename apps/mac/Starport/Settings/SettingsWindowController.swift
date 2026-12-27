@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let onClose: () -> Void
 
-    init(updates: Updates?, onClose: @escaping () -> Void) {
+    init(updates: (any Updating)?, onClose: @escaping () -> Void) {
         self.onClose = onClose
         let tabs = SettingsTabs()
         tabs.tabStyle = .toolbar

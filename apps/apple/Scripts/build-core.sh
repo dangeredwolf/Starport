@@ -19,9 +19,13 @@ fi
 
 profile=debug
 flags=()
-if [ "$CONFIGURATION" = Release ]; then
+if [[ "$CONFIGURATION" = Release || "$CONFIGURATION" = AppStore ]]; then
     profile=release
     flags=(--release)
+fi
+
+if [[ "$CONFIGURATION" = AppStore || "$CONFIGURATION" = StoreDebug ]]; then
+    flags+=(--features mac-app-store)
 fi
 
 libraries=()

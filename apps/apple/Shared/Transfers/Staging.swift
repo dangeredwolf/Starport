@@ -59,7 +59,7 @@ nonisolated final class Staging: Sendable {
         if rename(all.path, old.path) == 0 {
             Task.detached(priority: .background) { try? FileManager.default.removeItem(at: old) }
         }
-        #if os(macOS)
+        #if os(macOS) && !MAC_APP_STORE
         // Clean abandoned Share extension attachments without disturbing a handoff in progress.
         let roots = shareStagingRoots
         Task.detached(priority: .background) {
@@ -90,7 +90,12 @@ nonisolated final class Staging: Sendable {
     #if os(macOS)
     static var shareStagingRoots: [URL] {
         let shareID = "\(Bundle.main.bundleIdentifier ?? "Starport").share"
-        let container = FileManager.default.homeDirectoryForCurrentUser
+        #if MAC_APP_STORE
+        let home = getpwuid(getuid()).map { URL(filePath: String(cString: $0.pointee.pw_dir)) } ?? .homeDirectory
+        #else
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        #endif
+        let container = home
             .appending(path: "Library/Containers/\(shareID)/Data/tmp/\(shareID) Staging")
         let sharedTemp = FileManager.default.temporaryDirectory.appending(path: "\(shareID) Staging")
         return [container, sharedTemp]
@@ -117,8 +122,11 @@ nonisolated final class Staging: Sendable {
                     return created
                 }()
                 let target = try targetStaging.place(for: url.lastPathComponent)
+                #if MAC_APP_STORE
+                // Launch Services grants the attachment, not its parent. The extension cleans up its originals.
+                try FileManager.default.copyItem(at: resolved, to: target)
+                #else
                 try FileManager.default.moveItem(at: resolved, to: target)
-                claimed.append(target)
                 // Remove empty per-file / per-staging wrapper directories left in the extension's container.
                 let root = URL(filePath: String(prefix.dropLast()))
                 var directory = resolved.deletingLastPathComponent()
@@ -128,6 +136,8 @@ nonisolated final class Staging: Sendable {
                     try? FileManager.default.removeItem(at: directory)
                     directory = directory.deletingLastPathComponent()
                 }
+                #endif
+                claimed.append(target)
             } catch {
                 claimed.append(url)
             }

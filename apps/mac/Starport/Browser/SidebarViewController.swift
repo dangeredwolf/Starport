@@ -282,7 +282,7 @@ extension SidebarViewController: NSOutlineViewDataSource, NSOutlineViewDelegate,
             }
         }
         if row.folder == nil, Terminals.canOpen(server) {
-            add(String(localized: "Open SSH Session"), #selector(openClickedShell))
+            add(String(localized: Terminals.actionTitle), #selector(openClickedShell))
         }
         menu.addItem(.separator())
         guard row.folder == nil else {

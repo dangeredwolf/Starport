@@ -36,6 +36,14 @@ final class TransferCenter {
         queue = TransferQueue(
             folder: folder?.path, roots: roots, staging: Staging.home.path, settings: Preferences.settings, host: host)
         host.center = self
+        #if MAC_APP_STORE
+        if folder != nil {
+            Task { [weak self] in
+                guard let self, await queue.baggage() != nil, !isStopping else { return }
+                SandboxAccess.current?.retainTransfers(Set(queue.transfers().map { $0.id() }))
+            }
+        }
+        #endif
         sweeper.onSweep = { [weak self] in self?.tidy() }
         observers.observe(Preferences.didChange) { [weak self] _ in
             self?.queue.useSettings(settings: Preferences.settings)
@@ -84,6 +92,11 @@ final class TransferCenter {
         _ files: [URL], to folder: RemotePath, on connection: Connection, baggage: [Staging] = []
     ) -> Transfer {
         let transfer = begin(.upload, connection: connection, place: folder.displayName)
+        #if MAC_APP_STORE
+        if transfer.isQueued {
+            SandboxAccess.current?.remember(files, for: SandboxAccess.transfer(transfer.number, upload: true))
+        }
+        #endif
         baggage.forEach(transfer.keep)
         for file in files { transfer.upload(file, to: folder) }
         ready(transfer)
@@ -111,6 +124,11 @@ final class TransferCenter {
         existing: Existing
     ) -> Transfer {
         let transfer = begin(.download, connection: connection, place: folder.lastPathComponent)
+        #if MAC_APP_STORE
+        if transfer.isQueued {
+            SandboxAccess.current?.remember([folder], for: SandboxAccess.transfer(transfer.number, upload: false))
+        }
+        #endif
         for (path, item) in files {
             transfer.download(path, item, to: folder.appending(path: item.name), existing: existing)
         }
@@ -210,11 +228,19 @@ final class TransferCenter {
         guard !isStopping else { return }
         let groups = queue.transfers().map { ($0.id(), $0) }
         let known = Set(groups.map(\.0))
+        #if MAC_APP_STORE
+        for number in queued.keys where !known.contains(number) { SandboxAccess.current?.finish(number) }
+        #endif
         queued = queued.filter { known.contains($0.key) }
         for (number, group) in groups where queued[number] == nil { queued[number] = Transfer(group, app: app) }
         let hidden = direct.compactMap(\.original).map(ObjectIdentifier.init)
         let all = (direct + groups.compactMap { queued[$0.0] }).filter { !hidden.contains(ObjectIdentifier($0)) }
         all.forEach { $0.refresh() }
+        #if MAC_APP_STORE
+        for transfer in queued.values where transfer.isSettled && !transfer.canRetry {
+            SandboxAccess.current?.finish(transfer.number)
+        }
+        #endif
         let waiting = all.filter { !$0.isOver && !$0.isActive }
         let over = all.enumerated().filter(\.element.isOver).sorted { one, other in
             guard let ended = one.element.ended, let otherEnded = other.element.ended else { return one.offset < other.offset }
