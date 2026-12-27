@@ -16,8 +16,16 @@ final class ImportSheetController: NSViewController {
     private var loading: Task<Void, Never>?
     /// To begin with, or `nil` for the bookmarks of the apps on this Mac.
     private let files: [URL]?
-    /// macOS keeps the data of other apps from us, but choosing it in a panel allows it.
-    private var blocked: URL?
+    /// macOS keeps the data of other apps from us, but choosing it in a panel allows it. While there is any, the
+    /// sheet explains how to do that for the first one instead of showing the list.
+    private var blocked: [BlockedFolder] = []
+    /// What to say about the bookmarks that are not in the list.
+    private var remarks: [String] = []
+    private let scroll = NSScrollView()
+    private let guide = NSStackView()
+    private let guideTitle = NSTextField(wrappingLabelWithString: "")
+    private let open = NSButton()
+    private let skip = NSButton()
 
     init(servers: ServerList, files: [URL]? = nil) {
         self.servers = servers
@@ -48,7 +56,6 @@ final class ImportSheetController: NSViewController {
         table.dataSource = self
         table.delegate = self
         table.setAccessibilityLabel(heading.stringValue)
-        let scroll = NSScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = true
         scroll.borderType = .bezelBorder
@@ -70,11 +77,21 @@ final class ImportSheetController: NSViewController {
         done.action = #selector(finish)
         let cancel = NSButton(title: String(localized: "Cancel"), target: self, action: #selector(cancel))
         cancel.keyEquivalent = "\u{1b}"
-        let buttons = NSStackView(views: [cancel, done])
+        open.title = String(localized: "Open Folder…")
+        open.bezelStyle = .push
+        open.keyEquivalent = "\r"
+        open.target = self
+        open.action = #selector(openBlocked)
+        skip.title = String(localized: "Skip")
+        skip.bezelStyle = .push
+        skip.target = self
+        skip.action = #selector(skipBlocked)
+        buildGuide()
+        let buttons = NSStackView(views: [cancel, skip, open, done])
         let start = NSStackView(views: [choose, spinner])
 
         view = NSView()
-        let stack = NSStackView(views: [heading, explanation, scroll, all, note])
+        let stack = NSStackView(views: [heading, explanation, scroll, guide, all, note])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12
@@ -89,6 +106,8 @@ final class ImportSheetController: NSViewController {
             stack.widthAnchor.constraint(equalToConstant: Self.width),
             scroll.widthAnchor.constraint(equalToConstant: Self.width),
             scroll.heightAnchor.constraint(equalToConstant: 240),
+            guide.widthAnchor.constraint(equalToConstant: Self.width),
+            guide.heightAnchor.constraint(equalToConstant: 240),
             buttons.topAnchor.constraint(equalTo: stack.bottomAnchor, constant: 18),
             buttons.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
             buttons.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -20),
@@ -98,11 +117,56 @@ final class ImportSheetController: NSViewController {
         load(files)
     }
 
-    private func load(_ files: [URL]?) {
+    /// How to give us access to the bookmarks of another app. It takes the place of the list.
+    private func buildGuide() {
+        let icon = NSImageView(image: NSWorkspace.shared.icon(for: .folder))
+        icon.setAccessibilityElement(false)
+        guideTitle.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        let reason = NSTextField(wrappingLabelWithString: String(localized: """
+            macOS protects the data of other apps, so Starport needs your permission to read them.
+            """))
+        reason.textColor = .secondaryLabelColor
+        let steps = [
+            String(localized: "Click “Open Folder…” below."),
+            String(localized: "In the panel that appears, click “Open”. You don't need to select anything."),
+            String(localized: "Choose which bookmarks to import."),
+        ]
+        let rows = steps.enumerated().map { index, step in
+            let number = NSTextField(labelWithString: "\((index + 1).formatted()).")
+            number.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+            number.setContentHuggingPriority(.required, for: .horizontal)
+            number.setContentCompressionResistancePriority(.required, for: .horizontal)
+            let text = NSTextField(wrappingLabelWithString: step)
+            text.preferredMaxLayoutWidth = Self.width - 30
+            let row = NSStackView(views: [number, text])
+            row.alignment = .firstBaseline
+            return row
+        }
+        for label in [guideTitle, reason] { label.preferredMaxLayoutWidth = Self.width - 60 }
+        let texts = NSStackView(views: [guideTitle, reason])
+        texts.orientation = .vertical
+        texts.alignment = .leading
+        texts.spacing = 4
+        let top = NSStackView(views: [icon, texts])
+        top.spacing = 12
+        guide.setViews([top] + rows, in: .center)
+        guide.orientation = .vertical
+        guide.alignment = .leading
+        guide.spacing = 10
+        guide.setCustomSpacing(20, after: top)
+        guide.isHidden = true
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 48),
+            icon.heightAnchor.constraint(equalToConstant: 48),
+        ])
+    }
+
+    /// With `granted`, the files are what the user chose to give us access to that folder, so they add to what has
+    /// been found. Otherwise they replace it.
+    func load(_ files: [URL]?, granted: BlockedFolder? = nil) {
         let known = servers.servers.map(\.serverAddress)
-        fill([])
         say("")
-        choose.isEnabled = false
+        for button in [choose, open, skip, done] { button.isEnabled = false }
         spinner.startAnimation(nil)
         loading = Task { [weak self] in
             let result: Result<Bookmarks, any Error>
@@ -116,25 +180,54 @@ final class ImportSheetController: NSViewController {
             } catch {
                 result = .failure(error)
             }
-            self?.loaded(result)
+            self?.loaded(result, granted: granted)
         }
     }
 
-    private func loaded(_ result: Result<Bookmarks, any Error>) {
+    private func loaded(_ result: Result<Bookmarks, any Error>, granted: BlockedFolder?) {
         spinner.stopAnimation(nil)
-        choose.isEnabled = true
+        for button in [choose, open, skip] { button.isEnabled = true }
         switch result {
         case .success(let bookmarks):
-            fill(bookmarks.found)
-            blocked = bookmarks.blocked.map { URL(filePath: $0, directoryHint: .isDirectory) }
-            let empty = String(localized: """
-                There are no new bookmarks. If yours are in another place or on another computer, choose the files.
-                """)
-            let lines = [bookmarks.found.isEmpty && blocked == nil ? empty : "", bookmarks.note]
-            say(lines.filter { !$0.isEmpty }.joined(separator: "\n"))
+            show(bookmarks, granted: granted)
         case .failure(let error):
+            changed()
             say(error.localizedDescription)
         }
+    }
+
+    func show(_ bookmarks: Bookmarks, granted: BlockedFolder? = nil) {
+        if let granted {
+            if bookmarks.found.isEmpty && bookmarks.note.isEmpty {
+                changed()
+                return say(String(localized: "There are no bookmarks of \(granted.app) in this folder."))
+            }
+            blocked.removeAll { $0 == granted }
+            let new = bookmarks.found.filter { bookmark in
+                !rows.contains { row in
+                    row.bookmark.name == bookmark.name && row.bookmark.address.folder == bookmark.address.folder
+                        && row.bookmark.address.isSameConnection(other: bookmark.address)
+                }
+            }
+            rows += new.map { ($0, true) }
+            remarks.append(bookmarks.note)
+        } else {
+            blocked = bookmarks.blocked
+            rows = bookmarks.found.map { ($0, true) }
+            remarks = [bookmarks.note]
+        }
+        table.reloadData()
+        changed()
+        summarize()
+    }
+
+    /// Says what is not in the list, once the list is what the user sees.
+    private func summarize() {
+        guard blocked.isEmpty else { return say("") }
+        let empty = String(localized: """
+            There are no new bookmarks. If yours are in another place or on another computer, choose the files.
+            """)
+        say(((rows.isEmpty ? [empty] : []) + remarks).filter { !$0.isEmpty }.joined(separator: "\n"))
     }
 
     private func say(_ text: String) {
@@ -142,15 +235,19 @@ final class ImportSheetController: NSViewController {
         note.isHidden = text.isEmpty
     }
 
-    private func fill(_ bookmarks: [Bookmark]) {
-        rows = bookmarks.map { ($0, true) }
-        table.reloadData()
-        changed()
-    }
-
     private func changed() {
         let count = rows.count { $0.isChosen }
-        all.isHidden = rows.count < 2
+        let isBlocked = !blocked.isEmpty
+        if let app = blocked.first?.app {
+            guideTitle.stringValue = String(localized: "Allow Access to the Bookmarks of \(app)")
+        }
+        guide.isHidden = !isBlocked
+        scroll.isHidden = isBlocked
+        open.isHidden = !isBlocked
+        done.isHidden = isBlocked
+        // Only if it leads to something else.
+        skip.isHidden = !isBlocked || (rows.isEmpty && blocked.count < 2)
+        all.isHidden = isBlocked || rows.count < 2
         all.state = count == 0 ? .off : count == rows.count ? .on : .mixed
         done.isEnabled = count > 0
     }
@@ -177,13 +274,34 @@ final class ImportSheetController: NSViewController {
         panel.prompt = String(localized: "Choose")
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
-        // Without a selection, this is what gets chosen.
-        if let blocked { panel.directoryURL = blocked }
         // Most apps have them in a hidden folder.
         panel.showsHiddenFiles = true
         panel.beginSheetModal(for: window) { [weak self] response in
             if response == .OK { self?.load(panel.urls) }
         }
+    }
+
+    @objc private func openBlocked() {
+        guard let window = view.window, let folder = blocked.first else { return }
+        let panel = NSOpenPanel()
+        panel.message = String(localized: """
+            This is the folder with the bookmarks of \(folder.app). Click “Open” to let Starport read them.
+            """)
+        panel.prompt = String(localized: "Open")
+        // Without a selection, the folder it shows is what gets chosen. A single file would not be enough.
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.directoryURL = URL(filePath: folder.folder, directoryHint: .isDirectory)
+        panel.showsHiddenFiles = true
+        panel.beginSheetModal(for: window) { [weak self] response in
+            if response == .OK { self?.load(panel.urls, granted: folder) }
+        }
+    }
+
+    @objc private func skipBlocked() {
+        blocked.removeFirst()
+        changed()
+        summarize()
     }
 
     @objc private func finish() {

@@ -16,26 +16,36 @@ pub struct Bookmark {
     pub address: ServerAddress,
 }
 
+/// A folder with the bookmarks of another app that macOS keeps from us until the user chooses it.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BlockedFolder {
+    /// What the other app is called.
+    pub app: String,
+    pub folder: String,
+}
+
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct Bookmarks {
     pub found: Vec<Bookmark>,
     /// What the user should know about those that were left out. Empty if there is nothing to say.
     pub note: String,
-    /// A folder that macOS keeps from us until the user chooses it.
-    pub blocked: Option<String>,
+    pub blocked: Vec<BlockedFolder>,
 }
 
 impl From<starport_client::Bookmarks> for Bookmarks {
     fn from(bookmarks: starport_client::Bookmarks) -> Self {
         let note = bookmarks.note();
-        let blocked = bookmarks.blocked.map(|folder| folder.to_string_lossy().into_owned());
+        let blocked = bookmarks.blocked.into_iter().map(|blocked| BlockedFolder {
+            app: blocked.app.into(),
+            folder: blocked.folder.to_string_lossy().into_owned(),
+        });
         let found = bookmarks.found.into_iter().map(|bookmark| Bookmark {
             title: bookmark.title().into(),
             detail: bookmark.detail(),
             name: bookmark.name,
             address: bookmark.address.into(),
         });
-        Self { found: found.collect(), note, blocked }
+        Self { found: found.collect(), note, blocked: blocked.collect() }
     }
 }
 

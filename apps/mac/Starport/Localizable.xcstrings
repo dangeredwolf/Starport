@@ -339,6 +339,9 @@
     "Allow" : {
 
     },
+    "Allow Access to the Bookmarks of %@" : {
+
+    },
     "Allow in System Settings…" : {
 
     },
@@ -432,10 +435,16 @@
     "Choose…" : {
 
     },
+    "Choose which bookmarks to import." : {
+
+    },
     "Clear" : {
 
     },
     "Clear finished transfers:" : {
+
+    },
+    "Click “Open Folder…” below." : {
 
     },
     "Close" : {
@@ -872,6 +881,9 @@
     "Import Bookmarks…" : {
 
     },
+    "In the panel that appears, click “Open”. You don't need to select anything." : {
+
+    },
     "Include Hidden Files" : {
 
     },
@@ -957,6 +969,9 @@
 
     },
     "Lost Contact with the Server" : {
+
+    },
+    "macOS protects the data of other apps, so Starport needs your permission to read them." : {
 
     },
     "Merge" : {
@@ -1074,6 +1089,9 @@
 
     },
     "Open" : {
+
+    },
+    "Open Folder…" : {
 
     },
     "Open %lld files at once?" : {
@@ -1550,6 +1568,9 @@
     "The server must support SMB 3 encryption." : {
 
     },
+    "There are no bookmarks of %@ in this folder." : {
+
+    },
     "There are no new bookmarks. If yours are in another place or on another computer, choose the files." : {
 
     },
@@ -1572,6 +1593,9 @@
 
     },
     "This Folder Does Not Exist" : {
+
+    },
+    "This is the folder with the bookmarks of %@. Click “Open” to let Starport read them." : {
 
     },
     "This is the jump host on the way to “%@”." : {
