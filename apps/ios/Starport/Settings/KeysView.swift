@@ -46,7 +46,7 @@ struct KeysView: View {
         .navigationDestination(item: $opened) { KeyView(store: store, id: $0.id) }
         .toolbar {
             Menu("Add", systemImage: "plus") {
-                Button("Generate Key…", systemImage: "wand.and.sparkles") { generate() }
+                Button("Generate Key…", systemImage: "wand.and.stars") { generate() }
                 Button("Import from Files…", systemImage: "folder") { isImporting = true }
                 Button("Paste Private Key", systemImage: "doc.on.clipboard") {
                     add(UIPasteboard.general.string ?? "", name: String(localized: "Pasted Key"))

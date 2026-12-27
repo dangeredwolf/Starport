@@ -52,9 +52,20 @@ final class ServersViewController: UICollectionViewController, Commands {
         let header = UICollectionView.SupplementaryRegistration<UICollectionViewListCell>(
             elementKind: UICollectionView.elementKindSectionHeader
         ) { [weak self] header, _, index in
-            var content = UIListContentConfiguration.header()
-            content.text = self?.source.sectionIdentifier(for: index.section)?.title
-            header.contentConfiguration = content
+            let title = self?.source.sectionIdentifier(for: index.section)?.title
+            if #available(iOS 18, *) {
+                var content = UIListContentConfiguration.header()
+                content.text = title
+                header.contentConfiguration = content
+            } else {
+                // Does not adopt the style of the list by itself there, which changes with the size of the window.
+                header.configurationUpdateHandler = { [weak self] header, _ in
+                    let isSidebar = self?.splitViewController?.isCollapsed == false
+                    var content: UIListContentConfiguration = isSidebar ? .sidebarHeader() : .groupedHeader()
+                    content.text = title
+                    (header as? UICollectionViewListCell)?.contentConfiguration = content
+                }
+            }
         }
         source.supplementaryViewProvider = {
             $0.dequeueConfiguredReusableSupplementary(using: header, for: $2)

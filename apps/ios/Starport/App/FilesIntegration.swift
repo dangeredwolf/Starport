@@ -62,7 +62,7 @@ final class FilesIntegration {
         let domain = NSFileProviderDomain(
             identifier: NSFileProviderDomainIdentifier(server.id.uuidString), displayName: server.title)
         // Deleting there means deleting on the server.
-        domain.supportsSyncingTrash = false
+        if #available(iOS 18, *) { domain.supportsSyncingTrash = false }
         return domain
     }
 

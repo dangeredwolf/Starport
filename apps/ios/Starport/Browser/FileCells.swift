@@ -91,7 +91,11 @@ final class WarningCell: UICollectionViewListCell {
 /// The names of the columns. Tapping one sorts by it.
 final class ColumnHeader: UICollectionViewListCell {
     func show(_ order: FileOrder) {
-        contentConfiguration = UIListContentConfiguration.header()
+        if #available(iOS 18, *) {
+            contentConfiguration = UIListContentConfiguration.header()
+        } else {
+            contentConfiguration = UIListContentConfiguration.plainHeader()
+        }
         let columns: [(FileOrder.Key, CGFloat)] = [
             (.name, 200), (.modified, Columns.modified), (.size, Columns.size),
         ]
