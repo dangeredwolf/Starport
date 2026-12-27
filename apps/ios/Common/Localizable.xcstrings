@@ -584,6 +584,9 @@
     "Couldn't show the original of “%@”" : {
 
     },
+    "Couldn't upload" : {
+
+    },
     "Couldn't upload %@ to “%@”" : {
 
     },
@@ -1696,13 +1699,22 @@
     "Upload Files…" : {
 
     },
+    "Upload Here" : {
+
+    },
     "Upload Photos…" : {
+
+    },
+    "Upload to Server" : {
 
     },
     "Uploaded %@ to “%@”" : {
 
     },
     "Uploaded %@, with problems" : {
+
+    },
+    "Uploading %@" : {
 
     },
     "Uploading %@ to “%@”" : {
