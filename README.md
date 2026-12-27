@@ -25,7 +25,6 @@ Starport supports **SFTP, FTP, FTPS, WebDAV, SMB, NFS, and S3-compatible storage
 - **Browse and search** remote folders, pin favorites, or [open an SSH session](docs/servers.md#open-a-terminal) from the desktop app.
 - **Reach private servers** through [SSH jump hosts](docs/servers.md#jump-hosts), and open [tunnels](docs/servers.md#tunnels) for other programs on desktop.
 - **Quit or restart at any time.** [Transfers continue](docs/guide.md#pause-quit-and-continue) where they left off, without needing to send finished files again.
-- **Copy between servers** by dragging files and folders across different server types.
 - **Edit remote files** in your usual apps through [network drives](docs/guide.md#network-drives) on desktop, Files on iPhone and iPad, or Android’s file picker.
 - **Use encrypted vaults** with [Cryptomator vaults](docs/guide.md#cryptomator-vaults) on any server.
 
