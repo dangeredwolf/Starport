@@ -348,6 +348,43 @@ extension AppTests {
             #expect(added.first?.user == "me")
         }
 
+        @Test func explainsHowToAllowAccessToBookmarks() async throws {
+            let app = try TestApp(try await TestServer())
+            defer { app.controller.close() }
+            let file = app.server.root.appending(path: "WinSCP.ini")
+            try "[Sessions\\Bakery]\nHostName=bakery.example.com".write(to: file, atomically: true, encoding: .utf8)
+            let folder = app.server.root.appending(path: "Bookmarks")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let sheet = ImportSheetController(servers: app.context.servers, files: [file])
+            app.window.contentViewController?.presentAsSheet(sheet)
+            try await eventually("it is listed") { sheet.rows.count == 1 }
+            let isShown = { (title: String) in try !app.sheetButton(title).isHidden }
+            #expect(try !isShown("Open Folder…"))
+
+            let cyberduck = BlockedFolder(app: "Cyberduck", folder: folder.path)
+            let transmit = BlockedFolder(app: "Transmit", folder: "/nowhere")
+            let found = sheet.rows.map(\.bookmark)
+            sheet.show(Bookmarks(found: found, note: "", blocked: [cyberduck, transmit]))
+            let text = { app.window.attachedSheet?.text ?? "" }
+            #expect(text().contains("Bookmarks of Cyberduck"))
+            #expect(try isShown("Open Folder…") && !isShown("Import"))
+
+            sheet.load([folder], granted: cyberduck)
+            try await eventually("it says that it is empty") { text().contains("no bookmarks of Cyberduck") }
+            #expect(try isShown("Open Folder…"))
+
+            try """
+                <plist><dict><key>Protocol</key><string>sftp</string>
+                <key>Hostname</key><string>florist.example.com</string></dict></plist>
+                """.write(to: folder.appending(path: "1.duck"), atomically: true, encoding: .utf8)
+            sheet.load([folder], granted: cyberduck)
+            try await eventually("the next one is explained") { text().contains("Bookmarks of Transmit") }
+            try app.sheetButton("Skip").performClick(nil)
+            #expect(try isShown("Import") && !isShown("Open Folder…") && !isShown("Skip"))
+            #expect(sheet.rows.map(\.bookmark.title) == ["Bakery", "florist.example.com"])
+            try await app.press("Import")
+        }
+
         @Test func tunnelsAreInTheSidebar() async throws {
             let app = try TestApp(try await TestServer())
             defer { app.controller.close() }

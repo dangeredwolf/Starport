@@ -29,7 +29,8 @@ If nothing is found, or the bookmarks are from another computer, choose the file
   TLS if available** becomes explicit TLS, so a server without it needs **None (insecure)**.
 - Services that Starport does not support, such as Dropbox or Google Drive, are left out.
 - On macOS, the system can ask whether Starport may access data from other apps. If it does not allow this,
-  click **Choose Files**, which opens the folder with the bookmarks, and then **Choose**.
+  click **Open Folder**, which opens the folder with the bookmarks, and then **Open** without
+  choosing anything else.
 
 ## SFTP
 

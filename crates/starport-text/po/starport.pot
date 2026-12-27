@@ -3875,11 +3875,6 @@ msgid "The bookmarks of {app} could not be read: {error}"
 msgstr ""
 
 #: crates/starport-client/src/bookmarks.rs
-#, python-brace-format
-msgid "macOS did not let Starport read the bookmarks of {app}. To allow it, choose their folder."
-msgstr ""
-
-#: crates/starport-client/src/bookmarks.rs
 msgid "these are not bookmarks of an app that Starport knows"
 msgstr ""
 
