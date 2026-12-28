@@ -51,7 +51,11 @@ final class Browser {
             disconnected()
         }
         observers.observe(AppContext.networkDidChange, from: app) { [weak self] _ in
-            guard let self, case .failed(let error as StarportError) = state, error.isTransient else { return }
+            guard let self else { return }
+            #if os(macOS)
+            localAccess?.updates.yield(.changed)
+            #endif
+            guard case .failed(let error as StarportError) = state, error.isTransient else { return }
             reload()
         }
     }
@@ -197,15 +201,30 @@ final class Browser {
         onChange()
     }
 
-    private func load(fresh: Bool = false, select: Data?) {
+    #if os(macOS)
+    private(set) var localAccess: LocalNetworkAccess?
+    #endif
+
+    private func load(fresh: Bool = false, select: Data?, canRetry: Bool = true) {
         guard let connection, let location else { return }
         task?.cancel()
         isLoading = true
         let isUpdate = if case .ready = state, fresh { true } else { false }
         let known = isUpdate ? nil : location.folder.flatMap(connection.lastKnownContents)
+        #if os(macOS)
+        // A path change may arrive before the socket failure that prompted it.
+        localAccess = nil
+        if #available(macOS 15, *), canRetry, !connection.isEstablished, !isUpdate, known == nil {
+            localAccess = LocalNetworkAccess()
+        }
+        let access = localAccess
+        #endif
         if !isUpdate { state = .loading }
         onChange()
         task = Task {
+            #if os(macOS)
+            defer { if localAccess === access { localAccess = nil } }
+            #endif
             do {
                 let selectedFromKnown = select.map { raw in
                     known?.contains { $0.rawName == raw } == true
@@ -234,6 +253,18 @@ final class Browser {
                 onChange()
             } catch {
                 // Otherwise somebody else has taken over.
+                guard !Task.isCancelled else { return }
+                #if os(macOS)
+                // The first socket can fail while the Local Network alert is still on screen.
+                if let access, !connection.isEstablished,
+                    (error as? StarportError)?.kind == .unreachable,
+                    await access.wait(for: location.server)
+                {
+                    guard !Task.isCancelled else { return }
+                    load(fresh: fresh, select: select, canRetry: false)
+                    return
+                }
+                #endif
                 if !Task.isCancelled { fail(error) }
             }
         }

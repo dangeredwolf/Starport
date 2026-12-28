@@ -6,6 +6,50 @@ import Testing
 
 extension AppTests {
     @Suite struct Connecting {
+        @available(macOS 15, *)
+        @Test func localAccessGrantedWhileConnecting() async throws {
+            let server = try await TestServer()
+            let app = try TestApp(server)
+            try server.add("file")
+            try server.stop()
+            app.browser.open(app.saved)
+            let access = try #require(app.browser.localAccess)
+            access.updates.yield(.blocked)
+            // Stay in Connecting past the short wait for an ordinary path change.
+            try await Task.sleep(for: .milliseconds(600))
+            guard case .loading = app.browser.state else {
+                Issue.record("Showed an error while waiting for local network access")
+                return
+            }
+            try await server.start()
+            access.updates.yield(.ready)
+            try await app.ready()
+            #expect(app.rows == ["file"])
+        }
+
+        @available(macOS 15, *)
+        @Test(arguments: [false, true])
+        func localAccessCannotHideAPersistentFailure(earlyChange: Bool) async throws {
+            let server = try await TestServer()
+            let app = try TestApp(server)
+            try server.stop()
+            var attempts = 0
+            let update = app.browser.onChange
+            app.browser.onChange = { [weak browser = app.browser] in
+                if case .loading = browser?.state { attempts += 1 }
+                update()
+            }
+            app.browser.open(app.saved, folder: .root)
+            if earlyChange { app.context.networkChanged() }
+            try await eventually("the connection fails") { !app.browser.isLoading }
+            guard case .failed(let error as StarportError) = app.browser.state else {
+                Issue.record("Expected a connection error")
+                return
+            }
+            #expect(error.kind == .unreachable)
+            #expect(attempts == (earlyChange ? 2 : 1))
+        }
+
         @Test func ftpEncryptionIsAConnectionOption() async throws {
             let app = try TestApp(try await TestServer())
             app.controller.connectToServer(nil)
