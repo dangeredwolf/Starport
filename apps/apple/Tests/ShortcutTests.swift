@@ -107,7 +107,7 @@ extension AppTests {
             await #expect(throws: ShortcutError.self) { try await support.list(UUID(), folder: nil, hidden: false) }
         }
 
-        @Test func actionsWorkTheWayTheSystemRunsThem() async throws {
+        @Test func actionsUseTheSuppliedParameters() async throws {
             let (app, support) = try await start()
             let query = ServerQuery()
             query.support = support
@@ -116,13 +116,14 @@ extension AppTests {
             #expect(try await query.entities(matching: "test").count == 1)
             #expect(try await query.entities(for: [app.saved.id, UUID()]).count == 1)
 
+            // Only the system can supply the execution context for performBackgroundTask.
             let upload = UploadFiles()
             upload.support = support
             upload.files = [IntentFile(data: Data("hello".utf8), filename: "from a shortcut.txt")]
             upload.server = server
             upload.folder = app.server.files.path
             upload.ifExists = .keepBoth
-            let paths = try await upload.perform().value
+            let paths = try await upload.transfer().value
             #expect(paths == ["\(app.server.files.path)/from a shortcut.txt"])
             #expect(try app.server.read("from a shortcut.txt") == "hello")
 
@@ -130,7 +131,7 @@ extension AppTests {
             download.support = support
             download.server = server
             download.path = try #require(paths?.first)
-            let file = try #require(try await download.perform().value)
+            let file = try #require(try await download.transfer().value)
             #expect(file.filename == "from a shortcut.txt")
             #expect(file.data == Data("hello".utf8))
         }

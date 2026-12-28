@@ -231,6 +231,8 @@ extension AppTests {
             let purpose = SecretPurpose.sudo(user: NSUserName(), host: "127.0.0.1", port: server.port)
             await app.secrets.store("saved", for: purpose)
 
+            let passwordless = try await ordinary.prepareSudo().isPasswordless()
+
             // Nobody needs sudo before something was refused.
             let menu = NSMenu()
             let item = menu.addItem(
@@ -255,8 +257,13 @@ extension AppTests {
                 app.controller.toggleSudo(nil)
                 let sheet = try await app.sheet()
                 #expect(sheet.text.contains("Enter Sudo Mode"))
-                #expect(sheet.all(NSSecureTextField.self).first?.stringValue == "saved")
-                #expect(sheet.all(NSTextField.self).contains { $0.stringValue == NSUserName() && !$0.isEnabled })
+                if passwordless {
+                    #expect(sheet.text.contains("has passwordless sudo enabled"))
+                    #expect(sheet.all(NSSecureTextField.self).isEmpty)
+                } else {
+                    #expect(sheet.all(NSSecureTextField.self).first?.stringValue == "saved")
+                    #expect(sheet.all(NSTextField.self).contains { $0.stringValue == NSUserName() && !$0.isEnabled })
+                }
                 try await app.press("Cancel")
                 // Nobody is that fast.
                 try await Task.sleep(for: .milliseconds(100))

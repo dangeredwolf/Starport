@@ -226,20 +226,26 @@ extension AppTests {
 
         @Test func cancellingConflictDoesNotSilentlyOverwriteOrRecreate() async throws {
             let (app, editor) = try await edit("before\n")
+            func cancelSave() async throws {
+                try await app.answer(nil)
+                try await eventually("Save is enabled again") {
+                    editor.navigationItem.rightBarButtonItems?.first?.isEnabled == true
+                }
+            }
             try app.server.add("site.conf", "changed by somebody else\n")
             type("mine\n", into: editor)
 
             editor.saveText()
             let first = try await app.question().question
             #expect(first.title == "“site.conf” was changed on the server")
-            try await app.answer(nil)
+            try await cancelSave()
             #expect(try app.server.read("site.conf") == "changed by somebody else\n")
 
             // Saving again must still report the conflict rather than overwriting theirs.
             editor.saveText()
             let second = try await app.question().question
             #expect(second.title == "“site.conf” was changed on the server")
-            try await app.answer(nil)
+            try await cancelSave()
             #expect(try app.server.read("site.conf") == "changed by somebody else\n")
 
             // Same when the file was deleted on the server.
@@ -247,13 +253,13 @@ extension AppTests {
             editor.saveText()
             let deletedFirst = try await app.question().question
             #expect(deletedFirst.title == "“site.conf” is no longer on the server")
-            try await app.answer(nil)
+            try await cancelSave()
             #expect(!app.server.exists("site.conf"))
 
             editor.saveText()
             let deletedSecond = try await app.question().question
             #expect(deletedSecond.title == "“site.conf” is no longer on the server")
-            try await app.answer(nil)
+            try await cancelSave()
             #expect(!app.server.exists("site.conf"))
         }
 

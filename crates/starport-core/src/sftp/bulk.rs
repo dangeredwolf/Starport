@@ -944,9 +944,15 @@ impl BulkRemote for SftpBulk {
 
         match read_result {
             Ok(data) => {
-                // Queue CLOSE in FIFO order before releasing the slot; the server processes it
-                // before any subsequent OPEN on the same channel.
-                if !close_handle_nowait(&ch.raw, handle) {
+                // A move can delete the source on another channel as soon as this returns.
+                // On Windows that fails while the read handle is still open.
+                if ch.connection.is_windows_openssh {
+                    deadline(STEP, text_later!("finishing the download"), async {
+                        ch.raw.close(handle).await.map_err(|e| self.handle_error(ch, path, e))
+                    })
+                    .await
+                    .map_err(|e| self.handle_timeout(ch, e))?;
+                } else if !close_handle_nowait(&ch.raw, handle) {
                     self.mark_connection_dead(ch);
                 }
                 drop(slot);

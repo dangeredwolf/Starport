@@ -3023,7 +3023,8 @@ impl RemoteReader for SftpReader {
     async fn finish(mut self: Box<Self>) -> Result<()> {
         self.pending.clear();
         let Some(handle) = self.handle.take() else { return Ok(()) };
-        if self.eof {
+        // Windows denies deletes and renames until the server has processed CLOSE.
+        if self.eof && !self.connection.is_windows_openssh {
             // The server already confirmed EOF; send CLOSE in FIFO order without blocking a round trip.
             let _ = close_handle_nowait(&self.raw, handle);
             return Ok(());

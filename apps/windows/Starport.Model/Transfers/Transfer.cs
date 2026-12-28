@@ -79,6 +79,8 @@ public sealed class Transfer
     public async Task End()
     {
         for (uint item = 0; item < group.Count(); item++) await group.End(item);
+        // The last Follow callback may still be queued when a drop asks for SavedFiles.
+        Refresh();
     }
 
     internal void Upload(string file, RemotePath folder)

@@ -138,8 +138,9 @@ extension AppTests {
             #expect(try app.folder.contentUnavailableConfiguration != nil)
             try server.add("new.txt")
             try app.folder.refreshFolder()
-            try await eventually("the new file appears") { try app.names == ["new.txt"] }
-            #expect(try app.folder.contentUnavailableConfiguration == nil)
+            try await eventually("the new file replaces the empty state") {
+                try app.names == ["new.txt"] && app.folder.contentUnavailableConfiguration == nil
+            }
         }
 
         @Test func unknownServersAreNotTrustedWithoutAsking() async throws {

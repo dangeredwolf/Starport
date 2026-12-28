@@ -355,8 +355,10 @@ struct AddressTests {
         #expect(!certificates.contains("a", for: "example.com"))
         #expect(try text(damaged) == "[{")
         certificates.trust("b", for: "example.com")
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: damaged.path)
-        #expect(try text(damaged) == before)
+        let second = folder.appending(path: "Certificates (damaged 2).json")
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: second.path)
+        #expect(try text(second) == before)
+        #expect(try text(damaged) == "[{")
         #expect(TrustedCertificates(folder: folder).contains("b", for: "example.com"))
     }
 

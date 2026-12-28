@@ -50,14 +50,17 @@ struct UploadFiles: AppIntent, ProgressReportingIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<[String]> {
+        try await withoutTimeLimit { try await transfer() }
+    }
+
+    @MainActor
+    func transfer() async throws -> some IntentResult & ReturnsValue<[String]> {
         let staging = try Staging()
         let progress = progress
-        let paths = try await withoutTimeLimit {
-            var sources: [URL] = []
-            for file in files { sources.append(try await file.copy(to: staging)) }
-            return try await support.upload(
-                sources, to: folder, on: server.id, existing: ifExists.existing, progress: progress.show)
-        }
+        var sources: [URL] = []
+        for file in files { sources.append(try await file.copy(to: staging)) }
+        let paths = try await support.upload(
+            sources, to: folder, on: server.id, existing: ifExists.existing, progress: progress.show)
         return .result(value: paths.map(\.text))
     }
 }
@@ -80,10 +83,13 @@ struct DownloadFile: AppIntent, ProgressReportingIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
+        try await withoutTimeLimit { try await transfer() }
+    }
+
+    @MainActor
+    func transfer() async throws -> some IntentResult & ReturnsValue<IntentFile> {
         let progress = progress
-        let file = try await withoutTimeLimit {
-            try await support.download(path, from: server.id, progress: progress.show)
-        }
+        let file = try await support.download(path, from: server.id, progress: progress.show)
         var result = IntentFile(fileURL: file, filename: file.lastPathComponent)
         result.removedOnCompletion = true
         return .result(value: result)

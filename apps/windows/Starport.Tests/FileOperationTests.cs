@@ -442,6 +442,8 @@ public sealed class FileOperationTests
         await TestServer.Eventually("to-nested appears", () => app.Rows.Contains("to-nested"));
         app.Files.NewSymlink("to-same", "same.txt");
         await TestServer.Eventually("to-same appears", () => app.Rows.Contains("to-same"));
+        // Windows OpenSSH needs the target to exist when creating the link.
+        app.Server.Add("nested/missing.txt");
         app.Files.NewSymlink("broken", "nested/missing.txt");
         await TestServer.Eventually("broken appears", () => app.Rows.Contains("broken"));
 
@@ -460,6 +462,7 @@ public sealed class FileOperationTests
 
         app.Browser.GoBack();
         await app.Ready();
+        File.Delete(Path.Combine(app.Server.Files, "nested", "missing.txt"));
         app.Select("broken");
         app.Files.ShowOriginal();
         Assert.Contains("Couldn't show the original of “broken”", (await app.Interface.Next()).Title);

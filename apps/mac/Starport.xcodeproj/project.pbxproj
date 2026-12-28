@@ -599,10 +599,6 @@
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Tests.xcconfig;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = V4MZKCA3P6;
-				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = Debug;
 		};
@@ -611,10 +607,6 @@
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Tests.xcconfig;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = V4MZKCA3P6;
-				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = Release;
 		};
@@ -623,10 +615,6 @@
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Tests.xcconfig;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = V4MZKCA3P6;
-				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = AppStore;
 		};
@@ -643,10 +631,6 @@
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Share.xcconfig;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = V4MZKCA3P6;
-				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = Debug;
 		};
@@ -655,10 +639,6 @@
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Share.xcconfig;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = V4MZKCA3P6;
-				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = Release;
 		};
@@ -667,10 +647,6 @@
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Share.xcconfig;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = V4MZKCA3P6;
-				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = AppStore;
 		};
@@ -679,10 +655,6 @@
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Share.xcconfig;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = V4MZKCA3P6;
-				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = StoreDebug;
 		};
@@ -691,12 +663,8 @@
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Store.xcconfig;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = V4MZKCA3P6;
 				INFOPLIST_KEY_CFBundleDisplayName = Starport;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WRONG_DISTRIBUTION";
 			};
 			name = Debug;
@@ -706,12 +674,8 @@
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Store.xcconfig;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = V4MZKCA3P6;
 				INFOPLIST_KEY_CFBundleDisplayName = Starport;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WRONG_DISTRIBUTION";
 			};
 			name = Release;
@@ -721,12 +685,8 @@
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Store.xcconfig;
 			buildSettings = {
-				CODE_SIGN_IDENTITY = "Apple Development";
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = V4MZKCA3P6;
 				INFOPLIST_KEY_CFBundleDisplayName = Starport;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
-				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = AppStore;
 		};

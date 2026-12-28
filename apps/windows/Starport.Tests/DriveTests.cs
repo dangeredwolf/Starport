@@ -91,7 +91,8 @@ public sealed class DriveTests
         await app.Open();
         var place = await Mounted(app);
         var drive = app.Context.Drives.Drives[0];
-        Assert.AreEqual(place, drive.PlaceOf(app.Files.Folder!));
+        // With no start folder the drive starts at the server root, above the login folder.
+        Assert.AreEqual(place, drive.PlaceOf(RemotePath.From("/")));
         string Label() => new DriveInfo(place).VolumeLabel;
         Assert.AreEqual("Test Server", await Task.Run(Label));
 

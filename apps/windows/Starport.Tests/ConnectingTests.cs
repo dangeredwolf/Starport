@@ -457,7 +457,7 @@ public sealed class ConnectingTests
     {
         using var folder = new TemporaryFolder();
         var ui = new TestInterface();
-        var app = new SharedContext(folder.Path, ui, new MemorySecrets());
+        var app = folder.App(ui, new MemorySecrets());
         var questions = new Questions(new() { Host = "db.internal" }, app);
         var secret = questions.Secret(new SecretRequest.Password("me", "gate", 22, [], false), "Bastion", default);
         var question = await ui.Next();
@@ -481,7 +481,7 @@ public sealed class ConnectingTests
     public Task Tunnels_are_kept() => MainThread.Run(async () =>
     {
         using var folder = new TemporaryFolder();
-        var app = new SharedContext(folder.Path, new TestInterface(), new MemorySecrets());
+        var app = folder.App(new TestInterface(), new MemorySecrets());
         var bastion = new SavedServer { Name = "Bastion", Host = "192.0.2.1" };
         app.Servers.Save(bastion);
         var tunnel = Tunnels.New with { Name = "Database", Through = [new($"{bastion.Id}", "", null, "", null)] };
@@ -490,7 +490,7 @@ public sealed class ConnectingTests
         Assert.IsTrue(forward.IsOpenToOthers());
         Assert.Throws<StarportException>(() => app.Tunnels.Save(tunnel with { Forwards = [forward] }), "nobody has agreed");
         app.Tunnels.Save(tunnel with { Forwards = [forward with { Listen = "" }] });
-        var report = new SharedContext(folder.Path, new TestInterface(), new MemorySecrets()).Tunnels.Reports[0];
+        var report = folder.App(new TestInterface(), new MemorySecrets()).Tunnels.Reports[0];
         Assert.AreEqual(("Database", "Bastion", TunnelPhase.Stopped), (report.Title, report.Server, report.Phase));
         app.Tunnels.Remove(tunnel.Id);
         Assert.IsEmpty(app.Tunnels.Reports);
