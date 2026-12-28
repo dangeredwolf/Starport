@@ -59,8 +59,14 @@ public sealed class FolderSync
 
     public SyncPlace Place { get; }
     public IReadOnlyList<SyncPlace> Others { get; }
-    /// <summary>Which of the others it is about, or nothing for a folder on this computer.</summary>
-    public SyncPlace? Other { get; set; }
+    public SyncPlace? Other { get; private set; }
+    public bool IsLocal { get; private set; } = true;
+
+    public void UseLocal() => (IsLocal, Other) = (true, null);
+
+    /// <summary>A server without a folder is still connecting. Never fall back to a remembered local folder.</summary>
+    public void UseServer(SyncPlace? place) => (IsLocal, Other) = (false, place);
+
     public string? Folder { get; set; }
     public SyncMode Mode { get; set; } = Modes[0];
     public bool KeepsNewer { get; set; }
@@ -104,7 +110,20 @@ public sealed class FolderSync
         Changed?.Invoke();
     }
 
-    public bool CanCompare => Other is not null || Folder is not null;
+    public string? DestinationWarning
+    {
+        get
+        {
+            if (Other is not { } other) return null;
+            if (other.Connection.IsTopList(other.Folder)) return Say("Open a share or bucket to sync.");
+            if (Place.Connection.Server.IsSameConnection(other.Connection.Server)
+                && (Place.Folder.IsInside(other.Folder) || other.Folder.IsInside(Place.Folder)))
+                return Say("Choose separate folders. Neither can contain the other.");
+            return null;
+        }
+    }
+
+    public bool CanCompare => IsLocal ? Folder is not null : Other is not null && DestinationWarning is null;
 
     /// <summary>What the sides are called, which is as much as it takes to tell them apart.</summary>
     public (string First, string Second) Names

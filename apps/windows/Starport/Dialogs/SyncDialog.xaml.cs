@@ -12,21 +12,40 @@ namespace Starport;
 public sealed partial class SyncDialog : ContentDialog
 {
     private readonly FolderSync sync;
-    private readonly WindowId window;
+    private readonly Browser browser;
+    private readonly SavedServer[] servers;
+    private readonly CancellationTokenSource lifetime = new();
+    private CancellationTokenSource local = new();
+    private string? listed;
+    private bool resume;
+    private int listing;
     /// <summary>While we change what is shown, and not the user.</summary>
     private bool isFilling;
 
-    internal SyncDialog(FolderSync sync, WindowId window)
+    internal SyncDialog(FolderSync sync, WindowId window, SharedContext app)
     {
-        (this.sync, this.window) = (sync, window);
+        this.sync = sync;
+        browser = new(app);
+        servers = [.. app.Servers.Servers.Concat(app.Connections.All.Select(c => c.Server)).DistinctBy(s => s.Id)];
         InitializeComponent();
         Title = Say("Synchronize");
-        PlaceText.Text = sync.Place.Title;
-        With.Header = Say("With");
-        With.ItemsSource = new[] { Say("This computer") }.Concat(sync.Others.Select(other => other.Title)).ToList();
+        var source = sync.Place;
+        SourceIcon.Glyph = source.Connection.Server.Glyph;
+        PlaceText.Text = source.Connection.Server.Title;
+        SourcePath.Text = source.Folder.Text;
+        ToolTipService.SetToolTip(SourcePath, SourcePath.Text);
+        ToolTipService.SetToolTip(PlaceText, PlaceText.Text);
+        AutomationProperties.SetName(SourceFiles, source.Title);
+        AutomationProperties.SetName(DestinationFiles, Say("Destination files"));
+        AutomationProperties.SetName(With, Say("Destination"));
+        AutomationProperties.SetName(Up, Say("Up"));
+        ToolTipService.SetToolTip(Up, Say("Up"));
+        var counts = servers.CountBy(s => s.Title).ToDictionary();
+        AddDestination(Say("This computer"), "\uE770");
+        foreach (var place in sync.Others) AddDestination(place.Title, "\uE8B7");
+        foreach (var server in servers)
+            AddDestination(counts[server.Title] == 1 ? server.Title : $"{server.Title} ({server.Subtitle})", server.Glyph);
         With.SelectedIndex = 0;
-        FolderBox.Header = Say("Folder");
-        FolderBox.PlaceholderText = Say("Not chosen yet");
         Choose.Content = Say("Choose…");
         Mode.Header = Say("What to do");
         Conflicts.Header = Say("If both were changed");
@@ -43,10 +62,31 @@ public sealed partial class SyncDialog : ContentDialog
         MayDelete.Content = Say("Delete them");
         Held.Message = Say("Stop synchronizing before you close this window.");
 
+        browser.Changed += RemoteChanged;
         With.SelectionChanged += (_, _) =>
         {
-            sync.Other = With.SelectedIndex > 0 ? sync.Others[With.SelectedIndex - 1] : null;
-            ShowSetup();
+            listing++;
+            local.Cancel();
+            listed = null;
+            browser.Stop();
+            var index = With.SelectedIndex - 1;
+            if (index < 0)
+            {
+                sync.UseLocal();
+                ShowSetup();
+            }
+            else if (index < sync.Others.Count)
+            {
+                var place = sync.Others[index];
+                browser.Open(place.Connection.Server, place.Folder);
+            }
+            else browser.Open(servers[index - sync.Others.Count]);
+        };
+        Up.Click += (_, _) => browser.GoUp();
+        DestinationFiles.ItemClick += (_, click) =>
+        {
+            if (!sync.IsLocal && browser.Folder is { } folder && click.ClickedItem is SyncPreview { Child: { } child })
+                browser.Open(folder.Child(child));
         };
         Mode.SelectionChanged += (_, _) =>
         {
@@ -57,6 +97,7 @@ public sealed partial class SyncDialog : ContentDialog
         Choose.Click += async (_, _) =>
         {
             if (await Pickers.Folder(window, Say("Choose")) is not { } folder) return;
+            listed = null;
             sync.Folder = folder;
             ShowSetup();
         };
@@ -84,15 +125,47 @@ public sealed partial class SyncDialog : ContentDialog
         PreviewKeyDown += (_, key) => key.Handled = key.Key == VirtualKey.Escape && sync.Stage == SyncStage.Working;
     }
 
-    internal async Task Show(DialogQueue.Dialog show)
+    private void AddDestination(string title, string glyph)
+    {
+        var panel = new Grid { ColumnSpacing = 8 };
+        panel.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        panel.ColumnDefinitions.Add(new());
+        panel.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
+        var label = new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis };
+        Grid.SetColumn(label, 1);
+        panel.Children.Add(label);
+        ToolTipService.SetToolTip(panel, title);
+        With.Items.Add(panel);
+    }
+
+    // Release the window's dialog queue for a server's password or trust question.
+    internal void PauseForQuestion()
+    {
+        resume = true;
+        Hide();
+    }
+
+    internal async Task Show(DialogQueue queue)
     {
         sync.Changed += ShowStage;
         sync.Progressed += ShowProgress;
         ShowStage();
         sync.SuggestFolder().Forget();
-        try { await show(this); }
+        Opened += Open;
+        try
+        {
+            do
+            {
+                resume = false;
+                await queue.Show(show => show(this), ContentDialogResult.None, default);
+            } while (resume);
+        }
         finally
         {
+            if (XamlRoot is { } root) root.Changed -= Resize;
+            lifetime.Cancel();
+            local.Cancel();
+            browser.Dispose();
             sync.Changed -= ShowStage;
             sync.Progressed -= ShowProgress;
             // The window may be gone.
@@ -116,15 +189,106 @@ public sealed partial class SyncDialog : ContentDialog
         }
     }
 
+    private void Open(ContentDialog sender, ContentDialogOpenedEventArgs args)
+    {
+        Opened -= Open;
+        XamlRoot.Changed += Resize;
+        Resize(XamlRoot, null);
+        ListSource().Forget();
+    }
+
+    private void Resize(XamlRoot root, XamlRootChangedEventArgs? args)
+    {
+        Setup.Width = Math.Clamp(root.Size.Width - 96, 300, 736);
+        // Keep the filters in reach on short windows, leaving at least three rows to browse.
+        PreviewRow.Height = new GridLength(Math.Clamp(root.Size.Height - 480, 94, 212));
+    }
+
+    private static void Display(ListView list, TextBlock message, string text, SyncPreview[]? rows = null)
+    {
+        list.ItemsSource = rows;
+        message.Text = text;
+        message.Visibility = rows is { Length: > 0 } ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private async Task ListSource()
+    {
+        Display(SourceFiles, SourceMessage, Say("Loading…"));
+        var place = sync.Place;
+        try
+        {
+            var items = await place.Connection.Contents(place.Folder, cancellation: lifetime.Token);
+            var rows = await SyncPreview.Remote(items);
+            if (!lifetime.IsCancellationRequested) Display(SourceFiles, SourceMessage, Say("Empty folder"), rows);
+        }
+        catch (Exception error)
+        {
+            if (!lifetime.IsCancellationRequested) Display(SourceFiles, SourceMessage, error.Message);
+        }
+    }
+
+    private async Task ListLocal(string folder)
+    {
+        listed = folder;
+        local.Cancel();
+        local = new();
+        var token = local.Token;
+        Display(DestinationFiles, DestinationMessage, Say("Loading…"));
+        try
+        {
+            var rows = await Task.Run(() => SyncPreview.Local(folder, token), token);
+            if (!token.IsCancellationRequested) Display(DestinationFiles, DestinationMessage, Say("Empty folder"), rows);
+        }
+        catch (Exception error)
+        {
+            if (!token.IsCancellationRequested) Display(DestinationFiles, DestinationMessage, error.Message);
+        }
+    }
+
+    private async void RemoteChanged()
+    {
+        if (With.SelectedIndex <= 0 || sync.Stage != SyncStage.Setup) return;
+        var current = ++listing;
+        var ready = browser.IsReady && !browser.IsLoading;
+        sync.UseServer(ready && browser.Connection is { } connection && browser.Folder is { } folder
+            ? new(connection, folder) : null);
+        ShowSetup();
+        var message = browser.State switch
+        {
+            BrowserState.Failed failure => failure.Error.Message,
+            BrowserState.Empty => Say("Disconnected"),
+            _ => Say("Loading…"),
+        };
+        Display(DestinationFiles, DestinationMessage, message);
+        if (!ready) return;
+        var rows = await SyncPreview.Remote(browser.Files.Contents);
+        if (current == listing && !lifetime.IsCancellationRequested)
+            Display(DestinationFiles, DestinationMessage, Say("Empty folder"), rows);
+    }
+
     private void ShowSetup()
     {
-        FolderRow.Visibility = sync.Other is null ? Visibility.Visible : Visibility.Collapsed;
-        FolderBox.Text = sync.Folder ?? "";
+        Choose.Visibility = sync.IsLocal ? Visibility.Visible : Visibility.Collapsed;
+        Up.Visibility = sync.IsLocal ? Visibility.Collapsed : Visibility.Visible;
+        Up.IsEnabled = browser.CanGoUp;
+        DestinationFiles.IsItemClickEnabled = !sync.IsLocal;
+        DestinationPath.Text = sync.IsLocal ? sync.Folder ?? Say("Not chosen yet")
+            : browser.Folder?.Text ?? browser.Location?.Server.Host ?? "";
+        ToolTipService.SetToolTip(DestinationPath, DestinationPath.Text);
+        if (sync.IsLocal)
+        {
+            if (sync.Folder is null)
+                Display(DestinationFiles, DestinationMessage, Say("Choose a folder or select a server above."));
+            else if (listed != sync.Folder) ListLocal(sync.Folder).Forget();
+        }
+        Mode.IsEnabled = sync.IsLocal || sync.Other is not null;
         isFilling = true;
         Mode.ItemsSource = FolderSync.Modes.Select(sync.TitleOf).ToList();
         Mode.SelectedIndex = Math.Max(FolderSync.Modes.ToList().IndexOf(sync.Mode), 0);
         isFilling = false;
-        Explanation.Text = sync.Explanation;
+        Explanation.Text = Mode.IsEnabled ? sync.DestinationWarning ?? sync.Explanation : "";
+        if (sync.DestinationWarning is null) Explanation.ClearValue(TextBlock.ForegroundProperty);
+        else Explanation.Foreground = (Brush)Application.Current.Resources["SystemFillColorCautionBrush"];
         Conflicts.Visibility = sync.CanConflict ? Visibility.Visible : Visibility.Collapsed;
         ShowButtons();
     }
@@ -149,7 +313,8 @@ public sealed partial class SyncDialog : ContentDialog
         if (drastic is { } place) Drastic.Title = Say($"Delete most files on {place}?");
         else MayDelete.IsChecked = false;
         if (stage != SyncStage.Working) Held.IsOpen = false;
-        if (stage == SyncStage.Setup) ShowSetup();
+        if (stage == SyncStage.Setup && With.SelectedIndex > 0) RemoteChanged();
+        else if (stage == SyncStage.Setup) ShowSetup();
         else ShowButtons();
     }
 

@@ -10,6 +10,13 @@ internal sealed class DialogQueue(Func<Task<XamlRoot>> root)
     private Task last = Task.CompletedTask;
     private ContentDialog? current;
 
+    public Task<Answer> Ask(Question question, CancellationToken cancellation)
+    {
+        var answer = Show(show => QuestionDialog.Show(question, show, cancellation), Answer.Cancelled, cancellation);
+        if (!answer.IsCompleted && current is SyncDialog sync) sync.PauseForQuestion();
+        return answer;
+    }
+
     public async Task<T> Show<T>(Func<Dialog, Task<T>> show, T cancelled, CancellationToken cancellation)
     {
         var before = last;
@@ -24,17 +31,21 @@ internal sealed class DialogQueue(Func<Task<XamlRoot>> root)
             {
                 dialog.XamlRoot = place;
                 if (IsRightToLeft) dialog.FlowDirection = FlowDirection.RightToLeft;
-                dialog.Opened += (_, _) => MakeRoom(dialog);
+                dialog.Opened += MakeRoom;
                 current = dialog;
                 try { return await dialog.ShowAsync(); }
-                finally { current = null; }
+                finally
+                {
+                    dialog.Opened -= MakeRoom;
+                    current = null;
+                }
             });
         }
         finally { done.SetResult(); }
     }
 
     /// <summary>The frame around what has the keyboard is cut off at the edges of the content otherwise.</summary>
-    private static void MakeRoom(ContentDialog dialog)
+    private static void MakeRoom(ContentDialog dialog, ContentDialogOpenedEventArgs args)
     {
         const double room = 8;
         if (VisualTree.Find<ScrollViewer>(dialog, "ContentScrollViewer") is not { } content) return;

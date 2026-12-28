@@ -47,6 +47,8 @@ public sealed class FileList : IDisposable
 
     public Connection? Connection { get; private set; }
     public RemotePath? Folder { get; private set; }
+    /// <summary>The whole folder, including hidden files that sync will also compare.</summary>
+    internal IReadOnlyList<FileItem> Contents => items;
     /// <summary>In order, and without what is hidden.</summary>
     public IReadOnlyList<FileItem> Rows { get; private set; } = [];
     public IReadOnlyList<FileItem> Selection { get; private set; } = [];

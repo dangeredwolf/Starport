@@ -297,7 +297,7 @@ public sealed partial class App : Application, IUserInterface
     {
         var window = WindowFor(connection);
         if (window.Handle != Interop.GetForegroundWindow()) Interop.Flash(window.Handle);
-        return window.Dialogs.Show(root => QuestionDialog.Show(question, root, cancellation), Answer.Cancelled, cancellation);
+        return window.Dialogs.Ask(question, cancellation);
     }
 
     public Task<ModeEdit?> AskForPermissions(string title, ModeEdit edit, Connection? connection) =>

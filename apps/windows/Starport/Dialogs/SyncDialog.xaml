@@ -4,27 +4,78 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Starport"
     Style="{StaticResource DefaultContentDialogStyle}" DefaultButton="Primary">
-  <Grid Width="480">
-    <!-- With room for the frame around what has the keyboard. -->
-    <ScrollViewer x:Name="Setup" HorizontalScrollMode="Disabled" Padding="8,4,16,4" Margin="-8,-4,-16,-4">
-      <StackPanel Spacing="12">
-        <TextBlock x:Name="PlaceText" TextWrapping="Wrap" />
-        <ComboBox x:Name="With" HorizontalAlignment="Stretch" />
-        <Grid x:Name="FolderRow" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-          <TextBox x:Name="FolderBox" IsReadOnly="True" />
-          <Button x:Name="Choose" Grid.Column="1" VerticalAlignment="Bottom" />
+  <ContentDialog.Resources>
+    <x:Double x:Key="ContentDialogMaxWidth">800</x:Double>
+    <DataTemplate x:Key="FilePreview" x:DataType="local:SyncPreview">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Height="30">
+        <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" />
+        <TextBlock Grid.Column="1" Text="{x:Bind Name}" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Name}" />
+        <TextBlock Grid.Column="2" Text="{x:Bind Size}" VerticalAlignment="Center"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
+      </Grid>
+    </DataTemplate>
+    <Style x:Key="PreviewItem" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="MinHeight" Value="30" />
+      <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <Style x:Key="PreviewList" TargetType="ListView">
+      <Setter Property="ItemContainerStyle" Value="{StaticResource PreviewItem}" />
+      <Setter Property="SelectionMode" Value="None" />
+      <Setter Property="ItemTemplate" Value="{StaticResource FilePreview}" />
+      <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+      <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style x:Key="PreviewMessage" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+      <Setter Property="Margin" Value="12" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    </Style>
+  </ContentDialog.Resources>
+  <Grid>
+    <StackPanel x:Name="Setup" Width="736" Spacing="12">
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="14" RowSpacing="6">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition x:Name="PreviewRow" Height="212" />
+        </Grid.RowDefinitions>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+          <FontIcon x:Name="SourceIcon" FontSize="18" />
+          <TextBlock Grid.Column="1" x:Name="PlaceText" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" Style="{StaticResource BodyStrongTextBlockStyle}" />
         </Grid>
-        <StackPanel Spacing="4">
-          <ComboBox x:Name="Mode" HorizontalAlignment="Stretch" />
-          <TextBlock x:Name="Explanation" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.8" />
-        </StackPanel>
-        <ComboBox x:Name="Conflicts" HorizontalAlignment="Stretch" />
+        <ComboBox x:Name="With" Grid.Column="1" HorizontalAlignment="Stretch" />
+        <TextBlock Grid.Row="1" x:Name="SourcePath" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+          <TextBlock x:Name="DestinationPath" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                     Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+          <Button x:Name="Choose" Grid.Column="1" />
+          <Button x:Name="Up" Grid.Column="1"><FontIcon Glyph="&#xE74A;" FontSize="14" /></Button>
+        </Grid>
+        <ListView Grid.Row="2" x:Name="SourceFiles" Style="{StaticResource PreviewList}" />
+        <TextBlock Grid.Row="2" x:Name="SourceMessage" Style="{StaticResource PreviewMessage}" />
+        <ListView Grid.Row="2" Grid.Column="1" x:Name="DestinationFiles" Style="{StaticResource PreviewList}" />
+        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="DestinationMessage" Style="{StaticResource PreviewMessage}" />
+      </Grid>
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+        <ComboBox x:Name="Mode" HorizontalAlignment="Stretch" />
+        <ComboBox Grid.Column="1" x:Name="Conflicts" HorizontalAlignment="Stretch" />
+      </Grid>
+      <TextBlock x:Name="Explanation" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
         <TextBox x:Name="Excludes" IsSpellCheckEnabled="False" PlaceholderText="*.log, cache/" />
-        <CheckBox x:Name="TrustsSize" />
-        <TextBlock x:Name="Promise" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.8" />
-      </StackPanel>
-    </ScrollViewer>
-    <StackPanel x:Name="Status" Spacing="12">
+        <CheckBox Grid.Column="1" x:Name="TrustsSize" VerticalAlignment="Bottom" />
+      </Grid>
+      <TextBlock x:Name="Promise" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.8" />
+    </StackPanel>
+    <StackPanel x:Name="Status" Width="480" Spacing="12">
       <StackPanel Orientation="Horizontal" Spacing="12">
         <FontIcon x:Name="Symbol" FontSize="24" />
         <TextBlock x:Name="Heading" MaxWidth="440" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />

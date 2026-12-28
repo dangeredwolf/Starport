@@ -107,15 +107,37 @@ public sealed class SynchronizingTests
     });
 
     [TestMethod]
+    public Task Server_selection_requires_a_separate_folder() => MainThread.Run(async () =>
+    {
+        using var app = await TestApp.With("a.txt");
+        SyncPlace Place(string folder) => new(app.Browser.Connection!, RemotePath.From(folder));
+        var sync = new FolderSync(Place("/srv/www"), [], app.Context) { Folder = app.Context.Folder };
+        sync.UseServer(null);
+        await sync.Compare();
+        Assert.AreEqual(SyncStage.Setup, sync.Stage);
+        foreach (var folder in new[] { "/srv", "/srv/www", "/srv/www/images" })
+        {
+            sync.UseServer(Place(folder));
+            Assert.IsNotNull(sync.DestinationWarning);
+            Assert.IsFalse(sync.CanCompare);
+        }
+        sync.UseServer(Place("/srv/www2"));
+        Assert.IsTrue(sync.CanCompare);
+        sync.UseLocal();
+        Assert.IsNull(sync.Other);
+        Assert.IsTrue(sync.CanCompare);
+    });
+
+    [TestMethod]
     public Task Sides_have_names_that_tell_them_apart() => MainThread.Run(async () =>
     {
         using var app = await TestApp.With("a.txt");
         SyncPlace Place(string folder) => new(app.Browser.Connection!, RemotePath.From(folder));
         var sync = new FolderSync(Place("/srv/www"), [Place("/srv/backup"), Place("/srv/backup/www")], app.Context);
         Assert.AreEqual(("Test Server", "this computer"), sync.Names);
-        sync.Other = sync.Others[0];
+        sync.UseServer(sync.Others[0]);
         Assert.AreEqual(("“www”", "“backup”"), sync.Names);
-        sync.Other = sync.Others[1];
+        sync.UseServer(sync.Others[1]);
         Assert.AreEqual(("“/srv/www”", "“/srv/backup/www”"), sync.Names);
         Assert.AreEqual("Mirror to “/srv/backup/www”", sync.TitleOf(FolderSync.Modes[3]));
     });

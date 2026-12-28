@@ -251,13 +251,10 @@ public sealed partial class MainWindow : Window
         var others = host.Windows.SelectMany(window => window.Views).Select(view => SyncPlace.Of(view.Browser))
             .OfType<SyncPlace>().Where(other => other != place).Distinct().ToList();
         var sync = new FolderSync(place, others, app);
-        await Dialogs.Show(async show =>
-        {
-            syncDialog = new(sync, AppWindow.Id);
-            try { await syncDialog.Show(show); }
-            finally { syncDialog = null; }
-            return true;
-        }, false, default);
+        if (syncDialog is not null) return;
+        syncDialog = new(sync, AppWindow.Id, app);
+        try { await syncDialog.Show(Dialogs); }
+        finally { syncDialog = null; }
     }
 
     internal void ShowTransfers()
