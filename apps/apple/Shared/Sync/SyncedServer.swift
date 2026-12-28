@@ -7,10 +7,13 @@ nonisolated struct SyncedServer: Codable, Equatable, Sendable {
     /// keys, as a file on one Mac or a key on one iPhone means nothing anywhere else.
     var server: SavedServer
     var pins: [Data]
+    /// Those with a lower one are above it in the list. Moving a server only changes its own. If two are the
+    /// same, their identities decide.
+    var position: Double?
 
     /// Each device may have pinned them in another order.
     static func == (one: Self, other: Self) -> Bool {
-        one.server == other.server && Set(one.pins) == Set(other.pins)
+        one.server == other.server && one.position == other.position && Set(one.pins) == Set(other.pins)
     }
 
     /// Where it leads, which is all or nothing: the host of one device and the user of another would make for
@@ -29,6 +32,7 @@ nonisolated struct SyncedServer: Codable, Equatable, Sendable {
         if mine.place != place { merged.server = mine.server }
         merged.server.name = mine.server.name == server.name ? theirs.server.name : mine.server.name
         merged.server.icon = mine.server.icon == server.icon ? theirs.server.icon : mine.server.icon
+        merged.position = mine.position == position ? theirs.position : mine.position
         let unpinned = Set(pins).subtracting(mine.pins)
         merged.pins.removeAll(where: unpinned.contains)
         return merged.pinning(mine.pins.filter { !pins.contains($0) })

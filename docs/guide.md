@@ -34,12 +34,12 @@ later. **Show Original** reveals the target. On SFTP, FTP, and NFS you can also 
 ### Sync with iCloud
 
 On Mac, iPhone, and iPad, turn on **Sync with iCloud** in **Settings** on each device to share your
-saved servers and pinned folders between them. Changes made offline are combined later. If two devices
-changed the same detail, the last one to connect wins. Servers that are already on several devices
-are matched by their address and starting folder.
+saved servers, their order, and pinned folders between them. Changes made offline are combined later. If
+two devices changed the same detail, the last one to connect wins. Servers that are already on several
+devices are matched by their address and starting folder.
 
 Passwords, SSH keys, and the choice of a key stay on each device, so enter or add them once per device.
-Tunnels, transfers, the order of servers, and other settings do not sync. Removing a server removes it from all devices
+Tunnels, transfers, and other settings do not sync. Removing a server removes it from all devices
 that sync. Turning the option off keeps the list as it is on that device. Servers that you remove while it
 is off come back when you turn it on again.
 

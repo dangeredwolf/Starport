@@ -10,6 +10,8 @@ final class ServerSync {
         let local: UUID
         /// What iCloud had the last time. Whatever is different in the list was changed here.
         var known: SyncedServer?
+        /// Where it is in the list, see `SyncedServer`.
+        var position: Double?
         /// What iCloud needs to notice that somebody else was faster.
         var record: Data?
         /// The user has removed it here, but iCloud does not know yet.
@@ -63,6 +65,7 @@ final class ServerSync {
         let lost = state.entries.filter { !$1.isRemoved && list[$1.local] == nil }
         if !lost.isEmpty {
             var arrivals = Arrivals(state, list)
+            arrivals.settle()
             for (id, entry) in lost {
                 if let known = entry.known {
                     arrivals.put(known, id: id, entry: entry)
@@ -96,7 +99,11 @@ final class ServerSync {
             // Somebody may have removed it and then saved it again.
             next.entries[next.entries[id] == nil ? id : UUID()] = Entry(local: id)
         }
-        if next.entries.count != state.entries.count || !removed.isEmpty { change { $0 = next } }
+        var arrivals = Arrivals(next, list)
+        let wasMoved = arrivals.settle()
+        if wasMoved || next.entries.count != state.entries.count || !removed.isEmpty {
+            change { $0 = arrivals.state }
+        }
         return (
             saves: Set(state.entries.filter { $1.isWritable && current($0) != $1.known }.keys),
             removals: Set(state.entries.filter(\.value.isRemoved).keys)
@@ -138,6 +145,7 @@ final class ServerSync {
     /// What was changed or removed by other devices.
     func receive(_ changes: [Change], removed: [UUID] = []) {
         var arrivals = Arrivals(state, list)
+        arrivals.settle()
         var contents: [(change: Change, server: SyncedServer)] = []
         for change in changes {
             if let server = change.content.flatMap(SyncedServer.init(content:)) {
@@ -160,6 +168,8 @@ final class ServerSync {
     }
 
     private func apply(_ arrivals: Arrivals) {
+        var arrivals = arrivals
+        arrivals.arrange()
         isApplying = true
         defer { isApplying = false }
         do {
@@ -232,7 +242,88 @@ private struct Arrivals {
         guard let entry = state.entries[id], let index = index(entry.local) else { return nil }
         return SyncedServer(
             server: translated(servers[index].withoutKeys, id: id, shared),
-            pins: (pins[entry.local] ?? list.pinned(on: entry.local)).map(\.bytes))
+            pins: (pins[entry.local] ?? list.pinned(on: entry.local)).map(\.bytes), position: entry.position)
+    }
+
+    // MARK: Order
+
+    private struct Place {
+        let id: UUID
+        var position: Double?
+
+        func isAbove(_ other: Place) -> Bool {
+            guard let position, let theirs = other.position else { return false }
+            return position == theirs ? id.uuidString < other.id.uuidString : position < theirs
+        }
+    }
+
+    /// Those that iCloud knows or is about to, from top to bottom.
+    private var places: [Place] {
+        let ids = Dictionary(
+            state.entries.lazy.filter { !$1.isRemoved }.map { ($1.local, $0) }, uniquingKeysWith: { one, _ in one })
+        return servers.compactMap { ids[$0.id] }.map { Place(id: $0, position: state.entries[$0]?.position) }
+    }
+
+    /// Gives new positions to servers that were added or moved here, and to as few others as possible. Returns
+    /// whether there were any.
+    @discardableResult
+    mutating func settle() -> Bool {
+        var places = places
+        if zip(places, places.dropFirst()).allSatisfy({ $0.isAbove($1) }), places.first?.position != nil || places.isEmpty {
+            return false
+        }
+        let kept = Self.inOrder(places)
+        var start = 0
+        for end in kept + [places.count] {
+            let count = Double(end - start)
+            let above = start > 0 ? places[start - 1].position : nil
+            let below = end < places.count ? places[end].position : nil
+            for index in start..<max(start, end) {
+                let step = Double(index - start + 1)
+                places[index].position = switch (above, below) {
+                case (let above?, let below?): above + (below - above) * step / (count + 1)
+                case (let above?, nil): above + step
+                case (nil, let below?): below - count + step - 1
+                case (nil, nil): step
+                }
+            }
+            start = end + 1
+        }
+        // After many moves to the same place, there is no number left in between.
+        if !zip(places, places.dropFirst()).allSatisfy({ $0.isAbove($1) }) {
+            for index in places.indices { places[index].position = Double(index + 1) }
+        }
+        for place in places { state.entries[place.id]?.position = place.position }
+        return true
+    }
+
+    /// The most that can stay where they are, which is the longest run of them that is in order.
+    private static func inOrder(_ places: [Place]) -> [Int] {
+        var runs: [[Int]] = []
+        for (index, place) in places.enumerated() {
+            guard place.position != nil else {
+                runs.append([])
+                continue
+            }
+            let before = runs.filter { $0.last.map { places[$0].isAbove(place) } ?? false }
+            runs.append((before.max { $0.count < $1.count } ?? []) + [index])
+        }
+        return runs.max { $0.count < $1.count } ?? []
+    }
+
+    /// Puts the list into the order that the positions say. Those that iCloud does not know yet come last.
+    mutating func arrange() {
+        let sorted = places.filter { $0.position != nil }.sorted { $0.isAbove($1) }
+        let ranks = Dictionary(
+            uniqueKeysWithValues: sorted.enumerated().compactMap { rank, place in
+                state.entries[place.id].map { ($0.local, rank) }
+            })
+        let arranged = servers.enumerated().sorted {
+            (ranks[$0.element.id] ?? .max, $0.offset) < (ranks[$1.element.id] ?? .max, $1.offset)
+        }.map(\.element)
+        guard arranged.map(\.id) != servers.map(\.id) else { return }
+        servers = arranged
+        hasChanges = true
     }
 
     // MARK: Changes
@@ -254,6 +345,7 @@ private struct Arrivals {
 
     mutating func put(_ content: SyncedServer, id: UUID, entry: ServerSync.Entry) {
         state.entries[id] = entry
+        state.entries[id]?.position = content.position
         guard current(id) != content else { return }
         hasChanges = true
         let server = local(content.server, id: entry.local)

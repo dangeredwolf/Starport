@@ -224,21 +224,94 @@ extension AppTests {
             #expect(phone.list.servers.first?.sshKey == "phone")
         }
 
-        @Test func eachDeviceHasItsOwnOrder() throws {
+        private func hosts(_ device: Device) -> String { device.list.servers.map(\.host).joined() }
+
+        @Test func serversAreInTheSameOrderEverywhere() throws {
             let cloud = FakeCloud()
-            let other = SavedServer(name: "Other", host: "example.org")
-            let (mac, phone) = (try Device(cloud, [web, other]), try Device(cloud))
+            let servers = ["a", "b", "c", "d"].map { SavedServer(host: $0) }
+            let (mac, phone) = (try Device(cloud, servers), try Device(cloud))
             mac.synchronize()
             phone.synchronize()
-            try phone.list.move(web.id, to: 0)
-            try mac.list.move(web.id, to: 1)
-            #expect(mac.sync.pending().saves.isEmpty)
-            var renamed = web
-            renamed.name = "Website"
+            #expect(hosts(phone) == "abcd")
+
+            try phone.list.move(servers[0].id, to: 2)
+            #expect(phone.sync.pending().saves == [servers[0].id], "the others have not moved")
+            phone.synchronize()
+            mac.synchronize()
+            #expect(hosts(mac) == "bcad")
+
+            // Different ones, while neither has a connection. One of them was also changed.
+            try mac.list.move(servers[3].id, to: 0)
+            try phone.list.move(servers[1].id, to: 3)
+            var renamed = servers[3]
+            renamed.name = "Database"
+            try phone.list.save(renamed)
+            for device in [mac, phone, mac] { device.synchronize() }
+            #expect(hosts(mac) == "dcab" && hosts(phone) == "dcab")
+            #expect(mac.list.servers == phone.list.servers && mac.list.servers[0].name == "Database")
+
+            let count = cloud.texts.count
+            for device in [phone, mac] {
+                device.restart()
+                device.synchronize()
+            }
+            #expect(cloud.texts.count == count && hosts(mac) == "dcab")
+        }
+
+        @Test func sameMovesOnBothEndUpTheSame() throws {
+            let cloud = FakeCloud()
+            let servers = ["a", "b", "c", "d"].map { SavedServer(host: $0) }
+            let (mac, phone) = (try Device(cloud, servers), try Device(cloud))
+            mac.synchronize()
+            phone.synchronize()
+            // Both to the same gap, so that they get the same position.
+            try mac.list.move(servers[2].id, to: 1)
+            try phone.list.move(servers[3].id, to: 1)
+            for device in [mac, phone, mac] { device.synchronize() }
+            #expect(hosts(mac) == hosts(phone) && hosts(mac).first == "a" && hosts(mac).last == "b")
+
+            // Between those two, where there is no room.
+            try mac.list.move(servers[0].id, to: 1)
+            let expected = hosts(mac)
+            for device in [mac, phone, mac] { device.synchronize() }
+            #expect(hosts(mac) == expected && hosts(phone) == expected)
+
+            // More often than there are numbers in between.
+            for step in 0..<150 {
+                try mac.list.move(mac.list.servers[3].id, to: 1)
+                if step.isMultiple(of: 10) { mac.synchronize() }
+            }
+            let last = hosts(mac)
+            for device in [mac, phone] { device.synchronize() }
+            #expect(hosts(mac) == last && hosts(phone) == last)
+        }
+
+        @Test func newOnesComeAfterThoseInTheCloud() throws {
+            let cloud = FakeCloud()
+            let (mac, phone) = (
+                try Device(cloud, ["a", "b", "c"].map { SavedServer(host: $0) }),
+                try Device(cloud, ["x", "c", "a", "y"].map { SavedServer(host: $0) })
+            )
+            for device in [mac, phone, mac] { device.synchronize() }
+            #expect(hosts(mac) == "abcxy" && hosts(phone) == "abcxy")
+        }
+
+        @Test func movesWithoutSyncingAreNotUndone() throws {
+            let cloud = FakeCloud()
+            let servers = ["a", "b", "c"].map { SavedServer(host: $0) }
+            let (mac, phone) = (try Device(cloud, servers), try Device(cloud))
+            mac.synchronize()
+            phone.synchronize()
+            // It was turned off when that happened.
+            try mac.list.move(servers[2].id, to: 0)
+            mac.restart()
+            var renamed = servers[1]
+            renamed.name = "New"
             try phone.list.save(renamed)
             phone.synchronize()
             mac.synchronize()
-            #expect(mac.list.servers == [other, renamed] && phone.list.servers == [renamed, other])
+            phone.synchronize()
+            #expect(hosts(mac) == "cab" && hosts(phone) == "cab" && mac.list.servers == phone.list.servers)
         }
 
         @Test func nothingIsSentBeforeLookingAtWhatIsThere() throws {
