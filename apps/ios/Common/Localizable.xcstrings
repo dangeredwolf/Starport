@@ -953,6 +953,9 @@
     "Keep Finished Transfers" : {
 
     },
+    "Keeps servers and pinned folders the same on your devices. Passwords and SSH keys stay on this device." : {
+
+    },
     "Kind" : {
 
     },
@@ -1436,6 +1439,9 @@
     "Shows the files on a server in Starport." : {
 
     },
+    "Sign in to iCloud in the Settings app to start syncing." : {
+
+    },
     "Size" : {
 
     },
@@ -1527,6 +1533,9 @@
 
     },
     "Sudo password" : {
+
+    },
+    "Sync with iCloud" : {
 
     },
     "Tab" : {
