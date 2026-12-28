@@ -101,6 +101,47 @@ extension AppTests {
             #expect(names == ["Test Server", "three"])
         }
 
+        @Test func serversCanBeRearranged() async throws {
+            let app = try await app("one/x", "two/y")
+            let list = app.context.servers
+            let others = ["b", "c"].map { SavedServer(host: $0) }
+            try list.add(others)
+            try app.select("one", "two")
+            app.controller.togglePin(nil)
+            let sidebar = try #require(
+                app.window.all(NSOutlineView.self).first { $0.accessibilityLabel() == "Servers" })
+            // Below the heading: the test server, its two folders, b, and c.
+            #expect(sidebar.numberOfRows == 6)
+            let source = try #require(sidebar.dataSource)
+            func dragged(_ row: Int) -> (any NSPasteboardWriting)? {
+                source.outlineView?(sidebar, pasteboardWriterForItem: sidebar.item(atRow: row)!)
+            }
+            /// `part` says how far down the row that is.
+            func drop(_ row: Int, on target: Int, _ part: Double) throws {
+                let drag = Drag([try #require(dragged(row))], from: sidebar)
+                let area = sidebar.rect(ofRow: target)
+                let place = NSPoint(x: area.midX, y: area.minY + area.height * part)
+                drag.draggingLocation = sidebar.convert(place, to: nil)
+                let operation = source.outlineView?(
+                    sidebar, validateDrop: drag, proposedItem: nil, proposedChildIndex: 0)
+                #expect(operation == .move)
+                #expect(source.outlineView?(sidebar, acceptDrop: drag, item: nil, childIndex: 0) == true)
+            }
+            var hosts: [String] { list.servers.map(\.host) }
+            #expect(dragged(0) == nil && dragged(2) == nil, "folders stay with their server")
+            try drop(5, on: 4, 0.2)
+            #expect(hosts == ["test", "c", "b"])
+            try drop(1, on: 4, 0.8)
+            #expect(hosts == ["c", "test", "b"])
+            try drop(2, on: 5, 0.8)
+            #expect(hosts == ["c", "b", "test"])
+            try drop(2, on: 5, 0.8)
+            #expect(hosts == ["c", "test", "b"], "it cannot end up between a server and its folders")
+            try drop(5, on: 1, 0.2)
+            #expect(hosts == ["b", "c", "test"])
+            #expect(sidebar.selectedRow == 3, "what is shown stays selected")
+        }
+
         @Test func serversCanHaveOtherIcons() async throws {
             let app = try await app("x")
             let sheet = ServerSheetController(editing: app.saved, in: app.context.servers)

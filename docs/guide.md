@@ -24,6 +24,9 @@ Pinning also saves the server. Pins follow moves and renames made in Starport. I
 else moves the folder or you delete it, remove the old pin manually. Removing a saved server
 removes its pins.
 
+Drag saved servers in the sidebar or server list to rearrange them. On touch screens, hold a server first.
+Its pinned folders move along with it.
+
 On SFTP and NFS, choose **New Symbolic Link** and enter a name and a server path.
 A relative path such as `../photos` starts in the link’s folder. The target can be created
 later. **Show Original** reveals the target. On SFTP, FTP, and NFS you can also change Unix permissions.

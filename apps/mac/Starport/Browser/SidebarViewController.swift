@@ -55,6 +55,7 @@ final class SidebarViewController: NSViewController {
         outline.setAccessibilityLabel(String(localized: "Servers"))
         outline.menu = NSMenu()
         outline.menu?.delegate = self
+        outline.registerForDraggedTypes([Self.dragged])
         let scroll = NSScrollView()
         scroll.documentView = outline
         scroll.hasVerticalScroller = true
@@ -138,6 +139,26 @@ final class SidebarViewController: NSViewController {
     }
 
     private var clickedServer: SavedServer? { clickedRow?.server }
+
+    // MARK: Rearranging
+
+    /// The identity of a server on its way to another place in the list.
+    private static let dragged = NSPasteboard.PasteboardType("com.dangeredwolf.starport.server")
+
+    private func draggedServer(_ info: any NSDraggingInfo) -> SavedServer.ID? {
+        let id = info.draggingPasteboard.string(forType: Self.dragged).flatMap(UUID.init)
+        return id.flatMap { app.servers[$0] }?.id
+    }
+
+    /// How many of the saved servers are above `point`. Those are never apart from their pinned folders.
+    private func gap(at point: NSPoint) -> Int {
+        app.servers.servers.count { server in
+            let places = rows.indices.filter { rows[$0].server.id == server.id }
+            // The first row is the heading.
+            let area = places.reduce(NSRect.null) { $0.union(outline.rect(ofRow: $1 + 1)) }
+            return area.midY < point.y
+        }
+    }
 
     // MARK: Commands
 
@@ -223,6 +244,43 @@ extension SidebarViewController: NSOutlineViewDataSource, NSOutlineViewDelegate,
 
     func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
         item == nil ? Self.group : rows[index]
+    }
+
+    /// Only what is saved has a place of its own, and pinned folders stay with their server.
+    func outlineView(_ outlineView: NSOutlineView, pasteboardWriterForItem item: Any) -> (any NSPasteboardWriting)? {
+        guard let row = item as? Row, row.folder == nil, app.servers[row.server.id] != nil else { return nil }
+        let dragged = NSPasteboardItem()
+        dragged.setString(row.server.id.uuidString, forType: Self.dragged)
+        return dragged
+    }
+
+    func outlineView(
+        _ outlineView: NSOutlineView, validateDrop info: any NSDraggingInfo, proposedItem item: Any?,
+        proposedChildIndex index: Int
+    ) -> NSDragOperation {
+        guard draggedServer(info) != nil else { return [] }
+        let gap = gap(at: outlineView.convert(info.draggingLocation, from: nil))
+        let servers = app.servers.servers
+        // Those that are only in use for now stay at the end.
+        let next = gap < servers.count
+            ? rows.firstIndex { $0.server.id == servers[gap].id }
+            : rows.firstIndex { app.servers[$0.server.id] == nil }
+        outlineView.setDropItem(Self.group, dropChildIndex: next ?? rows.count)
+        return .move
+    }
+
+    func outlineView(
+        _ outlineView: NSOutlineView, acceptDrop info: any NSDraggingInfo, item: Any?, childIndex index: Int
+    ) -> Bool {
+        guard let id = draggedServer(info), let old = app.servers.servers.firstIndex(where: { $0.id == id }) else {
+            return false
+        }
+        let gap = gap(at: outlineView.convert(info.draggingLocation, from: nil))
+        do { try app.servers.move(id, to: gap > old ? gap - 1 : gap) } catch {
+            NSAlert(error: error).runModal()
+            return false
+        }
+        return true
     }
 
     func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool { isGroup(item) }
