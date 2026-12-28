@@ -437,6 +437,8 @@ public sealed partial class App : Application, IUserInterface
         tray?.Dispose();
         notices.Dispose();
         await Context.Transfers.Stop();
+        // They write down what they have done.
+        await Task.WhenAny(Context.StopSyncs(), Task.Delay(TimeSpan.FromSeconds(3)));
         // So that the ports on the servers are free again.
         await Task.WhenAny(Context.Tunnels.StopAll(), Task.Delay(TimeSpan.FromSeconds(3)));
         // Apps may still use files there. But that is no reason to stay forever.

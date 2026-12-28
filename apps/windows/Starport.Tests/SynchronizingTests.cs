@@ -99,7 +99,8 @@ public sealed class SynchronizingTests
         // Stopping leads to a result as well.
         app.Server.Stop();
         var running = sync.Synchronize();
-        sync.Stop();
+        await app.Context.StopSyncs();
+        Assert.AreEqual(0, app.Context.Syncs);
         await running;
         Assert.AreEqual((SyncStage.Done, SyncOutcome.Stopped), (sync.Stage, sync.Outcome));
         Assert.IsTrue(app.Server.Exists("a.txt"));

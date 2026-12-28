@@ -111,7 +111,12 @@ public sealed class FolderSync
     {
         get
         {
-            if (Other is not { } other) return (Place.Connection.Server.Title, Say("this computer"));
+            if (Other is not { } other)
+            {
+                var (server, here) = (Place.Connection.Server, Say("this computer"));
+                // Somebody may have called it that.
+                return (server.Title == here ? server.Address.TextFor(Place.Folder) : server.Title, here);
+            }
             Func<SyncPlace, string>[] ways =
             [
                 place => place.Connection.Server.Title, place => Format.Quoted(place.Folder.DisplayName),
@@ -361,14 +366,14 @@ public sealed class FolderSync
             if (now.Bytes > 0) Tell($"{files}\n{Format.Part(now.BytesDone, now.Bytes)}", now.BytesDone, now.Bytes);
             else Tell(files, now.FilesDone, now.Files);
         });
-        app.Syncs++;
+        var ended = app.Began(this);
         SyncReport? report = null;
         Exception? failure = null;
         try { report = await current.Apply(token); }
         catch (Exception error) when (error is StarportException or OperationCanceledException) { failure = error; }
         finally
         {
-            app.Syncs--;
+            ended();
             // Even if that was cut short.
             foreach (var (connection, folder) in touched) connection.Changed(folder);
         }
@@ -440,5 +445,10 @@ public sealed class FolderSync
     }
 
     /// <summary>Whatever was done until then is remembered, and comparing again finds the rest.</summary>
-    public void Stop() => working.Cancel();
+    public void Stop()
+    {
+        working.Cancel();
+        // Nothing comes of a comparison then, while synchronizing still has a result.
+        if (Stage == SyncStage.Comparing) heartbeat.IsRunning = false;
+    }
 }

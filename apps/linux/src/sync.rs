@@ -254,7 +254,10 @@ impl SyncDialog {
     fn names(&self) -> [String; 2] {
         let title = |place: &Place| place.0.server().title().to_owned();
         let Some(Side::There(connection, folder)) = self.other_side() else {
-            return [title(&self.place), text!("this computer")];
+            let (server, here) = (title(&self.place), text!("this computer"));
+            // Somebody may have called it that.
+            let address = |place: &Place| place.0.server().address().text_for(&place.1);
+            return [if server == here { address(&self.place) } else { server }, here];
         };
         let other = (connection, folder);
         let ways: [&dyn Fn(&Place) -> String; 4] = [

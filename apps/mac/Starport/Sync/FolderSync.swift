@@ -109,7 +109,11 @@ final class FolderSync {
     /// What the sides are called, which is as much as it takes to tell them apart.
     var sideNames: [String] {
         guard let other = otherPlace else {
-            return [place.connection.server.title, String(localized: "this Mac", comment: "As in “Copy to this Mac”")]
+            let (server, here) = (
+                place.connection.server, String(localized: "this Mac", comment: "As in “Copy to this Mac”")
+            )
+            // Somebody may have called it that.
+            return [server.title == here ? server.address(of: place.folder) : server.title, here]
         }
         let ways: [(SyncPlace) -> String] = [
             { $0.connection.server.title }, { Words.quoted($0.folder.displayName) }, { Words.quoted($0.folder.text) },
@@ -409,7 +413,11 @@ final class FolderSync {
     }
 
     /// Whatever was done until then is remembered, and comparing again finds the rest.
-    func stop() { work?.cancel() }
+    func stop() {
+        work?.cancel()
+        // Nothing comes of a comparison then, while synchronizing still has a result.
+        if stage == .comparing { heartbeat.isRunning = false }
+    }
 
     /// Waits for what `stop` leads to.
     func ended() async { await work?.value }

@@ -419,6 +419,10 @@ async fn what_is_in_the_way_of_another_name_is_not_deleted() {
     put(&one, "Docs/a", "a", 100);
     put(&two, "README", "old", 900);
     put(&two, "docs/a", "a", 100);
+    if two.join("DOCS").exists() {
+        // Both names lead to the same file here, so there is no way to put another one in the way.
+        return;
+    }
     let plan = setup.compare().await.unwrap();
     fs::write(two.join("Readme"), "").unwrap();
     fs::create_dir(two.join("Docs")).unwrap();

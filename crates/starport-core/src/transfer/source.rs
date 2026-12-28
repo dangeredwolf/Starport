@@ -67,6 +67,23 @@ impl<'a> LocalSource<'a> {
         let version = version(&file.metadata().await.map_err(cannot_read)?);
         Ok(Self { path: local, file, version })
     }
+
+    /// Fails if it is not the `known` version any more.
+    pub(super) async fn open_version(local: &'a Path, known: &Fingerprint) -> Result<Self> {
+        let source = Self::open(local).await?;
+        let found = fingerprint(&source.version);
+        match (found.size, found.modified) == (known.size, known.modified) {
+            true => Ok(source),
+            false => Err(source.changed()),
+        }
+    }
+
+    fn changed(&self) -> Error {
+        Error::new(
+            ErrorKind::LocalChanged,
+            text!("{path} changed while it was being uploaded", path = self.path.display()),
+        )
+    }
 }
 
 impl<'a> ServerSource<'a> {
@@ -158,10 +175,7 @@ impl Source<'_> {
         let Self::Local(local) = self else { return Ok(()) };
         match tokio::fs::metadata(local.path).await {
             Ok(now) if version(&now) == local.version => Ok(()),
-            _ => Err(Error::new(
-                ErrorKind::LocalChanged,
-                text!("{path} changed while it was being uploaded", path = local.path.display()),
-            )),
+            _ => Err(local.changed()),
         }
     }
 

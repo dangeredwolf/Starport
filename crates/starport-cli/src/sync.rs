@@ -2,7 +2,7 @@
 
 use std::{
     io::{IsTerminal, Write},
-    path::PathBuf,
+    path::{Component, Path, PathBuf},
     sync::Arc,
     time::Duration,
 };
@@ -65,8 +65,12 @@ pub fn is_remote(place: &str) -> bool {
 }
 
 pub fn local(place: &str) -> Result<PathBuf> {
-    std::path::absolute(place)
-        .map_err(|error| Error::new(ErrorKind::LocalIo, format!("{place}: {error}")))
+    absolute(Path::new(place))
+}
+
+fn absolute(path: &Path) -> Result<PathBuf> {
+    std::path::absolute(path)
+        .map_err(|error| Error::new(ErrorKind::LocalIo, format!("{}: {error}", path.display())))
 }
 
 impl Arguments {
@@ -97,15 +101,29 @@ fn name(place: &str, site: &Site, jump: Option<&str>) -> Result<String> {
         Site::There(_, path) => path,
     };
     let server = parse_location(place)?;
-    let user = server.user.map(|user| format!("{user}@")).unwrap_or_default();
-    let port = server.port.map(|port| format!(":{port}")).unwrap_or_default();
-    // The same address may be another computer in there.
-    let jump = jump.map(|jump| format!(" through {jump}")).unwrap_or_default();
-    let host = match server.host.to_lowercase() {
-        host if host.contains(':') => format!("[{host}]"),
-        host => host,
-    };
-    Ok(format!("{}://{user}{host}{port} {path}{jump}", server.scheme))
+    let (host, path) = (server.host.to_lowercase(), path.as_bytes().escape_ascii().to_string());
+    // The same address may be another computer behind the jump host. With quotes around each of them, no part
+    // can be taken for another.
+    Ok(format!("{} {:?} {host:?} {:?} {jump:?} {path:?}", server.scheme, server.user, server.port))
+}
+
+/// Without links and `..`, as far as it exists, so that it can be compared with others.
+fn resolved(path: &Path) -> PathBuf {
+    let mut resolved = PathBuf::new();
+    for part in path.components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                resolved.pop();
+            }
+            part => resolved.push(part),
+        }
+        // The letter of a drive alone would stand for the folder that is current there.
+        if let (Component::Normal(_), Ok(real)) = (part, resolved.canonicalize()) {
+            resolved = real;
+        }
+    }
+    resolved
 }
 
 fn state_file() -> Result<PathBuf> {
@@ -135,8 +153,8 @@ pub async fn run(arguments: Arguments, sites: [Site; 2], jump: Option<&str>) -> 
     for site in &sites {
         // Or else keeping track in there would create it, and it would seem to be empty.
         if let Site::Here(folder) = site
-            && local(&state.to_string_lossy())?.starts_with(folder)
             && !folder.exists()
+            && resolved(&absolute(&state)?).starts_with(resolved(folder))
         {
             return Err(Error::new(ErrorKind::NotFound, format!("{site}: no such folder")));
         }
@@ -333,7 +351,7 @@ mod tests {
 
     #[test]
     fn servers_are_told_apart() {
-        let name = |place: &str| {
+        let through = |place: &str, folder: &str, jump| {
             let connector = starport_core::ftp::FtpConnector::new(
                 starport_core::ftp::FtpTarget {
                     host: "localhost".into(),
@@ -344,10 +362,31 @@ mod tests {
                 std::sync::Arc::new(crate::Terminal::default()),
             );
             let session = starport_core::Session::new(connector.unwrap(), 1);
-            super::name(place, &Site::There(session, "/data".into()), None).unwrap()
+            super::name(place, &Site::There(session, folder.into()), jump).unwrap()
         };
+        let name = |place: &str| through(place, "/data", None);
         assert_ne!(name("sftp://[2001:db8::1]:2222/data"), name("sftp://[2001:db8::1:2222]/data"));
         assert_eq!(name("sftp://HOST/data"), name("sftp://host/data"));
+        let place = "sftp://host/data";
+        let inside = through(place, "/data", Some("bastion"));
+        assert_ne!(inside, through(place, "/data", None));
+        assert_ne!(inside, through(place, "/data through bastion", None));
+        assert_ne!(inside, through(place, "/data", Some("other")));
+    }
+
+    #[test]
+    fn paths_are_resolved_as_far_as_they_exist() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path().canonicalize().unwrap();
+        std::fs::create_dir(base.join("pad")).unwrap();
+        let missing = base.join("missing/inner");
+        assert_eq!(resolved(&base.join("pad/../missing/./inner")), missing);
+        assert_eq!(resolved(&base.join("missing/other/../inner")), missing);
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&base, base.join("pad/link")).unwrap();
+            assert_eq!(resolved(&base.join("pad/link/missing/inner")), missing);
+        }
     }
 
     #[test]

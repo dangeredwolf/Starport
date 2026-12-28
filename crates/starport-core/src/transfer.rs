@@ -31,7 +31,7 @@ pub(crate) use download::{
 };
 pub(crate) use source::digest;
 pub use upload::upload;
-pub(crate) use upload::{discard_upload, upload_known};
+pub(crate) use upload::{discard_upload, upload_known, upload_version};
 
 const STEP: Duration = Duration::from_secs(30);
 /// No bytes moved for this long means the connection is dead, however slow the link.

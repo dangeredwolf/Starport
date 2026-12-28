@@ -49,6 +49,20 @@ pub async fn upload(
     upload_known(session, local, remote, expect, None, progress).await
 }
 
+/// Like [`upload`], but fails unless the file still is the `known` version.
+pub(crate) async fn upload_version(
+    session: &Session,
+    local: &Path,
+    known: &Fingerprint,
+    remote: &RemotePath,
+    expect: Expect,
+    progress: impl Fn(Progress) + Send + Sync,
+) -> Result<Metadata> {
+    // Whatever comes after this is compared with what was opened.
+    let mut source = Source::Local(LocalSource::open_version(local, known).await?);
+    upload_from(session, &mut source, remote, expect, None, progress).await
+}
+
 /// Like [`upload`]. With a `trail`, what has arrived is there for the next time.
 pub(crate) async fn upload_known(
     session: &Session,
@@ -1032,6 +1046,39 @@ mod tests {
             result.unwrap();
             assert_eq!(files, [("/file".into(), "new contents".into())], "{nth}");
         }
+    }
+
+    #[tokio::test]
+    async fn only_the_known_version_is_sent() {
+        let fake = Fake::new(|_, _| Ok(()));
+        fake.state.lock().unwrap().put("/file", "old", 1000);
+        let session = Session::new(fake.clone(), 2);
+        let dir = tempfile::tempdir().unwrap();
+        let local = dir.path().join("file");
+        std::fs::write(&local, "new contents").unwrap();
+        let found = local.metadata().unwrap();
+        let known = Fingerprint {
+            size: Some(found.len()),
+            modified: found.modified().ok(),
+            modified_rounded: false,
+            revision: None,
+        };
+        let send = async || {
+            let (remote, expect) = ("/file".into(), Expect::Anything);
+            upload_version(&session, &local, &known, &remote, expect, |_| {}).await
+        };
+        std::fs::write(&local, "newer contents").unwrap();
+        assert_eq!(send().await.unwrap_err().kind, ErrorKind::LocalChanged);
+        assert_eq!(fake.state.lock().unwrap().text("/file").unwrap(), "old");
+        std::fs::write(&local, "new contents").unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&local)
+            .unwrap()
+            .set_modified(known.modified.unwrap())
+            .unwrap();
+        send().await.unwrap();
+        assert_eq!(fake.state.lock().unwrap().text("/file").unwrap(), "new contents");
     }
 
     #[tokio::test]

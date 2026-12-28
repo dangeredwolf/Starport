@@ -679,7 +679,16 @@ impl Plan {
         };
         let folder = |step| parent(&names(step)).unwrap_or_default().to_vec();
         let folders: BTreeSet<_> = self.going_on().filter(is_there).map(folder).collect();
-        folders.into_iter().map(|names| self.site(end).join(&names)).collect()
+        let mut folders: Vec<_> =
+            folders.into_iter().map(|names| self.site(end).join(&names)).collect();
+        if self.is_missing(end) {
+            // Where the folder itself is going to show up.
+            folders.extend(match self.site(end) {
+                Site::Here(path) => path.parent().map(|parent| Site::Here(parent.into())),
+                Site::There(session, path) => Some(Site::There(session.clone(), path.parent())),
+            });
+        }
+        folders
     }
 
     pub fn site(&self, end: End) -> &Site {
@@ -933,6 +942,21 @@ mod tests {
         assert_eq!(plan.copies(End::First), (1, 2));
         plan.resolve(0, None);
         assert!(plan.is_empty());
+    }
+
+    #[test]
+    fn a_new_folder_shows_up_in_the_one_around_it() {
+        let sides = [snapshot(&[]), snapshot(&[])];
+        let mut plan = plan(&Options::new(Mode::Both), sides, &HashMap::new(), &[]);
+        assert!(plan.touched(End::Second).is_empty());
+        plan.is_missing[1] = true;
+        let around = match plan.site(End::Second) {
+            Site::Here(path) => path.parent().unwrap().display().to_string(),
+            Site::There(_, path) => path.parent().to_string(),
+        };
+        let touched = plan.touched(End::Second);
+        assert_eq!(touched.iter().map(Site::to_string).collect::<Vec<_>>(), [around]);
+        assert!(plan.touched(End::First).is_empty());
     }
 
     #[test]

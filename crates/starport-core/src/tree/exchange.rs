@@ -22,7 +22,9 @@ use crate::{
     BulkRemote, EntryKind, Error, ErrorKind, Expect, Fingerprint, Metadata, Progress, RemotePath,
     Result, Session,
     remote::temporary_name,
-    transfer::{copy, digest, download_known, download_over, retry, save_small_file, upload},
+    transfer::{
+        copy, digest, download_known, download_over, retry, save_small_file, upload_version,
+    },
 };
 
 /// A file or folder, on this computer or on a server.
@@ -279,8 +281,8 @@ impl Exchange {
         let (source, stored) = match (from, target) {
             (Site::Here(local), Site::There(session, path)) => {
                 // If it changes before that is over, the upload fails.
-                let stored = upload(session, local, path, expect, progress).await?;
-                (version, stored.fingerprint())
+                let stored = upload_version(session, local, &version, path, expect, progress);
+                (version, stored.await?.fingerprint())
             }
             (Site::There(from, path), Site::There(to, target)) => {
                 let stored = copy(from, path, Some(found), to, target, expect, None, progress);
