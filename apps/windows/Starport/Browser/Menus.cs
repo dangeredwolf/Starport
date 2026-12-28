@@ -47,6 +47,7 @@ internal static class Menus
         menu.Items.Add(Command.Upload.MenuItem(window));
         menu.Items.Add(Command.UploadFolder.MenuItem(window));
         menu.Items.Add(Command.Paste.MenuItem(window));
+        menu.Items.Add(Command.Synchronize.MenuItem(window));
         menu.Items.Add(new MenuFlyoutSeparator());
         AddFolderEditor(menu, window);
         menu.Items.Add(Command.ShowInExplorer.MenuItem(window));

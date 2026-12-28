@@ -33,6 +33,9 @@ pub struct Metadata {
     /// Whether `modified` came from a listing that rounds times down to the minute (such as FTP
     /// `LIST`), rather than an exact timestamp.
     pub modified_rounded: bool,
+    /// What a listing says about `modified`, if that was asked for separately and is more precise. Listings
+    /// can be in another time zone, so they can only be compared with each other.
+    pub listed: Option<SystemTime>,
     /// Unix permission bits, without the file type.
     pub mode: Option<u32>,
     pub owner: Option<(u32, u32)>,
@@ -48,6 +51,7 @@ impl Metadata {
             size: None,
             modified: None,
             modified_rounded: false,
+            listed: None,
             mode: None,
             owner: None,
             revision: None,
@@ -61,6 +65,17 @@ impl Metadata {
             modified_rounded: self.modified.is_some() && self.modified_rounded,
             revision: self.revision,
         }
+    }
+
+    /// Whether this is about the `expected` version, which may be from a listing. Without dates only the size
+    /// tells, and if the dates cannot be compared it is not.
+    pub fn is_version(&self, expected: &Fingerprint) -> bool {
+        let mut found = self.fingerprint();
+        if expected.modified_rounded && self.listed.is_some() {
+            (found.modified, found.modified_rounded) = (self.listed, true);
+        }
+        let has_dates = found.modified.is_some() && expected.modified.is_some();
+        found.is_same_version(expected).unwrap_or(!has_dates)
     }
 }
 
@@ -79,6 +94,42 @@ pub struct Fingerprint {
     /// True only when `modified` came from an imprecise listing (rounded down to the minute).
     pub modified_rounded: bool,
     pub revision: Option<u64>,
+}
+
+impl Fingerprint {
+    /// Whether this and `other`, which may have come from different requests, are of the same version of
+    /// a file. `None` if they do not say.
+    pub fn is_same_version(&self, other: &Self) -> Option<bool> {
+        if self.size.zip(other.size).is_some_and(|(a, b)| a != b) {
+            return Some(false);
+        }
+        if let Some((a, b)) = self.revision.zip(other.revision) {
+            return Some(a == b);
+        }
+        let (a, b) = self.modified.zip(other.modified)?;
+        if self.modified_rounded != other.modified_rounded {
+            return None;
+        }
+        // Some requests are answered in whole seconds, and others more precisely.
+        let seconds = |time: SystemTime| match time.duration_since(SystemTime::UNIX_EPOCH) {
+            Ok(after) => (i128::from(after.as_secs()), after.subsec_nanos()),
+            Err(before) => (-(before.duration().as_nanos().div_ceil(1_000_000_000) as i128), 1),
+        };
+        let ((a_seconds, a_rest), (b_seconds, b_rest)) = (seconds(a), seconds(b));
+        Some(a == b || (a_seconds == b_seconds && (a_rest == 0 || b_rest == 0)))
+    }
+
+    /// Whether any change after `now` would show. Times are often in whole seconds, so a file that was
+    /// only just changed can change again without a trace.
+    pub fn is_settled(&self, now: SystemTime) -> bool {
+        let margin = match self.modified_rounded {
+            // Minutes, and in the time zone of the server.
+            true => Duration::from_secs(48 * 3600),
+            false => Duration::from_secs(2),
+        };
+        let is_old = |time| now.duration_since(time).is_ok_and(|age| age > margin);
+        self.revision.is_some() || self.modified.is_some_and(is_old)
+    }
 }
 
 /// For keeping it somewhere, to be read back with `parse`.
@@ -145,6 +196,37 @@ impl FromStr for Fingerprint {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rounded_dates_are_compared_with_each_other() {
+        let at = |minutes: u64| SystemTime::UNIX_EPOCH + Duration::from_secs(minutes * 60);
+        // The listing is in a time zone that nobody knows.
+        let listed = Metadata {
+            size: Some(1),
+            modified: Some(at(180)),
+            modified_rounded: true,
+            ..Metadata::new(EntryKind::File)
+        };
+        let exact = Metadata {
+            modified: Some(at(60) + Duration::from_secs(42)),
+            modified_rounded: false,
+            listed: listed.modified,
+            ..listed.clone()
+        };
+        let known = listed.fingerprint();
+        assert!(listed.is_version(&known) && exact.is_version(&known));
+        assert!(exact.is_version(&exact.fingerprint()));
+        // Even if it looks like another time zone.
+        let later = Metadata { modified: Some(at(180)), listed: Some(at(300)), ..exact.clone() };
+        assert!(!later.is_version(&known) && !later.is_version(&exact.fingerprint()));
+        assert!(!Metadata { size: Some(2), ..exact.clone() }.is_version(&known));
+        // Nobody can tell.
+        assert!(!Metadata { listed: None, ..exact.clone() }.is_version(&known));
+        assert!(!listed.is_version(&exact.fingerprint()));
+        // Some servers have no dates at all, so there is only the size.
+        let undated = Metadata { modified: None, listed: None, ..exact };
+        assert!(undated.is_version(&undated.fingerprint()));
+    }
 
     #[test]
     fn fingerprints_survive_being_written_down() {

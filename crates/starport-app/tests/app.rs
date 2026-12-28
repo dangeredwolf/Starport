@@ -17,9 +17,9 @@ use async_trait::async_trait;
 use bastion::Bastion;
 use common::{Link, Proxy, Sshd, make_key, names, noise, until};
 use starport_app::{
-    App, Change, ClearRule, ConflictRule, Connection, FileItem, Host, Jump, ModeEdit, Need, Phase,
-    Picked, Question, SavedServer, SavedTunnel, SecretAnswer, SecretPurpose, SecretQuestion,
-    SecretStore, SettingChange, Transfer, TunnelPhase, route, status,
+    App, Change, ClearRule, ConflictRule, Connection, End, FileItem, Host, Jump, ModeEdit, Need,
+    Phase, Picked, Question, SavedServer, SavedTunnel, SecretAnswer, SecretPurpose, SecretQuestion,
+    SecretStore, SettingChange, Side, SyncMode, SyncOptions, Transfer, TunnelPhase, route, status,
 };
 use starport_core::{
     EntryKind, ErrorKind, Existing, Forward, ForwardKind, RemotePath, Secret, vault,
@@ -1434,4 +1434,53 @@ async fn tunnels_ask_like_servers_do() {
     assert!(setup.asked().is_empty());
     setup.app.stop_tunnels().await.unwrap();
     until(|| setup.app.tunnels()[0].phase == TunnelPhase::Stopped).await;
+}
+
+#[tokio::test]
+async fn synchronizes_folders() {
+    let setup = Setup::new().await;
+    let (app, connection) = (&setup.app, &setup.connection);
+    let local = tempfile::tempdir().unwrap();
+    fs::create_dir_all(local.path().join("inner")).unwrap();
+    fs::write(local.path().join("inner/a"), "from here").unwrap();
+    let there = setup.server.files().join("b");
+    fs::write(&there, "from there").unwrap();
+    // Otherwise it could have changed again without a trace, as the server only tells the second.
+    let before = std::time::SystemTime::now() - Duration::from_secs(60);
+    fs::File::options().write(true).open(there).unwrap().set_modified(before).unwrap();
+    let folder = common::remote(&setup.server.files());
+    assert_eq!(app.synced_with(connection, &folder), None);
+    let sides =
+        [Side::There(connection.clone(), folder.clone()), Side::Here(local.path().to_owned())];
+    let options = || SyncOptions::new(SyncMode::Both);
+
+    let plan = app.compare(sides.clone(), options()).result.await.unwrap();
+    assert_eq!(plan.steps().len(), 3);
+    assert!(!app.is_syncing());
+    let work = app.synchronize(sides.clone(), plan);
+    assert!(app.is_syncing());
+    #[cfg(target_os = "linux")]
+    assert!(app.quit_warning().is_some());
+    let progress = work.progress();
+    let report = work.result.await.unwrap();
+    assert_eq!((report.copied, report.problems.len()), (2, 0));
+    assert_eq!(progress().files_done, 2);
+    until(|| !app.is_syncing()).await;
+    assert_eq!(fs::read(local.path().join("b")).unwrap(), b"from there");
+    assert_eq!(fs::read(setup.server.files().join("inner/a")).unwrap(), b"from here");
+    let changed = setup
+        .desktop
+        .changes
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|change| matches!(change, Change::Folder(_, changed) if *changed == folder));
+    assert!(changed, "whoever shows the folder has to look again");
+    assert_eq!(app.synced_with(connection, &folder).as_deref(), Some(local.path()));
+
+    // The other way around, they are still the same two folders.
+    let [there, here] = sides;
+    fs::remove_file(local.path().join("b")).unwrap();
+    let plan = app.compare([here, there], options()).result.await.unwrap();
+    assert_eq!(plan.removals(End::Second), 1);
 }

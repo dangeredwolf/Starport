@@ -59,6 +59,7 @@ public sealed partial class Toolbar : UserControl
                 menu.Items.Add(sudo);
             }
             if (window.IsPossible(Command.OpenShell)) menu.Items.Add(Command.OpenShell.MenuItem(window));
+            menu.Items.Add(Command.Synchronize.MenuItem(window));
             menu.Items.Add(Command.ShowInExplorer.MenuItem(window));
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Command.Settings.MenuItem(window));

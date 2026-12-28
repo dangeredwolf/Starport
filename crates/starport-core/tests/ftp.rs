@@ -10,7 +10,7 @@ use std::{
 
 use common::*;
 use starport_core::{
-    EntryKind, ErrorKind, Existing, Ledger, Session, download_tree,
+    EntryKind, ErrorKind, Exchange, Existing, Ledger, Session, Site, download_tree,
     ftp::{FtpConnector, FtpTarget, Security},
 };
 use tokio::{
@@ -24,8 +24,10 @@ const ENDLESS_LINES: &str = "/endless-lines";
 const ENDLESS_LINE: &str = "/endless-line";
 /// Takes options for names here, and does not say that there is no such file.
 const LITERAL: &str = "/literal";
+/// The only file.
+const DATED: &str = "/dated/file";
 
-/// Has nothing but folders, and does not delete the one that a session is in.
+/// Has nothing but folders and perhaps a single file, and does not delete the one that a session is in.
 struct Server {
     port: u16,
     state: Arc<State>,
@@ -38,6 +40,8 @@ struct State {
     refuse_login: std::sync::atomic::AtomicBool,
     has_facts: bool,
     knows_home: bool,
+    /// The hour at which [`DATED`] was changed. Listings are in another time zone, and leave out the seconds.
+    changed: Mutex<Option<u32>>,
 }
 
 impl Server {
@@ -52,6 +56,7 @@ impl Server {
             refuse_login: Default::default(),
             has_facts,
             knows_home,
+            changed: Mutex::default(),
         });
         let shared = state.clone();
         tokio::spawn(async move {
@@ -100,6 +105,20 @@ impl State {
                 "PASS" => "230 welcome".into(),
                 "FEAT" if self.has_facts => {
                     "211-features\r\n MLST type*;\r\n EPSV\r\n211 end".into()
+                }
+                "FEAT" if self.changed.lock().unwrap().is_some() => {
+                    "211-features\r\n MDTM\r\n EPSV\r\n211 end".into()
+                }
+                "MDTM" | "DELE" if path == DATED => {
+                    let mut changed = self.changed.lock().unwrap();
+                    match (verb, *changed) {
+                        (_, None) => "550 no such file".into(),
+                        ("MDTM", Some(hour)) => format!("213 20240101{hour:02}0042"),
+                        _ => {
+                            *changed = None;
+                            "250 fine".into()
+                        }
+                    }
                 }
                 "FEAT" => "211-features\r\n EPSV\r\n211 end".into(),
                 "OPTS" | "TYPE" | "NOOP" => "200 fine".into(),
@@ -156,6 +175,11 @@ impl State {
     }
 
     fn listing(&self, folder: &str, verb: &str) -> String {
+        if DATED.rsplit_once('/').is_some_and(|(parent, _)| parent == folder) {
+            let line =
+                |hour| format!("-rw-r--r-- 1 alice alice 8 Jan 01 {:02}:00 file\r\n", hour + 2);
+            return self.changed.lock().unwrap().map(line).unwrap_or_default();
+        }
         let folders = self.folders.lock().unwrap();
         let names = folders.iter().filter_map(|path| {
             let (parent, name) = path.rsplit_once('/')?;
@@ -280,4 +304,31 @@ async fn fatal_login_error_keeps_the_reason_and_does_not_retry() {
     assert!(!error.is_transient());
     assert!(error.message.contains("OOPS: vsftpd: refusing writable root"));
     assert_eq!(server.count("PASS"), 1);
+}
+
+#[tokio::test]
+async fn changes_show_whatever_time_zone_listings_are_in() {
+    let server = Server::start(&["/dated"], false, true).await;
+    let change = |hour| *server.state.changed.lock().unwrap() = Some(hour);
+    change(1);
+    let local = tempfile::tempdir().unwrap();
+    let sites =
+        [Site::There(server.session(), DATED.into()), Site::Here(local.path().join("file"))];
+    let Site::There(session, _) = &sites[0] else { unreachable!() };
+    let listed = session.list(&"/dated".into()).await.unwrap().remove(0).metadata;
+    let known = listed.fingerprint();
+    let exchange = Exchange::open([&sites[0], &sites[1]]).await.unwrap();
+
+    // Now the exact time is what the listing said before.
+    change(3);
+    let error = exchange.remove_file(0, &sites[0], &known).await.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::RemoteChanged);
+    let sent = exchange.send(1, &sites[0], &sites[1], &listed, None, |_| {}).await;
+    assert_eq!(sent.unwrap_err().kind, ErrorKind::RemoteChanged);
+    assert_eq!(server.count("DELE") + server.count("RETR"), 0);
+
+    change(1);
+    assert!(server.count("MDTM") > 0, "nothing was more precise than the listing");
+    exchange.remove_file(0, &sites[0], &known).await.unwrap();
+    assert!(server.state.changed.lock().unwrap().is_none());
 }

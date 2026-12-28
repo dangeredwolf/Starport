@@ -24,6 +24,9 @@ uniffi = { workspace = true, features = ["macro-scaffolding"] }
 [target.'cfg(target_os = "ios")'.dependencies]
 starport-mirror = { path = "../starport-mirror" }
 
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+starport-sync = { path = "../starport-sync" }
+
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 starport-drive = { path = "../starport-drive" }
 

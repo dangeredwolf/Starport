@@ -7,7 +7,7 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering::Relaxed},
     },
-    time::{Duration, SystemTime},
+    time::SystemTime,
 };
 
 use serde_json::{Value, json};
@@ -64,16 +64,9 @@ pub(super) fn is_same_version(a: &Fingerprint, b: &Fingerprint) -> Option<bool> 
     (a.modified_rounded == b.modified_rounded).then_some(a_time == b_time)
 }
 
-/// Whether any change after `now` shows. Times are often in whole seconds, so a file that was only just
-/// changed can change again without a trace.
+/// See [`Fingerprint::is_settled`].
 pub(super) fn is_settled(version: &Fingerprint, now: SystemTime) -> bool {
-    let margin = match version.modified_rounded {
-        // Minutes, and in the time zone of the server.
-        true => Duration::from_secs(48 * 3600),
-        false => Duration::from_secs(2),
-    };
-    let is_old = |time| now.duration_since(time).is_ok_and(|age| age > margin);
-    version.revision.is_some() || version.modified.is_some_and(is_old)
+    version.is_settled(now)
 }
 
 impl Copied {
@@ -237,6 +230,8 @@ impl CopyLedger {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::*;
 
     #[test]

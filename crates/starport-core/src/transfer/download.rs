@@ -17,7 +17,7 @@ use tokio::{
 
 use super::{
     Activity, CHECKPOINT, CHUNK, FINISH, FLUSH_INTERVAL, PIPELINE_BUFFERS, Patience, Progress,
-    STEP, StallTimer, buffer_pool, look_up,
+    STEP, SourceCheck, StallTimer, buffer_pool, look_up,
 };
 use crate::{
     EntryKind, Error, ErrorKind, Existing, Fingerprint, Metadata, Part, Remote, RemotePath, Result,
@@ -49,12 +49,12 @@ pub(crate) async fn download_to(
     limit: Option<u64>,
     progress: impl Fn(Progress) + Send + Sync,
 ) -> Result<(PathBuf, Metadata)> {
-    download_known(session, remote, local, existing, limit, None, true, None, progress).await
+    download_known(session, remote, local, existing, limit, None, None, true, None, progress).await
 }
 
 /// Like [`download_to`], but accepts metadata already obtained from a directory listing so the
 /// first attempt skips redundant `resolve` + `stat` round trips, and optionally omits per-file
-/// `fsync` for bulk folder downloads. With a `trail`, what has arrived is there for the next time.
+/// `fsync` for bulk folder downloads. Nothing is saved unless `is_source` agrees to what has arrived. With a `trail`, what has arrived is there for the next time.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn download_known(
     session: &Session,
@@ -63,6 +63,7 @@ pub(crate) async fn download_known(
     existing: Existing,
     limit: Option<u64>,
     known: Option<Metadata>,
+    is_source: Option<&SourceCheck<'_>>,
     sync_to_disk: bool,
     trail: Option<&Trail>,
     progress: impl Fn(Progress) + Send + Sync,
@@ -84,6 +85,9 @@ pub(crate) async fn download_known(
                 Err(error) => patience.after(error, state.position).await?,
             }
         };
+        if let Some(is_source) = is_source {
+            is_source(&source)?;
+        }
         let store = async {
             #[cfg(windows)]
             mark_as_downloaded(&part.path);
@@ -110,6 +114,49 @@ pub(crate) async fn download_known(
     let result = result.await;
     part.ended(&result);
     result
+}
+
+/// Like [`download`], but only takes the place of a file that `is_expected` still agrees to once
+/// everything has arrived, and if `is_source` agrees to what that was.
+pub(crate) async fn download_over(
+    session: &Session,
+    remote: &RemotePath,
+    local: &Path,
+    known: Option<Metadata>,
+    is_expected: impl Fn(&Path) -> Result<()>,
+    is_source: &SourceCheck<'_>,
+    progress: impl Fn(Progress) + Send + Sync,
+) -> Result<()> {
+    is_expected(local)?;
+    let name = local.file_name().unwrap_or_default().to_string_lossy();
+    let name = temporary_name(&RemotePath::new(name.as_bytes()), "part");
+    let arrived = local.with_file_name(String::from_utf8_lossy(&name).as_ref());
+    let (arrived, _) = download_known(
+        session,
+        remote,
+        &arrived,
+        Existing::Fail,
+        None,
+        known,
+        Some(is_source),
+        false,
+        None,
+        progress,
+    )
+    .await?;
+    // Nothing in here waits, so nobody can cancel it half way through.
+    let replace = || {
+        let failed = |e| Error::local(text!("cannot save {local}", local = local.display()), e);
+        let file = std::fs::File::options().write(true).open(&arrived).map_err(failed)?;
+        file.sync_all().map_err(failed)?;
+        keep_permissions(&file, local).map_err(failed)?;
+        drop(file);
+        is_expected(local)?;
+        place(&arrived, local, Existing::Replace).map(drop)
+    };
+    replace().inspect_err(|_| {
+        let _ = std::fs::remove_file(&arrived);
+    })
 }
 
 /// Checked again at the end. This is to not find out only then.

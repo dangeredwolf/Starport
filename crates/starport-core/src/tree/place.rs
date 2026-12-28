@@ -393,12 +393,9 @@ pub(super) async fn store_small_pinned(
         if is_all {
             return Ok(None);
         }
-        // There can be many of these, so not each on its own. In place, as nothing is lost by that, and
-        // another interruption would leave temporary files behind.
-        let is_replaced =
-            retry_bulk(session, progress, || bulk.write_small(target, data, Onto::FreshFolder))
-                .await?;
-        return Ok((!is_replaced).then_some(Expect::Unchanged(version)));
+        // It may be somebody else's after all, who has only just begun to write it. So it is not emptied here,
+        // but replaced with all the care that this takes.
+        return Ok(Some(Expect::Unchanged(version)));
     }
     begun.remove(target);
     Ok(Some(expect))

@@ -13,7 +13,7 @@ internal enum Command
     Back, Forward, Up, Home, Refresh, Stop, EditAddress, Search,
     Open, OpenInNewTab, OpenInEditor, ShowOriginal, ShowInFolder, Download, DownloadTo, Rename, Permissions, Delete, CopyPath,
     NewFolder, NewSymlink, NewVault, LockVault, Upload, UploadFolder, Paste, SelectAll,
-    Connect, ImportBookmarks, NewTunnel, Disconnect, ShowInExplorer, OpenShell, Pin, Transfers, Sidebar,
+    Connect, ImportBookmarks, NewTunnel, Disconnect, Synchronize, ShowInExplorer, OpenShell, Pin, Transfers, Sidebar,
     HiddenFiles, FoldersOnTop, Compact,
     NewTab, NewWindow, CloseTab, NextTab, PreviousTab, Settings, CheckForUpdates, About,
 }
@@ -110,6 +110,7 @@ internal static class Commands
         [Command.ImportBookmarks] = new(Say("Import bookmarks…"), "\uE8B5"),
         [Command.NewTunnel] = new(Say("New SSH tunnel…"), "\uE71B"),
         [Command.Disconnect] = new(Say("Disconnect"), "\uE8CD"),
+        [Command.Synchronize] = new(Say("Synchronize…"), "\uE895"),
         [Command.ShowInExplorer] = new(Say("Show in File Explorer"), "\uEC50"),
         [Command.OpenShell] = new(Say("Open SSH session"), "\uE756"),
         [Command.Pin] = new(Say("Pin to sidebar"), "\uE718"),

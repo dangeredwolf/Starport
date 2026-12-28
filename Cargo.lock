@@ -3627,6 +3627,7 @@ dependencies = [
  "starport-client",
  "starport-core",
  "starport-drive",
+ "starport-sync",
  "starport-text",
  "tempfile",
  "tokio",
@@ -3655,6 +3656,7 @@ dependencies = [
  "rpassword",
  "socket2",
  "starport-core",
+ "starport-sync",
  "tempfile",
  "tokio",
  "tracing-subscriber",
@@ -3762,6 +3764,7 @@ dependencies = [
  "starport-core",
  "starport-drive",
  "starport-mirror",
+ "starport-sync",
  "starport-text",
  "tempfile",
  "tokio",
@@ -3798,6 +3801,22 @@ dependencies = [
  "starport-text",
  "tempfile",
  "tokio",
+]
+
+[[package]]
+name = "starport-sync"
+version = "1.1.0"
+dependencies = [
+ "async-trait",
+ "futures-util",
+ "nfs3_server",
+ "rusqlite",
+ "socket2",
+ "starport-core",
+ "starport-text",
+ "tempfile",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]

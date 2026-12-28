@@ -60,12 +60,14 @@ msgstr ""
 #: apps/linux/src/bookmarks.rs
 #: apps/linux/src/connect.rs
 #: apps/linux/src/questions.rs
+#: apps/linux/src/sync.rs
 #: apps/linux/src/tunnels.rs
 msgid "_Cancel"
 msgstr ""
 
 #: apps/linux/src/bookmarks.rs
 #: apps/linux/src/settings.rs
+#: apps/linux/src/sync.rs
 msgid "_Choose"
 msgstr ""
 
@@ -507,6 +509,7 @@ msgid "This cannot be undone."
 msgstr ""
 
 #: apps/linux/src/files.rs
+#: apps/linux/src/sync.rs
 msgid "_Delete"
 msgstr ""
 
@@ -639,7 +642,9 @@ msgid "Document"
 msgstr ""
 
 #: apps/linux/src/kinds.rs
+#: apps/linux/src/sync.rs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "Folder"
 msgstr ""
 
@@ -676,6 +681,7 @@ msgstr ""
 #: apps/windows/Starport/Dialogs/ImportDialog.cs
 #: apps/windows/Starport/Dialogs/PermissionsDialog.cs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
 #: crates/starport-app/src/questions.rs
 #: crates/starport-app/src/transfers.rs
@@ -721,7 +727,9 @@ msgid "Searching…"
 msgstr ""
 
 #: apps/linux/src/page.rs
+#: apps/linux/src/sync.rs
 #: apps/windows/Starport.Model/Browser/Message.cs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
 #: apps/windows/Starport.Model/Transfers/TransferPart.cs
 #: crates/starport-app/src/words.rs
 msgid "Stopped"
@@ -1133,6 +1141,374 @@ msgstr ""
 msgid "When the connection to a server is lost"
 msgstr ""
 
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Ask me"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "C_hoose…"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Changed on both sides"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Changes"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "Co_mpare"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "Compare by Size Only"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Comparing"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "Copy to {place}"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "Couldn't Synchronize"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Drives/DriveStatus.cs
+#: apps/windows/Starport.Model/Edits/Edit.cs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Decide later"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "Delete from {place}"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+#, python-brace-format
+msgid "Delete most files on {place}?"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Faster the first time, but does not notice files that differ and are of the same size."
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "If Both Were Changed"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Keep both the same"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Keep the newer one"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "Keep the one on {place}"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "Leave out, like *.log, cache/"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "Left alone: {why}"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "Makes {place} the same as the other side. Files that only exist there are deleted."
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#, python-brace-format
+msgid "Mirror to {place}"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "New folder on {place}"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Not chosen yet"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "Nothing Had to Be Done"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "Reading files that look alike: {done} of {all}"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "Replace on {place}"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "Sends new and newer files to {place}. Nothing is deleted."
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Starport keeps track of both sides in it"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Synchronize"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Synchronized"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "Synchronized, Except for Conflicts"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Synchronizing"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "There is nothing to do."
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "This computer"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "This deletes all files in this folder, or most of them. Is the folder on the other side the right one, and is everything there that should be?"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#, python-brace-format
+msgid "Update {place}"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "What to Do"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "What was done until now stays. Synchronize again to go on with the rest."
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "What you add, change, or delete on either side is done on the other as well. Nothing is deleted the first time."
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "With"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "You will see what is going to happen before anything does."
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "_Back"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "_Done"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "_Stop"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "_Synchronize"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "it is a file on one side and a folder on the other"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "it is a link"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "it is neither a file nor a folder"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#: crates/starport-core/src/tree.rs
+msgid "it seems to lead back to a folder that it is in"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "such a name is not possible on this computer"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "the one there is newer or was changed"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "there are several by that name"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "this computer"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "was deleted there, but has changed since"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#, python-brace-format
+msgid "{count} Item Was Left Out"
+msgid_plural "{count} Items Were Left Out"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "{count} file copied"
+msgid_plural "{count} files copied"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "{count} file to {place} ({size})"
+msgid_plural "{count} files to {place} ({size})"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "{count} file was changed on both sides and needs a decision"
+msgid_plural "{count} files were changed on both sides and need a decision"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "{count} folder created"
+msgid_plural "{count} folders created"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{count} item"
+msgid_plural "{count} items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "{count} item deleted"
+msgid_plural "{count} items deleted"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "{count} item will be deleted from {place}"
+msgid_plural "{count} items will be deleted from {place}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "{count} new folder on {place}"
+msgid_plural "{count} new folders on {place}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "{done} of {all}"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "{done} of {all} files"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "“{folder}” on {server}"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/words.rs
+#, python-brace-format
+msgid "“{name}”"
+msgstr ""
+
 #: apps/linux/src/through.rs
 #: apps/windows/Starport/Dialogs/JumpFields.cs
 msgid "Separate several servers with commas. SSH aliases work as well."
@@ -1215,6 +1591,7 @@ msgstr ""
 #: apps/linux/src/transfers.rs
 #: apps/windows/Starport.Model/Transfers/Activity.cs
 #: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "Stop"
 msgstr ""
 
@@ -1386,6 +1763,7 @@ msgstr ""
 
 #: apps/linux/src/window.rs
 #: apps/windows/Starport/Commands.cs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "Back"
 msgstr ""
 
@@ -1514,6 +1892,10 @@ msgstr ""
 
 #: apps/linux/src/window.rs
 msgid "Rena_me…"
+msgstr ""
+
+#: apps/linux/src/window.rs
+msgid "S_ynchronize…"
 msgstr ""
 
 #: apps/linux/src/window.rs
@@ -2090,11 +2472,6 @@ msgstr ""
 
 #: apps/windows/Starport.Model/Drives/DriveStatus.cs
 #: apps/windows/Starport.Model/Edits/Edit.cs
-msgid "Decide later"
-msgstr ""
-
-#: apps/windows/Starport.Model/Drives/DriveStatus.cs
-#: apps/windows/Starport.Model/Edits/Edit.cs
 msgid "Discard mine"
 msgstr ""
 
@@ -2374,20 +2751,6 @@ msgstr[1] ""
 #: apps/windows/Starport.Model/Shell/Text.cs
 #: crates/starport-app/src/words.rs
 #, python-brace-format
-msgid "{count} item"
-msgid_plural "{count} items"
-msgstr[0] ""
-msgstr[1] ""
-
-#: apps/windows/Starport.Model/Shell/Text.cs
-#: crates/starport-app/src/words.rs
-#, python-brace-format
-msgid "{done} of {all}"
-msgstr ""
-
-#: apps/windows/Starport.Model/Shell/Text.cs
-#: crates/starport-app/src/words.rs
-#, python-brace-format
 msgid "{hours} hr left"
 msgstr ""
 
@@ -2403,11 +2766,38 @@ msgstr ""
 msgid "{seconds} sec left"
 msgstr ""
 
-#: apps/windows/Starport.Model/Shell/Text.cs
-#: crates/starport-app/src/words.rs
-#, python-brace-format
-msgid "“{name}”"
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Couldn't synchronize"
 msgstr ""
+
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "Mirror to {mirrored}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Nothing had to be done"
+msgstr ""
+
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Review changes"
+msgstr ""
+
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Synchronized, except for conflicts"
+msgstr ""
+
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "Update {updated}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+#, python-brace-format
+msgid "{count} item was left out"
+msgid_plural "{count} items were left out"
+msgstr[0] ""
+msgstr[1] ""
 
 #: apps/windows/Starport.Model/Transfers/Activity.cs
 #: apps/windows/Starport/Windows/MainWindow.xaml.cs
@@ -2768,6 +3158,7 @@ msgid "Couldn't enter sudo mode"
 msgstr ""
 
 #: apps/windows/Starport.Model/Transfers/TransferPart.cs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 #: crates/starport-app/src/words.rs
 msgid "Done"
 msgstr ""
@@ -3161,6 +3552,10 @@ msgid "Show servers"
 msgstr ""
 
 #: apps/windows/Starport/Commands.cs
+msgid "Synchronize…"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
 msgid "Up arrow"
 msgstr ""
 
@@ -3178,6 +3573,7 @@ msgstr ""
 
 #: apps/windows/Starport/Dialogs/ImportDialog.cs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 #: apps/windows/Starport/System/Pickers.cs
 #: apps/windows/Starport/Windows/SettingsWindow.cs
 msgid "Choose"
@@ -3295,6 +3691,38 @@ msgstr ""
 
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 msgid "example.com"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Choose…"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Compare"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Compare by size only"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Delete them"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "If both were changed"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Leave out"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Stop synchronizing before you close this window."
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "What to do"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
@@ -3642,6 +4070,10 @@ msgid "The tunnel couldn't be removed"
 msgstr ""
 
 #: crates/starport-app/src/drives.rs
+msgid "Folders are being synchronized. If you quit now, the rest is found the next time you synchronize them."
+msgstr ""
+
+#: crates/starport-app/src/drives.rs
 msgid "Mounted drives use your regular login. Exit sudo mode to open files in another app, or download a copy."
 msgstr ""
 
@@ -3895,6 +4327,10 @@ msgid "cannot follow symbolic links on this server"
 msgstr ""
 
 #: crates/starport-client/src/client.rs
+msgid "folders cannot be synchronized in sudo mode"
+msgstr ""
+
+#: crates/starport-client/src/client.rs
 #: crates/starport-core/src/error.rs
 #: crates/starport-core/src/transfer.rs
 #: crates/starport-core/src/tree/place.rs
@@ -3919,6 +4355,7 @@ msgstr ""
 
 #: crates/starport-client/src/runtime.rs
 #: crates/starport-core/src/tree/copy.rs
+#: crates/starport-core/src/tree/exchange.rs
 #: crates/starport-core/src/vault/mod.rs
 #, python-brace-format
 msgid "internal error: {error}"
@@ -4806,6 +5243,7 @@ msgstr ""
 
 #: crates/starport-core/src/s3/upload.rs
 #: crates/starport-core/src/transfer/source.rs
+#: crates/starport-core/src/tree/exchange.rs
 #: crates/starport-core/src/tree/place.rs
 #: crates/starport-core/src/tree/upload.rs
 #, python-brace-format
@@ -5525,6 +5963,7 @@ msgid "{path} was deleted on the server in the meantime"
 msgstr ""
 
 #: crates/starport-core/src/transfer/copy.rs
+#: crates/starport-core/src/tree/exchange.rs
 #, python-brace-format
 msgid "cannot create {path}"
 msgstr ""
@@ -5639,10 +6078,6 @@ msgid "it is not a regular file"
 msgstr ""
 
 #: crates/starport-core/src/tree.rs
-msgid "it seems to lead back to a folder that it is in"
-msgstr ""
-
-#: crates/starport-core/src/tree.rs
 #, python-brace-format
 msgid "skipped: {reason}"
 msgstr ""
@@ -5680,6 +6115,40 @@ msgstr ""
 msgid "{path} was changed on the server and on this computer since it was downloaded"
 msgstr ""
 
+#: crates/starport-core/src/tree/exchange.rs
+msgid "at least one of the folders has to be on a server"
+msgstr ""
+
+#: crates/starport-core/src/tree/exchange.rs
+msgid "both folders have the same files, or one is inside the other"
+msgstr ""
+
+#: crates/starport-core/src/tree/exchange.rs
+#, python-brace-format
+msgid "cannot delete {path}"
+msgstr ""
+
+#: crates/starport-core/src/tree/exchange.rs
+#: crates/starport-core/src/tree/upload.rs
+#, python-brace-format
+msgid "cannot read {source}"
+msgstr ""
+
+#: crates/starport-core/src/tree/exchange.rs
+msgid "couldn't check whether both folders are the same"
+msgstr ""
+
+#: crates/starport-core/src/tree/exchange.rs
+#: crates/starport-core/src/tree/place.rs
+#, python-brace-format
+msgid "{path} is not a file name"
+msgstr ""
+
+#: crates/starport-core/src/tree/exchange.rs
+#, python-brace-format
+msgid "{site} was changed in the meantime"
+msgstr ""
+
 #: crates/starport-core/src/tree/find.rs
 msgid "cannot open"
 msgstr ""
@@ -5700,16 +6169,6 @@ msgstr ""
 #: crates/starport-core/src/tree/place.rs
 #, python-brace-format
 msgid "cannot save {to}"
-msgstr ""
-
-#: crates/starport-core/src/tree/place.rs
-#, python-brace-format
-msgid "{path} is not a file name"
-msgstr ""
-
-#: crates/starport-core/src/tree/upload.rs
-#, python-brace-format
-msgid "cannot read {source}"
 msgstr ""
 
 #: crates/starport-core/src/tree/upload.rs
@@ -6137,17 +6596,33 @@ msgid "“{name}” cannot be a name"
 msgstr ""
 
 #: crates/starport-mirror/src/store.rs
+#: crates/starport-sync/src/memory.rs
 #, python-brace-format
 msgid "cannot keep track of files: {error}"
 msgstr ""
 
 #: crates/starport-mirror/src/store.rs
+#: crates/starport-sync/src/memory.rs
 #, python-brace-format
 msgid "cannot use {folder}: {error}"
 msgstr ""
 
 #: crates/starport-mirror/src/store.rs
 msgid "this no longer exists"
+msgstr ""
+
+#: crates/starport-sync/src/apply.rs
+#, python-brace-format
+msgid "{place} is there again"
+msgstr ""
+
+#: crates/starport-sync/src/memory.rs
+msgid "a newer version of Starport has synchronized folders here"
+msgstr ""
+
+#: crates/starport-sync/src/plan.rs
+#, python-brace-format
+msgid "{site}: this folder does not exist"
 msgstr ""
 
 #. This is about how numbers are written. Please translate it as 1.234,5 for example, if that is how it is done in your language.

@@ -12,6 +12,7 @@ mod page;
 mod permissions;
 mod questions;
 mod settings;
+mod sync;
 mod through;
 mod transfers;
 mod tunnels;
@@ -449,7 +450,7 @@ impl Ui {
     }
 
     fn stay_awake(&self) {
-        let is_busy = self.app.is_transferring() || self.app.is_sending();
+        let is_busy = self.app.is_transferring() || self.app.is_sending() || self.app.is_syncing();
         match (is_busy, self.inhibitor.take()) {
             (true, None) => {
                 let flags =
@@ -552,6 +553,7 @@ mod tests {
         connect::test_icon(&ui.app);
         bookmarks::test_import(&ui.app, &dir);
         tunnels::test_tunnels(&ui.app);
+        sync::test_dialog(&ui, &dir);
         window::test_window_behaviors(&ui);
         transfers::test_waiting_transfers(&ui);
         permissions::test_boxes_and_number_agree();

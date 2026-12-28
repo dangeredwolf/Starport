@@ -7,7 +7,7 @@ use starport_text::text;
 use super::{
     Expect, Progress,
     download::download_known,
-    source::{ServerSource, Source},
+    source::{ServerSource, Source, SourceCheck},
     upload::{upload, upload_from},
 };
 use crate::{Error, Existing, Metadata, RemotePath, Result, Session, Trail};
@@ -16,19 +16,20 @@ use crate::{Error, Existing, Metadata, RemotePath, Result, Session, Trail};
 /// like [`upload`].
 ///
 /// With a `trail`, what has arrived is there for the next time. `known` is what a listing said about
-/// the file, which saves asking for it.
+/// the file, which saves asking for it. `is_source` has to agree to the version that is copied.
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn copy(
     from: &Session,
     path: &RemotePath,
     known: Option<Metadata>,
+    is_source: Option<&SourceCheck<'_>>,
     to: &Session,
     target: &RemotePath,
     expect: Expect,
     trail: Option<&Trail>,
     progress: impl Fn(Progress) + Send + Sync,
 ) -> Result<Metadata> {
-    let mut source = Source::Server(ServerSource::new(from, path, known));
+    let mut source = Source::Server(ServerSource::new(from, path, known, is_source));
     // Two connections to the same server could each wait for one that the other has.
     if !from.is_same(to) {
         let result = upload_from(to, &mut source, target, expect, trail, &progress).await;
@@ -39,7 +40,9 @@ pub(crate) async fn copy(
     // Servers want to know how much is coming.
     let folder = PrivateFolder::new()?;
     let local = folder.0.join("file");
-    download_known(from, path, &local, Existing::Replace, None, None, false, None, |_| {}).await?;
+    let existing = Existing::Replace;
+    download_known(from, path, &local, existing, None, None, is_source, false, None, |_| {})
+        .await?;
     upload(to, &local, target, expect, progress).await
 }
 

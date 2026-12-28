@@ -173,6 +173,8 @@ impl Shared {
             Visit::Missed(folder, error) if error.kind == ErrorKind::NotFound => {
                 inner.put(folder, Vec::new());
             }
+            // Whoever searches gets there another way, or not at all.
+            Visit::Unseen(_) => {}
             Visit::Missed(folder, error) => {
                 inner.missed.insert(folder, error.kind == ErrorKind::PermissionDenied);
                 inner.has_news = true;

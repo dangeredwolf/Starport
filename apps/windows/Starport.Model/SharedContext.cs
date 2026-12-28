@@ -20,6 +20,9 @@ public sealed class SharedContext
     public EditCenter Edits { get; }
     public DriveCenter Drives { get; }
     public Tunnels Tunnels { get; }
+    /// <summary>How many folders are being synchronized right now.</summary>
+    public int Syncs => syncs.Count;
+    private readonly Dictionary<FolderSync, Task> syncs = [];
 
     /// <summary>The network is not what it was a moment ago, or the computer just woke up.</summary>
     public event Action? NetworkChanged;
@@ -39,6 +42,26 @@ public sealed class SharedContext
         Edits = new(this, Path.Combine(folder, "Edits"));
         Drives = new(this, Path.Combine(folder, "Drives"));
         Tunnels = new(this);
+    }
+
+    /// <summary>To be called when it starts. The result is to be called when that is over.</summary>
+    internal Action Began(FolderSync sync)
+    {
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        syncs.Add(sync, ended.Task);
+        return () =>
+        {
+            syncs.Remove(sync);
+            ended.SetResult();
+        };
+    }
+
+    /// <summary>Done once they have written down how far they got.</summary>
+    public Task StopSyncs()
+    {
+        var ending = Task.WhenAll(syncs.Values.ToArray());
+        foreach (var sync in syncs.Keys.ToArray()) sync.Stop();
+        return ending;
     }
 
     /// <summary>

@@ -13,4 +13,4 @@ else
     set -- -- --ignored "$@"
 fi
 docker compose up --build --detach
-(cd ../.. && cargo test --locked -p starport-core -p starport-drive -p starport-app --test servers --test app "$@")
+(cd ../.. && cargo test --locked -p starport-core -p starport-drive -p starport-sync -p starport-app --test servers --test app "$@")

@@ -15,6 +15,7 @@ async-trait.workspace = true
 clap = { version = "4", features = ["derive"] }
 percent-encoding = "2"
 starport-core.workspace = true
+starport-sync = { path = "../starport-sync" }
 rpassword = "7"
 tokio = { workspace = true, features = ["signal"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

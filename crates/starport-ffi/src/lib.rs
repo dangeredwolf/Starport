@@ -20,6 +20,8 @@ mod queue;
 mod search;
 mod server;
 mod settings;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod sync;
 mod text;
 mod transfer;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -53,6 +55,8 @@ pub use queue::*;
 pub use search::*;
 pub use server::*;
 pub use settings::*;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub use sync::*;
 pub use text::*;
 pub use transfer::*;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]

@@ -103,6 +103,7 @@ async fn download_one(
                 existing,
                 None,
                 job.known.take(),
+                None,
                 false,
                 trail,
                 progress,
@@ -247,7 +248,7 @@ async fn save(
             let progress = |p| share.update(p);
             let known = Some(source);
             let (saved, _) = download_known(
-                session, remote, local, existing, None, known, true, trail, progress,
+                session, remote, local, existing, None, known, None, true, trail, progress,
             )
             .await?;
             share.finish();

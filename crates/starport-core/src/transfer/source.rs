@@ -2,13 +2,14 @@
 
 use std::{io, path::Path, time::SystemTime};
 
+use sha2::{Digest, Sha256};
 use starport_text::{text, text_later};
 use tokio::{
     fs::File,
     io::{AsyncReadExt, AsyncSeekExt},
 };
 
-use super::{FINISH, STEP, StallTimer, look_up};
+use super::{Activity, CHUNK, FINISH, Patience, STEP, StallTimer, look_up};
 use crate::{
     EntryKind, Error, ErrorKind, Fingerprint, Metadata, RemotePath, RemoteReader, Result, Session,
     Staged,
@@ -27,6 +28,10 @@ fn fingerprint((size, modified): &LocalVersion) -> Fingerprint {
     Fingerprint { size: Some(*size), modified: *modified, modified_rounded: false, revision: None }
 }
 
+/// Fails if a file on a server is not the version that somebody has decided about any more. Asked before each
+/// try, as one that was cut off may find another version the next time.
+pub(crate) type SourceCheck<'a> = dyn Fn(&Metadata) -> Result<()> + Send + Sync + 'a;
+
 pub(super) enum Source<'a> {
     Local(LocalSource<'a>),
     Server(ServerSource<'a>),
@@ -43,6 +48,7 @@ pub(super) struct ServerSource<'a> {
     path: &'a RemotePath,
     /// From a listing. Used by the first attempt.
     known: Option<Metadata>,
+    is_expected: Option<&'a SourceCheck<'a>>,
     version: Option<Fingerprint>,
     size: u64,
     /// What the reader has not delivered yet.
@@ -66,14 +72,37 @@ impl<'a> LocalSource<'a> {
         let version = version(&file.metadata().await.map_err(cannot_read)?);
         Ok(Self { path: local, file, version })
     }
+
+    /// Fails if it is not the `known` version any more.
+    pub(super) async fn open_version(local: &'a Path, known: &Fingerprint) -> Result<Self> {
+        let source = Self::open(local).await?;
+        let found = fingerprint(&source.version);
+        match (found.size, found.modified) == (known.size, known.modified) {
+            true => Ok(source),
+            false => Err(source.changed()),
+        }
+    }
+
+    fn changed(&self) -> Error {
+        Error::new(
+            ErrorKind::LocalChanged,
+            text!("{path} changed while it was being uploaded", path = self.path.display()),
+        )
+    }
 }
 
 impl<'a> ServerSource<'a> {
-    pub(super) fn new(session: &'a Session, path: &'a RemotePath, known: Option<Metadata>) -> Self {
+    pub(super) fn new(
+        session: &'a Session,
+        path: &'a RemotePath,
+        known: Option<Metadata>,
+        is_expected: Option<&'a SourceCheck<'a>>,
+    ) -> Self {
         Self {
             session,
             path,
             known: known.filter(|known| known.kind != EntryKind::Symlink && known.size.is_some()),
+            is_expected,
             version: None,
             size: 0,
             left: 0,
@@ -157,10 +186,7 @@ impl Source<'_> {
         let Self::Local(local) = self else { return Ok(()) };
         match tokio::fs::metadata(local.path).await {
             Ok(now) if version(&now) == local.version => Ok(()),
-            _ => Err(Error::new(
-                ErrorKind::LocalChanged,
-                text!("{path} changed while it was being uploaded", path = local.path.display()),
-            )),
+            _ => Err(local.changed()),
         }
     }
 
@@ -253,6 +279,9 @@ impl ServerSource<'_> {
                 text!("{path} is a folder", path = self.path),
             ));
         }
+        if let Some(is_expected) = self.is_expected {
+            is_expected(&found)?;
+        }
         let Some(size) = found.size else {
             self.lacks_size = true;
             return Err(Error::new(
@@ -325,6 +354,47 @@ impl ServerSource<'_> {
                 self.left = left - read as u64;
                 Ok(read)
             }
+        }
+    }
+}
+
+/// Reads a file on a server to its end, and returns the SHA-256 hash of it. None of it is kept.
+pub(crate) async fn digest(
+    session: &Session,
+    path: &RemotePath,
+    progress: impl Fn(u64) + Send + Sync,
+) -> Result<[u8; 32]> {
+    session.enter(path).await?;
+    let mut source = Source::Server(ServerSource::new(session, path, None, None));
+    let mut patience = Patience::new(session);
+    let mut hash = Sha256::new();
+    let mut position = 0;
+    let mut buffer = vec![0; CHUNK];
+    let activity = Activity::default();
+    loop {
+        let attempt = async {
+            let Source::Server(server) = &mut source else { unreachable!() };
+            server.lease = Some(session.transfer_lease().await?);
+            if !source.prepare().await? {
+                (hash, position) = (Sha256::new(), 0);
+            }
+            source.open(position).await?;
+            let mut stall = StallTimer::new(&activity);
+            loop {
+                let read = source.read(&mut buffer, &mut stall).await?;
+                if read == 0 {
+                    return Ok(());
+                }
+                hash.update(&buffer[..read]);
+                position += read as u64;
+                progress(position);
+            }
+        };
+        let result = attempt.await;
+        source.disconnect();
+        match result {
+            Ok(()) => return Ok(hash.finalize().into()),
+            Err(error) => patience.after(error, position).await?,
         }
     }
 }

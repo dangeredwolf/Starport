@@ -7,6 +7,7 @@
 //!
 //! - `names` and `place`: what to call something on the other side, and putting it there.
 //! - `find`: what is in a folder, here or on a server. `walk` only looks, for searching.
+//! - `exchange`: single files between two folders, for whoever knows which ones.
 //! - `bulk`: how much happens at once, and trying again.
 //! - `tally` and `copy_ledger`: how far along an operation is, and what it need not repeat.
 //! - `journal`: how they remember that for longer than the app is running.
@@ -15,6 +16,7 @@ mod bulk;
 mod copy;
 mod copy_ledger;
 mod download;
+mod exchange;
 mod find;
 mod journal;
 mod moving;
@@ -35,9 +37,10 @@ pub use {
     copy::{Origin, copy_entry},
     copy_ledger::CopyLedger,
     download::{download_entry, download_file, download_tree},
+    exchange::{Exchange, Sent, Site, check_apart},
     journal::{Journal, Note, NoteKind, Part, Trail},
     moving::{move_entry, move_entry_to},
-    names::local_name,
+    names::{local_name, remote_name},
     remove::{remove_entry, remove_tree},
     tally::{FileProgress, Ledger, Tally, Totals},
     upload::{upload_copy, upload_file, upload_tree},

@@ -1,6 +1,6 @@
 # Using Starport
 
-[Servers](servers.md) · [Copying](#copy-and-move-files) · [Transfers](#pause-quit-and-continue) · [Network drives](#network-drives) · [Editing](#edit-remote-files) · [Vaults](#cryptomator-vaults)
+[Servers](servers.md) · [Copying](#copy-and-move-files) · [Synchronizing](#synchronize-folders) · [Transfers](#pause-quit-and-continue) · [Network drives](#network-drives) · [Editing](#edit-remote-files) · [Vaults](#cryptomator-vaults)
 
 ## Connect and find a folder
 
@@ -65,6 +65,40 @@ Starport keeps the original. Copies follow links to files and skip links to fold
 
 In **Settings**, choose how to handle name conflicts and [transfers](#transfer-settings). Desktop apps also let you choose a download folder, notifications, editors, a terminal, and whether
 Starport should start at login or keep running when you close the last window.
+
+## Synchronize folders
+
+Available on Mac, Windows, Linux, and the [command line](cli.md#synchronize-folders). To bring a folder on a server
+in line with one on your computer or on another server, open it and choose **Synchronize…** from the **File** menu
+on Mac, the **More** menu (**…**) on Windows, or the **+** menu on Linux. Folders in other tabs are offered as the
+other side.
+
+| Option | What it does |
+| --- | --- |
+| **Keep both the same** | Whatever you add, change, or delete on either side is done on the other too. Nothing is deleted the first time. |
+| **Update** | Sends new and newer files to one side. Nothing is deleted, and files that are newer there stay. |
+| **Mirror** | Makes one side the same as the other. Files that only exist there are deleted. |
+
+Starport compares the folders and lists every change before it makes any. Clear the box next to those you do not
+want. If a file was changed on both sides, choose which one to keep, or leave both alone and decide later.
+
+- Files that are replaced or deleted this way are gone. There is no trash on most servers.
+- If a file changes after you have looked at the list, Starport leaves it alone and says so. The same goes for
+  something that was to be deleted and is on the other side again.
+- If names only differ in case, and one side does not tell them apart, both files stay until you rename one.
+- Some FTP servers only give the minute in which a file was changed. If such a file is less than two days old, it
+  is not deleted when it is gone from the other side, and changes to the other one have to be confirmed.
+- Nothing happens in folders that could not be read. If a whole folder is missing that was there the last time,
+  such as on a disk that is not connected, Starport stops instead of deleting everything on the other side.
+- Links and special files are left alone. Permissions are not synchronized, and most servers do not keep the
+  dates of files.
+- If you rename something, it is sent again under its new name.
+- The first time, files of the same size with different dates are read on both sides to see whether they are the
+  same. **Compare by Size Only** skips that.
+- Changes are only noticed when you synchronize. It does not run in the background.
+
+If you stop or lose the connection, synchronize again to go on. Files that have arrived are not sent again, but
+one that was only partly sent starts over.
 
 ## Pause, quit, and continue
 

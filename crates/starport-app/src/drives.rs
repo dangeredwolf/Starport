@@ -358,6 +358,12 @@ impl App {
                 "Some of what you are deleting, or doing as root, is not finished. Quitting now will stop it."
             ));
         }
+        if self.is_syncing() {
+            said.push(text!(
+                "Folders are being synchronized. If you quit now, the rest is found the next time you \
+                 synchronize them."
+            ));
+        }
         match self.unsent_files().as_slice() {
             [] => {}
             [file] => said.push(text!(

@@ -28,6 +28,11 @@ shared by the apps, including authentication prompts, search, caching, edits, an
   generates the bindings, including the [C# generator](../crates/starport-bindgen/src/csharp.rs).
 - [apps/apple](../apps/apple) contains shared Swift code and Shortcuts actions.
   [starport-mirror](../crates/starport-mirror) tracks remote changes for the iOS Files extension.
+- [starport-sync](../crates/starport-sync/src/lib.rs) synchronizes two folders for the desktop apps and the
+  command line. It compares both, [plans](../crates/starport-sync/src/plan.rs) without touching anything, and then applies
+  the plan through an [Exchange](../crates/starport-core/src/tree/exchange.rs). The
+  [bindings](../crates/starport-ffi/src/sync.rs) for macOS and Windows have it as `SyncPair`.
+  `FolderSync` in each app is what its dialog shows.
 - [starport-drive](../crates/starport-drive/src/lib.rs) implements network drives for macOS, Windows, and Linux.
   Windows keeps its UI-independent logic in [Starport.Model](../apps/windows/Starport.Model).
 - [starport-app](../crates/starport-app) contains Linux app logic. GTK implements the
@@ -46,6 +51,9 @@ share. Apps only implement `TransferHost` for sessions and dialogs, and never op
 its tables, raise the version in [store.rs](../crates/starport-client/src/queue/store.rs) and add a migration there.
 It has no secrets. Files staged for uploads are in `Staging` next to it, and stay for as long as a transfer needs them.
 iOS and Android keep both outside of backups, and iOS also outside of the app group.
+
+`Syncs.db` has what both sides of synchronized folders had when they were last the same. Without it, the
+next time is like the first: keeping both the same deletes nothing, and files that differ are conflicts. It has the names of files and servers, but no secrets.
 
 - **Linux** uses `~/.local/share/starport` and the desktop keyring. Set `STARPORT_SETTINGS` to
   a separate folder for an isolated instance, `STARPORT_SSH_CONFIG` to select an SSH configuration,
