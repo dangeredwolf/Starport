@@ -107,6 +107,7 @@ final class BrowserWindowController: NSWindowController {
         transfersButton.target = self
         transfersButton.action = #selector(showTransfers)
 
+        observers.observe(AppContext.syncsChanged, from: app) { [weak self] _ in self?.updateTransfersButton() }
         for name in [TransferCenter.didChange, TransferCenter.didProgress] {
             observers.observe(name, from: app.transfers) { [weak self] _ in self?.updateTransfersButton() }
         }
@@ -281,7 +282,7 @@ final class BrowserWindowController: NSWindowController {
     }
 
     private func updateTransfersButton() {
-        transfersButton.show(app.transfers, app.edits, app.drives)
+        transfersButton.show(app.transfers, app.edits, app.drives, app.backgroundSyncs)
     }
 
     private var canRetryWithSudo: Bool {
@@ -395,8 +396,9 @@ final class BrowserWindowController: NSWindowController {
         guard transfersPopover?.isShown != true, transfersButton.window != nil else { return }
         let popover = NSPopover()
         popover.behavior = .semitransient
-        popover.contentViewController = TransfersViewController(
-            center: app.transfers, edits: app.edits, drives: app.drives)
+        popover.contentViewController = TransfersViewController(app: app) { [weak self] sync in
+            self?.restoreSync(sync)
+        }
         // preferredEdge is in the positioning view's coordinates; NSButton is flipped, so the
         // visual bottom is maxY there.
         let bottomEdge: NSRectEdge = transfersButton.isFlipped ? .maxY : .minY
@@ -582,9 +584,29 @@ extension BrowserWindowController: NSMenuItemValidation, NSToolbarItemValidation
             guard let other = tab.syncPlace, !(other == place), !others.contains(where: { $0 == other }) else { continue }
             others.append(other)
         }
-        let sync = FolderSync(place, others: others, app: app)
+        presentSync(FolderSync(place, others: others, app: app))
+    }
+
+    private func presentSync(_ sync: FolderSync) {
         self.sync = sync
-        split.presentAsSheet(SyncSheetController(sync))
+        let sheet = SyncSheetController(sync)
+        sheet.onMinimize = { [weak self, weak sync] in
+            guard let self, let sync else { return }
+            // Closing this tab must no longer stop the job.
+            self.sync = nil
+            sync.onChange = { [weak app] in app?.updateSyncs() }
+            sync.onProgress = sync.onChange
+            app.backgroundSyncs.insert(sync, at: 0)
+        }
+        split.presentAsSheet(sheet)
+    }
+
+    func restoreSync(_ sync: FolderSync) {
+        guard !isClosed, window?.attachedSheet == nil,
+            let index = app.backgroundSyncs.firstIndex(where: { $0 === sync }) else { return }
+        transfersPopover?.close()
+        app.backgroundSyncs.remove(at: index)
+        presentSync(sync)
     }
 
     @objc func paste(_ sender: Any?) {
@@ -907,16 +929,21 @@ final class TransfersButton: NSButton {
         image = NSImage(systemSymbolName: name, accessibilityDescription: String(localized: "Transfers"))
     }
 
-    func show(_ center: TransferCenter, _ edits: EditCenter, _ drives: DriveCenter) {
+    func show(_ center: TransferCenter, _ edits: EditCenter, _ drives: DriveCenter, _ syncs: [FolderSync]) {
         let statuses = drives.statuses
         let active = center.active.map(\.progress.totals) + edits.edits.compactMap { $0.job?.totals() }
             + statuses.compactMap(\.totals)
-        bar.isHidden = active.isEmpty
-        bar.doubleValue = overallProgress(all: active).fraction ?? 0
+        let running = syncs.filter { $0.stage == .working }
+        let count = active.count + running.count
+        bar.isHidden = count == 0
+        let transfers = (overallProgress(all: active).fraction ?? 0) * Double(active.count)
+        let synchronized = running.reduce(0.0) { $0 + ($1.fraction ?? 0) }
+        bar.doubleValue = (transfers + synchronized) / Double(max(1, count))
         let hasProblems = center.transfers.contains(where: \.needsAttention)
             || edits.edits.contains(where: \.needsAttention) || statuses.contains(where: \.isProblem)
+            || syncs.contains(where: { $0.outcome == .failure || $0.outcome == .incomplete })
         setSymbol(hasProblems ? "exclamationmark.arrow.triangle.2.circlepath" : "arrow.up.arrow.down.circle")
-        toolTip = active.isEmpty
-            ? String(localized: "Transfers") : String(localized: "\(active.count) active", comment: "Transfers")
+        toolTip = count == 0
+            ? String(localized: "Transfers") : String(localized: "\(count) active", comment: "Transfers")
     }
 }

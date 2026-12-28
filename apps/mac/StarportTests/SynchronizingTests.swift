@@ -56,6 +56,79 @@ extension AppTests {
             (0..<sheet.sync.lineCount).map { sheet.sync.line($0).name }
         }
 
+        @Test func synchronizeWithSavedServer() async throws {
+            let app = try await app(["source.txt": "source"])
+            let backup = try await TestServer(isKnown: false)
+            let config = app.server.path("ssh_config")
+            let original = try String(contentsOfFile: config, encoding: .utf8)
+            let extra = try String(contentsOfFile: backup.path("ssh_config"), encoding: .utf8)
+                .replacingOccurrences(of: "Host test", with: "Host backup")
+            try (original + "\n" + extra).write(toFile: config, atomically: true, encoding: .utf8)
+            try backup.add("target/remote.txt", "remote")
+            try app.context.servers.save(SavedServer(name: "Backup", host: "backup"))
+            let (sheet, local) = try await present(app, ["local.txt": "local"])
+            try await eventually("both listings load") {
+                sheet.left.rows.map(\.name) == ["source.txt"] && sheet.right.rows.map(\.name) == ["local.txt"]
+            }
+            sheet.other.selectItem(withTitle: "Test Server")
+            sheet.selectDestination()
+            try await eventually("the same folder is blocked") { sheet.sync.destinationWarning != nil }
+            #expect(!sheet.next.isEnabled)
+            sheet.other.selectItem(withTitle: "Backup")
+            sheet.selectDestination()
+            #expect(!sheet.next.isEnabled)
+            let window = try #require(sheet.view.window)
+            try await eventually("the destination asks for trust") { window.attachedSheet != nil }
+            let question = try #require(window.attachedSheet)
+            try #require(question.all(NSButton.self).first { $0.title == "Trust and Connect" }).performClick(nil)
+            try await eventually("the saved server opens") {
+                sheet.next.isEnabled && sheet.right.rows.map(\.name) == ["target"]
+            }
+            let child = try #require(sheet.right.rows.first?.child)
+            sheet.right.open(child)
+            try await eventually("the selected folder opens") {
+                sheet.next.isEnabled && sheet.right.rows.map(\.name) == ["remote.txt"]
+            }
+            sheet.next.performClick(nil)
+            try await eventually("remote changes are ready") { sheet.sync.stage == .review }
+            #expect(try !backup.exists("target/source.txt"))
+            sheet.next.performClick(nil)
+            try await eventually("both servers are updated") { sheet.sync.stage == .done }
+            #expect(sheet.sync.outcome == .success)
+            #expect(try backup.read("target/source.txt") == "source")
+            #expect(try app.server.read("remote.txt") == "remote")
+            #expect(!FileManager.default.fileExists(atPath: local.appending(path: "source.txt").path))
+            try await app.press("Done")
+        }
+
+        @Test func minimizeToTransfers() async throws {
+            let app = try await app(["source.txt": "source"])
+            let (sheet, local) = try await present(app, [:])
+            sheet.next.performClick(nil)
+            try await eventually("ready to synchronize") { sheet.sync.stage == .review }
+            let list = TransfersViewController(app: app.context) { app.controller.restoreSync($0) }
+            let window = NSWindow(contentViewController: list)
+            let table = try #require(window.all(NSTableView.self).first)
+            sheet.sync.synchronize()
+            #expect(sheet.next.title == "Minimize to Transfers")
+            sheet.next.sendAction(sheet.next.action, to: sheet.next.target)
+            #expect(app.context.backgroundSyncs.first === sheet.sync)
+            #expect(table.numberOfRows == 1)
+            _ = table.view(atColumn: 0, row: 0, makeIfNecessary: true)
+            #expect(window.all(NSButton.self).contains { $0.toolTip == "Stop" })
+            try await eventually("the browser is available") { app.window.attachedSheet == nil }
+            try await eventually("the sync completes in Transfers") { sheet.sync.stage == .done }
+            #expect(try String(contentsOf: local.appending(path: "source.txt"), encoding: .utf8) == "source")
+            #expect(app.context.syncs.isEmpty && table.numberOfRows == 1)
+            #expect(window.text.contains("Synchronized"))
+            let show = try #require(window.all(NSButton.self).first { $0.toolTip == "Show Synchronization" })
+            show.performClick(nil)
+            let report = try await app.sheet()
+            #expect(report.text.contains("Synchronized"))
+            #expect(app.context.backgroundSyncs.isEmpty && table.numberOfRows == 0)
+            try await app.press("Done")
+        }
+
         @Test func changesAreReviewedFirst() async throws {
             let app = try await app(["there.txt": "theirs", "clash.txt": "their version", "unwanted.txt": ""])
             let (sheet, local) = try await present(app, ["here.txt": "mine", "clash.txt": "mine"])
@@ -141,9 +214,13 @@ extension AppTests {
             let sync = FolderSync(
                 place("/srv/www"), others: [place("/srv/backup"), place("/srv/backup/www")], app: app.context)
             #expect(sync.sideNames == ["Test Server", "this Mac"] && !sync.canCompare)
-            sync.other = 0
+            sync.destination = .server(place("/srv"))
+            #expect(!sync.canCompare)
+            sync.destination = .server(place("/srv/www/subfolder"))
+            #expect(!sync.canCompare)
+            sync.destination = .server(sync.others[0])
             #expect(sync.sideNames == ["“www”", "“backup”"] && sync.canCompare)
-            sync.other = 1
+            sync.destination = .server(sync.others[1])
             #expect(sync.sideNames == ["“/srv/www”", "“/srv/backup/www”"])
             #expect(sync.title(of: .mirror(to: .second)) == "Mirror to “/srv/backup/www”")
         }

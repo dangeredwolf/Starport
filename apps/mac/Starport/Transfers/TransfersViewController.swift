@@ -5,6 +5,7 @@ import StarportCore
 /// servers in Finder.
 final class TransfersViewController: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate {
     private enum Row {
+        case sync(FolderSync)
         case drive(DriveStatus)
         case edit(Edit)
         case transfer(Transfer)
@@ -12,6 +13,7 @@ final class TransfersViewController: NSViewController, NSTableViewDataSource, NS
         /// Whether it is the same as before, as far as that can be told.
         func isSame(as other: Row) -> Bool {
             switch (self, other) {
+            case (.sync(let sync), .sync(let other)): sync === other
             case (.transfer(let transfer), .transfer(let other)): transfer === other
             case (.edit(let edit), .edit(let other)): edit === other
             case (.drive(let status), .drive(let other)): status.drive === other.drive
@@ -20,6 +22,8 @@ final class TransfersViewController: NSViewController, NSTableViewDataSource, NS
         }
     }
 
+    private let app: AppContext
+    private let restore: (FolderSync) -> Void
     private let center: TransferCenter
     private let edits: EditCenter
     private let drives: DriveCenter
@@ -33,10 +37,12 @@ final class TransfersViewController: NSViewController, NSTableViewDataSource, NS
     private var isLoading: Set<ObjectIdentifier> = []
     private var observers = Observers()
 
-    init(center: TransferCenter, edits: EditCenter, drives: DriveCenter) {
-        self.center = center
-        self.edits = edits
-        self.drives = drives
+    init(app: AppContext, restore: @escaping (FolderSync) -> Void) {
+        self.app = app
+        self.restore = restore
+        center = app.transfers
+        edits = app.edits
+        drives = app.drives
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -95,6 +101,7 @@ final class TransfersViewController: NSViewController, NSTableViewDataSource, NS
             empty.centerYAnchor.constraint(equalTo: scroll.centerYAnchor, constant: -8),
         ])
         self.view = view
+        observers.observe(AppContext.syncsChanged, from: app) { [weak self] _ in self?.reload() }
         observers.observe(TransferCenter.didChange, from: center) { [weak self] _ in self?.reload() }
         observers.observe(EditCenter.didChange, from: edits) { [weak self] _ in self?.reload() }
         observers.observe(DriveCenter.didChange, from: drives) { [weak self] _ in self?.reload() }
@@ -106,7 +113,8 @@ final class TransfersViewController: NSViewController, NSTableViewDataSource, NS
 
     private func reload() {
         let before = shown
-        shown = drives.statuses.map(Row.drive) + edits.noteworthy.map(Row.edit) + center.transfers.map(Row.transfer)
+        shown = app.backgroundSyncs.map(Row.sync) + drives.statuses.map(Row.drive)
+        shown += edits.noteworthy.map(Row.edit) + center.transfers.map(Row.transfer)
         let known = Set(center.transfers.map(ObjectIdentifier.init))
         details = details.filter { known.contains($0.key) }
         if before.count == shown.count, zip(before, shown).allSatisfy({ $0.isSame(as: $1) }) {
@@ -124,6 +132,7 @@ final class TransfersViewController: NSViewController, NSTableViewDataSource, NS
         empty.isHidden = !shown.isEmpty
         clearButton.isEnabled = shown.contains { row in
             switch row {
+            case .sync(let sync): sync.stage == .done
             case .drive(let status): status.isFinished
             case .edit(let edit): edit.job == nil && !edit.needsAttention
             case .transfer(let transfer): transfer.isClearable
@@ -213,11 +222,21 @@ final class TransfersViewController: NSViewController, NSTableViewDataSource, NS
     // MARK: Menu and keys
 
     @objc private func toggleClicked() {
-        transfer(at: table.clickedRow).map(toggle)
+        open(table.clickedRow)
+    }
+
+    private func open(_ row: Int) {
+        guard shown.indices.contains(row) else { return }
+        if case .sync(let sync) = shown[row] { restore(sync) }
+        else { transfer(at: row).map(toggle) }
     }
 
     /// Return opens the details, Space pauses, and Delete takes what is over off the list.
     private func pressed(_ key: String) -> Bool {
+        if key == "\r", shown.indices.contains(table.selectedRow), case .sync = shown[table.selectedRow] {
+            open(table.selectedRow)
+            return true
+        }
         guard let transfer = transfer(at: table.selectedRow) else { return false }
         switch key {
         case "\r": toggle(transfer)
@@ -233,12 +252,18 @@ final class TransfersViewController: NSViewController, NSTableViewDataSource, NS
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let row = table.clickedRow >= 0 ? table.clickedRow : table.selectedRow
-        guard let transfer = transfer(at: row) else { return }
-        let isOpen = details[ObjectIdentifier(transfer)] != nil
-        let more = Activity.Action(symbol: "", label: Self.moreLabel(isOpen: isOpen)) { [weak self] in
-            self?.toggle(transfer)
+        guard shown.indices.contains(row) else { return }
+        var groups = activity(at: row).menu
+        if let transfer = transfer(at: row) {
+            let isOpen = details[ObjectIdentifier(transfer)] != nil
+            let more = Activity.Action(symbol: "", label: Self.moreLabel(isOpen: isOpen)) { [weak self] in
+                self?.toggle(transfer)
+            }
+            groups.insert([more], at: 0)
+        } else {
+            guard case .sync = shown[row] else { return }
         }
-        for group in [[more]] + activity(at: row).menu where !group.isEmpty {
+        for group in groups where !group.isEmpty {
             if !menu.items.isEmpty { menu.addItem(.separator()) }
             for action in group {
                 let item = menu.addItem(withTitle: action.label, action: #selector(runItem), keyEquivalent: "")
@@ -258,6 +283,7 @@ final class TransfersViewController: NSViewController, NSTableViewDataSource, NS
 
     private func activity(at row: Int) -> Activity {
         switch shown[row] {
+        case .sync(let sync): Activity(sync) { [weak self] in self?.restore(sync) }
         case .drive(let status): Activity(DriveStatus(status.drive, status.subject))
         case .edit(let edit): Activity(edit)
         case .transfer(let transfer): Activity(transfer, in: center)
@@ -265,6 +291,7 @@ final class TransfersViewController: NSViewController, NSTableViewDataSource, NS
     }
 
     @objc private func clear() {
+        app.backgroundSyncs.removeAll { $0.stage == .done }
         center.clearFinished()
         edits.clearFinished()
         drives.clearFinished()

@@ -18,6 +18,22 @@ struct Activity {
     /// What there is in the menu, in groups.
     var menu: [[Action]] = []
 
+    init(_ sync: FolderSync, restore: @escaping () -> Void) {
+        let running = sync.stage == .working
+        symbol = "arrow.triangle.2.circlepath"
+        title = "\(sync.place.folder.displayName) · \(sync.sideNames.joined(separator: " ↔ "))"
+        if running {
+            detail = sync.detail
+        } else {
+            detail = sync.detail.isEmpty ? sync.title : Words.row(sync.title, sync.detail)
+        }
+        isProblem = sync.outcome == .incomplete || sync.outcome == .failure
+        progress = running ? (sync.fraction ?? 0) : nil
+        let show = Action(symbol: "arrow.up.right.square", label: String(localized: "Show Synchronization"), run: restore)
+        actions = running ? [show, .stop { sync.stop() }] : [show]
+        menu = [actions]
+    }
+
     init(_ transfer: Transfer, in center: TransferCenter) {
         let status = TransferStatus(transfer)
         title = status.title

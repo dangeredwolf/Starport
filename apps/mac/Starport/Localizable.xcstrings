@@ -58,182 +58,6 @@
     "“Save Again” restores the file on the server. “Discard Mine” moves your copy to the Trash." : {
 
     },
-    "%lld files copied" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld file copied"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld files copied"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld files to %@ (%@)" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld file to %2$@ (%3$@)"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld files to %2$@ (%3$@)"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld files were changed on both sides and need a decision" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld file was changed on both sides and needs a decision"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld files were changed on both sides and need a decision"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld folders created" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld folder created"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld folders created"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld items deleted" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld item deleted"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld items deleted"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld Items Were Left Out" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Item Was Left Out"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Items Were Left Out"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld items will be deleted from %@" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld item will be deleted from %2$@"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld items will be deleted from %2$@"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld new folders on %@" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld new folder on %2$@"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$lld new folders on %2$@"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "(and %lld more problems)" : {
       "comment" : "Follows the first problem",
       "localizations" : {
@@ -335,6 +159,28 @@
         }
       }
     },
+    "%lld files copied" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file copied"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files copied"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld files so far…" : {
       "comment" : "While counting",
       "localizations" : {
@@ -358,6 +204,50 @@
         }
       }
     },
+    "%lld files to %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld file to %2$@ (%3$@)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld files to %2$@ (%3$@)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files were changed on both sides and need a decision" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file was changed on both sides and needs a decision"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files were changed on both sides and need a decision"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld folders couldn't be searched" : {
       "localizations" : {
         "en" : {
@@ -373,6 +263,28 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld folders couldn't be searched"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld folders created" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folder created"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folders created"
                 }
               }
             }
@@ -406,6 +318,28 @@
     "%lld items are not on “%@” yet" : {
 
     },
+    "%lld items deleted" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item deleted"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items deleted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld items on server" : {
       "localizations" : {
         "en" : {
@@ -428,6 +362,50 @@
         }
       }
     },
+    "%lld Items Were Left Out" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Item Was Left Out"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Items Were Left Out"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items will be deleted from %@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld item will be deleted from %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld items will be deleted from %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld more items" : {
       "localizations" : {
         "en" : {
@@ -443,6 +421,28 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld more items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld new folders on %@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld new folder on %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld new folders on %2$@"
                 }
               }
             }
@@ -611,6 +611,9 @@
     "Choose" : {
 
     },
+    "Choose a folder or select a server above." : {
+
+    },
     "Choose a private key." : {
 
     },
@@ -618,6 +621,9 @@
 
     },
     "Choose Files…" : {
+
+    },
+    "Choose separate folders. Neither can contain the other." : {
 
     },
     "Choose SSH Folder…" : {
@@ -659,7 +665,13 @@
     "Compare by size only" : {
 
     },
+    "Compare folders, then review changes before synchronizing." : {
+
+    },
     "Comparing…" : {
+
+    },
+    "Conflicts" : {
 
     },
     "Connect" : {
@@ -818,13 +830,13 @@
     "Delete %@ from “%@”?" : {
 
     },
-    "Delete…" : {
-
-    },
     "Delete from %@" : {
 
     },
     "Delete most files on %@?" : {
+
+    },
+    "Delete…" : {
 
     },
     "Deleted %@" : {
@@ -842,10 +854,16 @@
     "Destination" : {
 
     },
+    "Destination files" : {
+
+    },
     "Discard Mine" : {
 
     },
     "Disconnect" : {
+
+    },
+    "Disconnected" : {
 
     },
     "Do Not Open" : {
@@ -908,6 +926,9 @@
     "Edit…" : {
 
     },
+    "Empty folder" : {
+
+    },
     "Enclosing Folder" : {
 
     },
@@ -959,9 +980,6 @@
     "Explicit TLS" : {
 
     },
-    "Faster the first time, but does not notice files that differ and are of the same size." : {
-
-    },
     "File" : {
 
     },
@@ -969,6 +987,9 @@
 
     },
     "Files" : {
+
+    },
+    "Files of the same size are treated as identical." : {
 
     },
     "Fingerprint" : {
@@ -1087,9 +1108,6 @@
     "If a file exists:" : {
 
     },
-    "If both were changed:" : {
-
-    },
     "If the Name Is Taken" : {
 
     },
@@ -1186,7 +1204,7 @@
     "Laptop" : {
 
     },
-    "Leave out:" : {
+    "Leave out" : {
 
     },
     "Leave the endpoint blank for Amazon S3. Starport will ask for the secret key when you connect." : {
@@ -1324,6 +1342,9 @@
     "No File Selected" : {
 
     },
+    "No folder selected" : {
+
+    },
     "No Limit" : {
 
     },
@@ -1337,9 +1358,6 @@
 
     },
     "None (insecure)" : {
-
-    },
-    "Not chosen yet" : {
 
     },
     "Nothing Had to Be Done" : {
@@ -1367,6 +1385,9 @@
 
     },
     "Open ${target}" : {
+
+    },
+    "Open a share or bucket to sync." : {
 
     },
     "Open a Window" : {
@@ -1421,6 +1442,9 @@
 
     },
     "Package" : {
+
+    },
+    "Parent folder" : {
 
     },
     "Passphrase" : {
@@ -1810,6 +1834,9 @@
     "Sudo password" : {
 
     },
+    "Sync" : {
+
+    },
     "Sync with iCloud" : {
 
     },
@@ -2087,9 +2114,6 @@
     "Welcome to Starport" : {
 
     },
-    "What to do:" : {
-
-    },
     "What was done until now stays. Synchronize again to go on with the rest." : {
 
     },
@@ -2100,9 +2124,6 @@
 
     },
     "Window" : {
-
-    },
-    "With:" : {
 
     },
     "Write" : {
@@ -2118,9 +2139,6 @@
 
     },
     "You May Not Open This Folder" : {
-
-    },
-    "You will see what is going to happen before anything does." : {
 
     },
     "Your changes haven’t uploaded." : {

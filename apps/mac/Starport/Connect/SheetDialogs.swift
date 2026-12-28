@@ -91,9 +91,11 @@ final class SheetDialogs: Dialogs {
         guard !Task.isCancelled, let window = BrowserWindowController.window(for: connection) else {
             return .cancel
         }
+        // A saved server can ask for credentials while the synchronization sheet is open.
+        let parent = window.attachedSheet.flatMap { $0.contentViewController is SyncSheetController ? $0 : nil } ?? window
         let sheet = alert.window
         return await withTaskCancellationHandler {
-            await alert.beginSheetModal(for: window)
+            await alert.beginSheetModal(for: parent)
         } onCancel: {
             Task { @MainActor in
                 sheet.sheetParent?.endSheet(sheet, returnCode: .cancel)

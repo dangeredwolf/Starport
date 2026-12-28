@@ -3,10 +3,11 @@ import StarportCore
 
 /// Sets up what to synchronize, and then shows what is going to happen, how far along it is, and how it went.
 final class SyncSheetController: NSViewController {
-    private static let width: CGFloat = 500
+    private static let width: CGFloat = 750
     private static let height: CGFloat = 400
 
     let sync: FolderSync
+    var onMinimize: () -> Void = {}
     let other = NSPopUpButton()
     let mode = NSPopUpButton()
     let conflicts = NSPopUpButton()
@@ -15,9 +16,20 @@ final class SyncSheetController: NSViewController {
         checkboxWithTitle: String(localized: "Compare by size only"), target: nil, action: nil)
     private let path = NSTextField(labelWithString: "")
     private let explanation = NSTextField(wrappingLabelWithString: "")
-    private var grid = NSGridView()
-    private var folderRow: NSGridRow?
-    private var conflictRow: NSGridRow?
+    private let grid = NSStackView()
+    private let conflictLabel = NSTextField(labelWithString: String(localized: "Conflicts"))
+    private let up = NSButton(
+        image: NSImage(systemSymbolName: "arrow.up", accessibilityDescription: String(localized: "Parent folder"))!,
+        target: nil, action: nil)
+    private let localChoose = NSButton(title: String(localized: "Choose…"), target: nil, action: nil)
+    private let subtitle = NSTextField(labelWithString: "")
+    let left = SyncListing()
+    let right = SyncListing()
+    private lazy var browser = Browser(app: sync.app)
+    private var servers: [SavedServer] = []
+    private var sourceTask: Task<Void, Never>?
+    private var localTask: Task<Void, Never>?
+    private var listedFolder: URL?
 
     /// All of the below.
     private let result = NSView()
@@ -45,12 +57,11 @@ final class SyncSheetController: NSViewController {
     override func loadView() {
         let title = NSTextField(labelWithString: String(localized: "Synchronize"))
         title.font = .systemFont(ofSize: 15, weight: .semibold)
-        let subtitle = NSTextField(labelWithString: sync.place.title)
         subtitle.textColor = .secondaryLabelColor
         subtitle.lineBreakMode = .byTruncatingMiddle
-        subtitle.toolTip = sync.place.title
+        subtitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        buildSetup()
+        if sync.stage == .setup { buildSetup() }
         buildStatus()
         for (button, action) in [(back, #selector(goBack)), (next, #selector(goOn))] {
             button.bezelStyle = .push
@@ -87,59 +98,172 @@ final class SyncSheetController: NSViewController {
         sync.onChange = { [weak self] in self?.show() }
         sync.onProgress = { [weak self] in self?.showProgress() }
         show()
-        Task { [sync] in await sync.suggestFolder() }
+        if sync.stage == .setup { Task { [sync] in await sync.suggestFolder() } }
     }
 
     // MARK: What to do
 
     private func buildSetup() {
-        fill(other, [String(localized: "This Mac")] + sync.others.map(\.title))
-        fill(conflicts, [String(localized: "Ask Me"), String(localized: "Keep the Newer One")])
-        path.lineBreakMode = .byTruncatingMiddle
-        path.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        path.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let choose = NSButton(title: String(localized: "Choose…"), target: self, action: #selector(chooseFolder))
-        let folder = NSStackView(views: [path, choose])
-        excludes.placeholderString = "*.log, cache/"
-        excludes.delegate = self
-        for popup in [other, mode, conflicts] {
-            popup.target = self
-            popup.action = #selector(optionsChanged)
-            popup.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        servers = sync.app.servers.servers
+        for connection in sync.app.connections.all where !servers.contains(where: { $0.id == connection.server.id }) {
+            servers.append(connection.server)
         }
-        trustsSize.target = self
-        trustsSize.action = #selector(optionsChanged)
-
-        func note(_ label: NSTextField) -> NSTextField {
+        let counts = Dictionary(grouping: servers, by: \.title)
+        let titles = servers.map { server in
+            counts[server.title]?.count == 1 ? server.title : "\(server.title) (\(server.subtitle))"
+        }
+        fill(other, [String(localized: "This Mac")] + sync.others.map(\.title) + titles)
+        for (index, server) in servers.enumerated() {
+            let item = other.item(at: 1 + sync.others.count + index)
+            item?.image = NSImage(systemSymbolName: server.kind.symbol, accessibilityDescription: nil)
+            item?.toolTip = server.host
+        }
+        other.item(at: 0)?.image = NSImage(systemSymbolName: "desktopcomputer", accessibilityDescription: nil)
+        other.target = self
+        other.action = #selector(selectDestination)
+        other.setAccessibilityLabel(String(localized: "Destination"))
+        fill(conflicts, [String(localized: "Ask Me"), String(localized: "Keep the Newer One")])
+        let source = NSTextField(labelWithString: sync.place.connection.server.title)
+        source.font = .boldSystemFont(ofSize: 13)
+        let sourcePath = NSTextField(labelWithString: sync.place.folder.text)
+        for label in [path, sourcePath, source] {
+            label.lineBreakMode = .byTruncatingMiddle
+            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            label.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            label.toolTip = label.stringValue
+        }
+        for label in [path, sourcePath, explanation] {
             label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
             label.textColor = .secondaryLabelColor
-            label.preferredMaxLayoutWidth = 340
-            return label
         }
-        func label(_ text: String) -> NSTextField { NSTextField(labelWithString: text) }
-        let empty = NSGridCell.emptyContentView
-        grid = NSGridView(views: [
-            [label(String(localized: "With:")), other],
-            [label(String(localized: "Folder:")), folder],
-            [label(String(localized: "What to do:")), mode],
-            [empty, note(explanation)],
-            [label(String(localized: "If both were changed:")), conflicts],
-            [label(String(localized: "Leave out:")), excludes],
-            [empty, trustsSize],
-            [empty, note(NSTextField(wrappingLabelWithString: String(localized: """
-                Faster the first time, but does not notice files that differ and are of the same size.
-                """)))],
-            [empty, note(NSTextField(wrappingLabelWithString: String(localized: """
-                You will see what is going to happen before anything does.
-                """)))],
+        let serverIcon = NSImageView(image: NSImage(
+            systemSymbolName: sync.place.connection.server.kind.symbol, accessibilityDescription: nil)!)
+        let sourceTitle = NSStackView(views: [serverIcon, source])
+        localChoose.target = self
+        localChoose.action = #selector(chooseFolder)
+        localChoose.controlSize = .small
+        up.target = self
+        up.action = #selector(goUp)
+        up.controlSize = .small
+        let destinationPath = NSStackView(views: [path, localChoose, up])
+        destinationPath.detachesHiddenViews = true
+        left.table.setAccessibilityLabel(sync.place.title)
+        right.table.setAccessibilityLabel(String(localized: "Destination files"))
+        right.open = { [weak self] name in
+            guard let self, let folder = browser.folder else { return }
+            browser.open(folder.child(name: name))
+        }
+        browser.onContents = { [weak self] items, _ in
+            let rows = await SyncListing.remote(items)
+            guard !Task.isCancelled, let self, other.indexOfSelectedItem > 0 else { return }
+            right.display(rows)
+        }
+        browser.onChange = { [weak self] in self?.remoteChanged() }
+        left.display(message: String(localized: "Loading…"))
+        sourceTask = Task { [weak self, place = sync.place] in
+            do {
+                let items = try await place.connection.contents(of: place.folder)
+                let rows = await SyncListing.remote(items)
+                if !Task.isCancelled { self?.left.display(rows) }
+            } catch { self?.left.display(message: error.localizedDescription) }
+        }
+
+        excludes.placeholderString = "*.log, cache/"
+        excludes.delegate = self
+        excludes.setAccessibilityLabel(String(localized: "Leave out"))
+        for popup in [other, mode, conflicts] {
+            popup.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        for control in [mode, conflicts, trustsSize] as [NSControl] {
+            control.target = self
+            control.action = #selector(optionsChanged)
+        }
+        trustsSize.toolTip = String(localized: "Files of the same size are treated as identical.")
+        let options = NSStackView(views: [
+            NSTextField(labelWithString: String(localized: "Sync")), mode, conflictLabel, conflicts,
         ])
-        folderRow = grid.cell(for: folder)?.row
-        conflictRow = grid.cell(for: conflicts)?.row
-        grid.rowSpacing = 10
-        grid.columnSpacing = 8
-        grid.rowAlignment = .firstBaseline
-        grid.column(at: 0).xPlacement = .trailing
-        grid.column(at: 1).xPlacement = .fill
+        let filters = NSStackView(views: [
+            NSTextField(labelWithString: String(localized: "Leave out")), excludes, trustsSize,
+        ])
+        explanation.preferredMaxLayoutWidth = Self.width
+        let panes = NSGridView(views: [[sourceTitle, other], [sourcePath, destinationPath], [left.scroll, right.scroll]])
+        panes.columnSpacing = 14
+        panes.rowSpacing = 5
+        panes.xPlacement = .fill
+        panes.yPlacement = .center
+        panes.row(at: 2).yPlacement = .fill
+        grid.orientation = .vertical
+        grid.alignment = .leading
+        grid.spacing = 8
+        for part in [panes, options, explanation, filters] {
+            grid.addArrangedSubview(part)
+            part.widthAnchor.constraint(equalToConstant: Self.width).isActive = true
+        }
+        NSLayoutConstraint.activate([
+            left.scroll.widthAnchor.constraint(equalTo: right.scroll.widthAnchor),
+            panes.heightAnchor.constraint(equalToConstant: 290),
+            mode.widthAnchor.constraint(equalToConstant: 300),
+            explanation.heightAnchor.constraint(equalToConstant: 32),
+        ])
+    }
+
+    @objc func selectDestination() {
+        localTask?.cancel()
+        listedFolder = nil
+        let index = other.indexOfSelectedItem - 1
+        browser.stop()
+        if index < 0 {
+            sync.destination = .mac
+            show()
+        } else if index < sync.others.count {
+            let place = sync.others[index]
+            browser.open(place.connection.server, folder: place.folder)
+        } else {
+            browser.open(servers[index - sync.others.count])
+        }
+    }
+
+    @objc private func goUp() { browser.goUp() }
+
+    private func remoteChanged() {
+        guard other.indexOfSelectedItem > 0, sync.stage == .setup else { return }
+        sync.destination = .server(nil)
+        switch browser.state {
+        case .empty: right.display(message: String(localized: "Disconnected"))
+        case .failed(let error): right.display(message: error.localizedDescription)
+        case .loading: right.display(message: String(localized: "Loading…"))
+        case .ready:
+            if let connection = browser.connection, let folder = browser.folder {
+                sync.destination = .server(SyncPlace(connection: connection, folder: folder))
+            }
+        }
+        show()
+    }
+
+    private func listLocal() {
+        guard let folder = sync.folder else {
+            right.display(message: String(localized: "Choose a folder or select a server above."))
+            return
+        }
+        guard folder != listedFolder else { return }
+        listedFolder = folder
+        localTask?.cancel()
+        right.display(message: String(localized: "Loading…"))
+        localTask = Task { [weak self] in
+            do {
+                let rows = try await SyncListing.local(folder)
+                if !Task.isCancelled { self?.right.display(rows) }
+            } catch {
+                if !Task.isCancelled { self?.right.display(message: error.localizedDescription) }
+            }
+        }
+    }
+
+    override func viewDidDisappear() {
+        super.viewDidDisappear()
+        sourceTask?.cancel()
+        localTask?.cancel()
+        browser.stop()
     }
 
     /// Several servers may go by the same name, which a pop-up button would only take once.
@@ -151,8 +275,6 @@ final class SyncSheetController: NSViewController {
     }
 
     @objc func optionsChanged() {
-        let place = other.indexOfSelectedItem
-        sync.other = place > 0 ? place - 1 : nil
         sync.mode = FolderSync.modes[max(mode.indexOfSelectedItem, 0)]
         sync.keepsNewer = conflicts.indexOfSelectedItem == 1
         sync.excludes = excludes.stringValue
@@ -161,13 +283,24 @@ final class SyncSheetController: NSViewController {
     }
 
     private func showSetup() {
-        folderRow?.isHidden = sync.other != nil
-        path.stringValue = sync.folder?.path ?? String(localized: "Not chosen yet")
-        path.toolTip = sync.folder?.path
-        path.textColor = sync.folder == nil ? .secondaryLabelColor : .labelColor
+        let local = other.indexOfSelectedItem == 0
+        localChoose.isHidden = !local
+        up.isHidden = local
+        up.isEnabled = browser.canGoUp
+        if local {
+            path.stringValue = sync.folder?.path ?? String(localized: "No folder selected")
+            listLocal()
+        } else {
+            path.stringValue = browser.folder?.text ?? browser.location?.server.host ?? ""
+        }
+        path.toolTip = path.stringValue
         fill(mode, FolderSync.modes.map(sync.title(of:)))
-        explanation.stringValue = sync.explanation
-        conflictRow?.isHidden = !sync.canConflict
+        let waiting = !local && sync.otherPlace == nil
+        mode.isEnabled = !waiting
+        explanation.stringValue = waiting ? "" : (sync.destinationWarning ?? sync.explanation)
+        explanation.textColor = sync.destinationWarning == nil ? .secondaryLabelColor : .systemOrange
+        conflictLabel.isHidden = !sync.canConflict
+        conflicts.isHidden = !sync.canConflict
     }
 
     @objc private func chooseFolder() {
@@ -243,7 +376,14 @@ final class SyncSheetController: NSViewController {
         let isBusy = stage == .comparing || stage == .working
         grid.isHidden = stage != .setup
         result.isHidden = stage == .setup
-        if stage == .setup { showSetup() }
+        if stage == .setup {
+            subtitle.stringValue = String(localized: "Compare folders, then review changes before synchronizing.")
+            showSetup()
+        } else {
+            let destination = sync.otherPlace?.title ?? sync.folder?.path ?? ""
+            subtitle.stringValue = "\(sync.place.title)  ↔  \(destination)"
+        }
+        subtitle.toolTip = subtitle.stringValue
 
         heading.stringValue = sync.title
         let symbol: (name: String, color: NSColor) = switch sync.outcome {
@@ -265,7 +405,7 @@ final class SyncSheetController: NSViewController {
         case .setup: (String(localized: "Cancel"), String(localized: "Compare"))
         case .comparing: (String(localized: "Cancel"), "")
         case .review: (String(localized: "Back"), String(localized: "Synchronize"))
-        case .working: (String(localized: "Stop"), "")
+        case .working: (String(localized: "Stop"), String(localized: "Minimize to Transfers"))
         case .done: ("", String(localized: "Done"))
         }
         back.title = titles.back
@@ -312,7 +452,10 @@ final class SyncSheetController: NSViewController {
             sync.compare()
         case .review: synchronize()
         case .done: dismiss(nil)
-        case .comparing, .working: break
+        case .working:
+            onMinimize()
+            dismiss(nil)
+        case .comparing: break
         }
     }
 
@@ -435,5 +578,134 @@ final class SyncLineView: NSTableCellView {
     @objc private func chosen() {
         let ends: [SyncEnd?] = [nil, .first, .second]
         onKeep(self, ends[max(keep.indexOfSelectedItem, 0)])
+    }
+}
+
+/// A single directory listing. Only the destination can be changed.
+final class SyncListing: NSObject, NSTableViewDataSource, NSTableViewDelegate {
+    nonisolated struct Row: Sendable {
+        let name: String
+        let size: UInt64?
+        let folder: Bool
+        var child: Data?
+    }
+
+    let scroll = NSScrollView()
+    let table = NSTableView()
+    private let message = NSTextField(wrappingLabelWithString: "")
+    private(set) var rows: [Row] = []
+    var open: (Data) -> Void = { _ in }
+
+    override init() {
+        super.init()
+        let name = NSTableColumn(identifier: .init("name"))
+        name.title = String(localized: "Name")
+        name.width = 260
+        let size = NSTableColumn(identifier: .init("size"))
+        size.title = String(localized: "Size")
+        size.headerCell.alignment = .right
+        size.width = 82
+        size.resizingMask = []
+        table.addTableColumn(name)
+        table.addTableColumn(size)
+        table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
+        table.rowHeight = 22
+        table.usesAlternatingRowBackgroundColors = true
+        table.delegate = self
+        table.dataSource = self
+        table.target = self
+        table.doubleAction = #selector(doubleClick)
+        scroll.hasVerticalScroller = true
+        scroll.borderType = .bezelBorder
+        scroll.documentView = table
+        message.textColor = .secondaryLabelColor
+        message.alignment = .center
+        message.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(message)
+        NSLayoutConstraint.activate([
+            message.widthAnchor.constraint(equalTo: scroll.widthAnchor, constant: -32),
+            message.centerXAnchor.constraint(equalTo: scroll.centerXAnchor),
+            message.centerYAnchor.constraint(equalTo: scroll.centerYAnchor),
+        ])
+    }
+
+    func display(_ rows: [Row] = [], message text: String = String(localized: "Empty folder")) {
+        self.rows = rows
+        message.stringValue = text
+        message.isHidden = !rows.isEmpty
+        table.deselectAll(nil)
+        table.reloadData()
+        table.scroll(.zero)
+    }
+
+    @concurrent
+    nonisolated static func local(_ url: URL) async throws -> [Row] {
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .fileSizeKey]
+        let files = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: Array(keys))
+        return try files.map { file in
+            try Task.checkCancellation()
+            let info = try file.resourceValues(forKeys: keys)
+            return Row(name: file.lastPathComponent, size: info.fileSize.map(UInt64.init), folder: info.isDirectory == true)
+        }.sorted {
+            if $0.folder != $1.folder { return $0.folder }
+            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
+    }
+
+    nonisolated static func remote(_ items: [FileItem]) async -> [Row] {
+        await FileOrder().sort(items).map {
+            Row(name: $0.name, size: $0.size, folder: $0.isFolder, child: $0.isFolder ? $0.rawName : nil)
+        }
+    }
+
+    @objc private func doubleClick() {
+        let index = table.clickedRow
+        if rows.indices.contains(index), let child = rows[index].child { open(child) }
+    }
+
+    func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+
+    func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
+        guard let id = column?.identifier else { return nil }
+        let item = rows[row]
+        let cell: NSTableCellView
+        if let reused = table.makeView(withIdentifier: id, owner: nil) as? NSTableCellView {
+            cell = reused
+        } else {
+            cell = NSTableCellView()
+            cell.identifier = id
+            let label = NSTextField(labelWithString: "")
+            label.lineBreakMode = .byTruncatingMiddle
+            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            let stack = NSStackView()
+            if id.rawValue == "name" {
+                let icon = NSImageView()
+                icon.widthAnchor.constraint(equalToConstant: 16).isActive = true
+                stack.addView(icon, in: .leading)
+                cell.imageView = icon
+            } else {
+                label.textColor = .secondaryLabelColor
+                label.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+                label.alignment = .right
+            }
+            stack.addView(label, in: id.rawValue == "size" ? .trailing : .leading)
+            cell.textField = label
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            cell.addSubview(stack)
+            NSLayoutConstraint.activate([
+                stack.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 3),
+                stack.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -3),
+                stack.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            ])
+        }
+        if let icon = cell.imageView {
+            icon.image = NSImage(systemSymbolName: item.folder ? "folder.fill" : "doc", accessibilityDescription: nil)
+            icon.contentTintColor = item.folder ? .systemBlue : .secondaryLabelColor
+            cell.textField?.stringValue = item.name
+            cell.toolTip = item.name
+        } else {
+            cell.textField?.stringValue = item.folder ? "–" : item.size.map(Words.bytes) ?? "–"
+        }
+        return cell
     }
 }

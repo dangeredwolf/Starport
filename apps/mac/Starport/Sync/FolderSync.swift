@@ -42,11 +42,15 @@ final class FolderSync {
     /// There is no use in reading more than that.
     private static let mostProblems = 100
 
-    private let app: AppContext
+    unowned let app: AppContext
     let place: SyncPlace
     let others: [SyncPlace]
-    /// Which of `others` it is about, or `nil` for a folder on this Mac.
-    var other: Int?
+    enum Destination {
+        case mac
+        // No folder while connecting or navigating. Never fall back to a remembered local folder.
+        case server(SyncPlace?)
+    }
+    var destination = Destination.mac
     var folder: URL?
     var mode = SyncMode.both
     var keepsNewer = false
@@ -102,9 +106,26 @@ final class FolderSync {
 
     // MARK: Before
 
-    private var otherPlace: SyncPlace? { other.map { others[$0] } }
+    var otherPlace: SyncPlace? {
+        if case .server(let place) = destination { place } else { nil }
+    }
 
-    var canCompare: Bool { other != nil || folder != nil }
+    var destinationWarning: String? {
+        guard let other = otherPlace else { return nil }
+        if other.connection.isTopList(other.folder) { return String(localized: "Open a share or bucket to sync.") }
+        if place.connection.server.isSameConnection(as: other.connection.server),
+            place.folder.isInside(other.folder) || other.folder.isInside(place.folder) {
+            return String(localized: "Choose separate folders. Neither can contain the other.")
+        }
+        return nil
+    }
+
+    var canCompare: Bool {
+        switch destination {
+        case .mac: folder != nil
+        case .server(let other): other != nil && destinationWarning == nil
+        }
+    }
 
     /// What the sides are called, which is as much as it takes to tell them apart.
     var sideNames: [String] {
@@ -160,9 +181,15 @@ final class FolderSync {
 
     func compare() {
         guard stage == .setup, canCompare else { return }
-        let here = folder.map { SyncSide.here(path: $0.path) }
-        let there = otherPlace.map { SyncSide.there(session: $0.connection.session, folder: $0.folder) }
-        guard let second = there ?? here else { return }
+        let second: SyncSide
+        switch destination {
+        case .mac:
+            guard let folder else { return }
+            second = .here(path: folder.path)
+        case .server(let other):
+            guard let other else { return }
+            second = .there(session: other.connection.session, folder: other.folder)
+        }
         let pair = SyncPair(
             storage: storage, first: .there(session: place.connection.session, folder: place.folder), second: second)
         let options = SyncOptions(
@@ -332,7 +359,7 @@ final class FolderSync {
             }
         }
         app.syncs.append(self)
-        work = Task { [self] in
+        work = Task { [self, app] in
             let result: Result<SyncReport, any Error>
             do {
                 result = .success(try await cancellable { try await plan.apply(cancellation: $0) })
@@ -374,6 +401,12 @@ final class FolderSync {
             title = String(localized: "Couldn't Synchronize")
             detail = Words.sentence(error.localizedDescription)
         }
+        // The report can stay in Transfers long after a large comparison.
+        progress = {}
+        plan = nil
+        steps = []
+        order = []
+        notes = []
         stage = .done
         onChange()
     }

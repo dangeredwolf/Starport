@@ -23,6 +23,16 @@ final class AppContext {
     private(set) lazy var tunnels = Tunnels(app: self, folder: folder)
     /// Folders that are being synchronized right now.
     var syncs: [FolderSync] = []
+    /// Minimized jobs stay in Transfers until restored or cleared, including their final reports.
+    static let syncsChanged = Notification.Name("BackgroundSyncsChanged")
+    var backgroundSyncs: [FolderSync] = [] {
+        didSet { updateSyncs() }
+    }
+
+    func updateSyncs() {
+        NotificationCenter.default.post(name: Self.syncsChanged, object: self)
+    }
+
     let folder: URL
     /// Whether they go on after the app was closed.
     private let keepsTransfers: Bool

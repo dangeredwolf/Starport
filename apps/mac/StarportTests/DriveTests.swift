@@ -199,8 +199,7 @@ extension AppTests {
                 try await eventually("it is refused") { app.context.drives.stuckCount == 1 }
                 #expect(app.notices.count == 1)
                 #expect(app.context.drives.unsent == ["b.txt"])
-                let list = TransfersViewController(
-                    center: app.context.transfers, edits: app.context.edits, drives: app.context.drives)
+                let list = TransfersViewController(app: app.context) { _ in }
                 let status = try #require(app.context.drives.statuses.first)
                 let window = NSWindow(contentViewController: list)
                 let table = try #require(window.all(NSTableView.self).first)
