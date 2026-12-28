@@ -6,7 +6,7 @@ use std::{
 };
 
 use starport_core::{RemotePath, Result, Site};
-use starport_sync::{End, Memory, Meter, Options, Pair, Plan, Reading, Report};
+use starport_sync::{End, Memory, Meter, Options, Pair, Plan, Reading, Report, local_identity};
 
 use crate::{App, Change, Connection, Running, WeakApp, run};
 
@@ -27,26 +27,16 @@ impl Side {
         }
     }
 
-    /// Tells it apart from any other folder. Follows from where the server is, so it does not matter whether
-    /// that is saved.
+    /// Follows from where the server is, so it does not matter whether that is saved.
     fn name(&self, app: &App) -> Result<String> {
-        match self {
-            Self::Here(path) => Ok(format!("{HERE}{}", path.display())),
+        Ok(match self {
+            Self::Here(path) => local_identity(path),
             Self::There(connection, path) => {
-                let address = connection.server().address().routed(&app.known_servers())?;
-                let scheme = format!("{:?}", address.scheme);
-                let mut name = format!("{scheme} {}", address.text_for(path));
-                for jump in &address.jumps {
-                    // The same address may be another computer in there.
-                    name += &format!(" through {jump}");
-                }
-                Ok(name)
+                connection.server().address().routed(&app.known_servers())?.folder_identity(path)
             }
-        }
+        })
     }
 }
-
-const HERE: &str = "file:";
 
 /// Something that takes a while, and how far along it is.
 pub struct Syncing<T> {
@@ -96,8 +86,7 @@ impl App {
         folder: &RemotePath,
     ) -> Option<PathBuf> {
         let name = Side::There(connection.clone(), folder.clone()).name(self).ok()?;
-        let found = self.sync_memory().ok()?.partner(&name, HERE).ok()??;
-        Some(found.strip_prefix(HERE)?.into())
+        self.sync_memory().ok()?.local_partner(&name).ok()?
     }
 
     /// Finds out what there is to do. Changes nothing.

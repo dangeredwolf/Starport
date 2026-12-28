@@ -2,7 +2,7 @@
 
 use std::{
     collections::HashMap,
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard},
     time::{Duration, SystemTime},
 };
@@ -14,6 +14,13 @@ use starport_text::text;
 use crate::scan::{Item, Key};
 
 const FORMAT: i64 = 1;
+
+const LOCAL: &str = "file:";
+
+/// Tells a folder on this computer apart from any other.
+pub fn local_identity(folder: &Path) -> String {
+    format!("{LOCAL}{}", folder.display())
+}
 
 /// How something was described on each side when it was the same.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -120,7 +127,7 @@ impl Memory {
     }
 
     /// The folder that `place` was last synchronized with, among those that begin with `prefix`.
-    pub fn partner(&self, place: &str, prefix: &str) -> Result<Option<String>> {
+    fn partner(&self, place: &str, prefix: &str) -> Result<Option<String>> {
         let found = self.db().query_row(
             "SELECT CASE first WHEN ?1 THEN second ELSE first END AS other FROM pairs
              WHERE ?1 IN (first, second) AND substr(other, 1, length(?2)) = ?2
@@ -129,6 +136,12 @@ impl Memory {
             |row| row.get(0),
         );
         found.optional().map_err(failed)
+    }
+
+    /// The folder on this computer that `place` was last synchronized with.
+    pub fn local_partner(&self, place: &str) -> Result<Option<PathBuf>> {
+        let found = self.partner(place, LOCAL)?;
+        Ok(found.and_then(|name| Some(name.strip_prefix(LOCAL)?.into())))
     }
 }
 

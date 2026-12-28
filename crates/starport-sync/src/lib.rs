@@ -28,7 +28,7 @@ mod scan;
 
 pub use apply::{Report, apply};
 pub use compare::compare;
-pub use memory::{Memory, Pair};
+pub use memory::{Memory, Pair, local_identity};
 pub use plan::{Action, Conflicts, End, Mode, Options, Plan, Reason, Step};
 pub use scan::{Note, Why};
 pub use starport_core::Site;

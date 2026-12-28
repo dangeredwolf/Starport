@@ -106,6 +106,11 @@ impl Client {
         }
     }
 
+    /// Tells a folder there apart from any other. `None` in sudo mode, and if there is no way to the server.
+    pub fn folder_identity(&self, path: &RemotePath) -> Option<String> {
+        Some(self.address.as_ref()?.folder_identity(path))
+    }
+
     /// For an address that is [routed](Address::routed).
     pub fn new(address: &Address, ssh: SshSetup, prompter: Arc<dyn Prompter>) -> Result<Self> {
         Self::to(address, hops(&address.jumps, &[])?, ssh, prompter)

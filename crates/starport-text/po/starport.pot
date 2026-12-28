@@ -6445,6 +6445,10 @@ msgstr ""
 msgid "couldn't remove the drive: {error}"
 msgstr ""
 
+#: crates/starport-ffi/src/sync.rs
+msgid "folders cannot be synchronized in sudo mode"
+msgstr ""
+
 #: crates/starport-mirror/src/lib.rs
 msgid "a folder cannot be moved into itself"
 msgstr ""

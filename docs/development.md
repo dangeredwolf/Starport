@@ -30,8 +30,9 @@ shared by the apps, including authentication prompts, search, caching, edits, an
   [starport-mirror](../crates/starport-mirror) tracks remote changes for the iOS Files extension.
 - [starport-sync](../crates/starport-sync/src/lib.rs) synchronizes two folders for the Linux app and the command
   line. It compares both, [plans](../crates/starport-sync/src/plan.rs) without touching anything, and then applies
-  the plan through an [Exchange](../crates/starport-core/src/tree/exchange.rs). It is not in starport-ffi yet, so
-  the other apps do not have it.
+  the plan through an [Exchange](../crates/starport-core/src/tree/exchange.rs). The
+  [bindings](../crates/starport-ffi/src/sync.rs) for macOS and Windows have it as `SyncPair`, but those apps have
+  no user interface for it yet.
 - [starport-drive](../crates/starport-drive/src/lib.rs) implements network drives for macOS, Windows, and Linux.
   Windows keeps its UI-independent logic in [Starport.Model](../apps/windows/Starport.Model).
 - [starport-app](../crates/starport-app) contains Linux app logic. GTK implements the

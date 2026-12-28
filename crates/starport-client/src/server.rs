@@ -570,6 +570,17 @@ impl Address {
         }
     }
 
+    /// Tells a folder apart from any other, whether or not the server is saved. For addresses that are
+    /// [routed](Self::routed).
+    pub fn folder_identity(&self, path: &RemotePath) -> String {
+        let mut name = format!("{:?} {}", self.scheme, self.text_for(path));
+        for jump in &self.jumps {
+            // The same address may be another computer in there.
+            name += &format!(" through {jump}");
+        }
+        name
+    }
+
     fn server_text(&self) -> String {
         let encode = |text: &str| percent_encode(text.as_bytes(), IN_NAMES).to_string();
         let user = match self.user.as_str() {
