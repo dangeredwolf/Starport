@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,14 +54,15 @@ fun ServersScreen(
     val app = LocalStage.current.app
     val saved by app.servers.servers.collectAsStateWithLifecycle()
     val connections by app.connections.all.collectAsStateWithLifecycle()
-    val servers = saved + connections.map { it.server }.filter { open -> saved.none { it.id == open.id } }
+    val list = rememberLazyListState()
+    val drag = rememberServerDrag(list, saved)
+    val servers = drag.arrange(saved) + connections.map { it.server }.filter { open -> saved.none { it.id == open.id } }
     val pinned by app.servers.pinned.collectAsStateWithLifecycle()
     // Without a folder, it is the server itself.
     val rows = servers.flatMap { server -> listOf(server to null) + pinned[server.id].orEmpty().map { server to it } }
     val isCurrentPinned = current?.path in pinned[current?.server?.id].orEmpty()
     var removing by remember { mutableStateOf<SavedServer?>(null) }
     val scrolling = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val list = rememberLazyListState()
     val isAtTop by remember { derivedStateOf { list.firstVisibleItemIndex == 0 } }
 
     Scaffold(
@@ -88,23 +92,27 @@ fun ServersScreen(
             Button({ onEdit(null) }, Modifier.padding(top = 8.dp)) { ButtonLabel(R.drawable.ic_add, localized(R.string.connect_to_server)) }
         }
         LazyColumn(
-            Modifier.fillMaxSize(), list,
+            Modifier.fillMaxSize().dragsServers(drag, saved, app.servers::move), list,
             PaddingValues(12.dp, padding.calculateTopPadding() + 4.dp, 12.dp, padding.calculateBottomPadding() + 96.dp),
         ) {
-            itemsIndexed(rows, key = { _, (server, folder) -> server.id + folder?.encoded?.let { "/$it" }.orEmpty() }) {
+            itemsIndexed(rows, key = { _, (server, folder) -> ServerRowKey(server.id, folder?.encoded) }) {
                 index, (server, folder) ->
                 val isShown = !isAlone && server.id == current?.server?.id
+                val motion = if (server.id == drag.server) Modifier.dragged(drag) else Modifier.animateItem()
                 if (folder != null) {
                     PinnedRow(
-                        server, folder, index, rows.size, isCurrent = isShown && folder == current?.path, Modifier.animateItem(),
+                        server, folder, index, rows.size, isCurrent = isShown && folder == current?.path, motion,
                         onOpen = { nav.switchTo(Folder(server, folder)) }, onUnpin = { app.servers.unpin(server, folder) },
                     )
                     return@itemsIndexed
                 }
                 val connection = connections.firstOrNull { it.server.id == server.id }
+                val place = saved.indexOfFirst { it.id == server.id }
                 ServerRow(
-                    server, index, rows.size, isSaved = saved.any { it.id == server.id }, isConnected = connection != null,
-                    isCurrent = isShown && !isCurrentPinned, Modifier.animateItem(),
+                    server, index, rows.size, isSaved = place >= 0, isConnected = connection != null,
+                    isCurrent = isShown && !isCurrentPinned, isDragged = server.id == drag.server, motion,
+                    onMoveUp = { app.servers.move(server.id, place - 1) }.takeIf { place > 0 },
+                    onMoveDown = { app.servers.move(server.id, place + 1) }.takeIf { place in 0..<saved.lastIndex },
                     onOpen = { nav.switchTo(server) }, onEdit = { onEdit(server) }, onRemove = { removing = server },
                     onKeep = { app.servers.save(server) },
                     onDisconnect = { connection?.let(app.connections::close) },
@@ -128,15 +136,26 @@ fun ServersScreen(
 @Composable
 private fun ServerRow(
     server: SavedServer, index: Int, count: Int, isSaved: Boolean, isConnected: Boolean, isCurrent: Boolean,
-    modifier: Modifier, onOpen: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit, onKeep: () -> Unit,
-    onDisconnect: () -> Unit,
+    isDragged: Boolean, modifier: Modifier,
+    /** `null` if there is nothing on that side. */
+    onMoveUp: (() -> Unit)?, onMoveDown: (() -> Unit)?,
+    onOpen: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit, onKeep: () -> Unit, onDisconnect: () -> Unit,
 ) {
     var isMenuOpen by remember { mutableStateOf(false) }
+    // Both start by holding the row.
+    LaunchedEffect(isDragged) { if (isDragged) isMenuOpen = false }
+    // For those who cannot drag it.
+    val moves = listOf(R.string.move_up to onMoveUp, R.string.move_down to onMoveDown).mapNotNull { (label, move) ->
+        move?.let { CustomAccessibilityAction(localized(label)) { it(); true } }
+    }
     val colors = MaterialTheme.colorScheme
     SegmentedListItem(
         selected = isCurrent, onClick = onOpen, shapes = ListItemDefaults.segmentedShapes(index, count),
         modifier = modifier.segmentGap(index, count)
-            .semantics { if (isConnected) stateDescription = localized(R.string.connected) },
+            .semantics {
+                if (isConnected) stateDescription = localized(R.string.connected)
+                customActions = moves
+            },
         onLongClick = { isMenuOpen = true }, onLongClickLabel = localized(R.string.more),
         leadingContent = {
             Surface(

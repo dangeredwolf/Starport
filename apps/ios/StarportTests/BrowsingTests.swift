@@ -69,6 +69,29 @@ extension AppTests {
             try await eventually("it is gone") { list.numberOfItems(inSection: 0) == 1 }
         }
 
+        @Test func serversCanBeRearranged() async throws {
+            let app = try await TestApp(try TestServer())
+            let servers = app.context.servers
+            try servers.add(["b", "c"].map { SavedServer(host: $0) })
+            try servers.pin([RemotePath("/one"), RemotePath("/two")], on: app.saved)
+            let screen = app.main.servers
+            screen.loadViewIfNeeded()
+            let list = screen.collectionView!
+            try await eventually("they appear") { list.numberOfItems(inSection: 0) == 5 }
+
+            var order: [String] { servers.servers.map(\.title) }
+            screen.move(app.saved.id, to: [0, 1])
+            #expect(order == ["Test Server", "b", "c"], "it is still above the others")
+            screen.move(app.saved.id, to: [0, 3])
+            #expect(order == ["b", "Test Server", "c"])
+            screen.move(servers.servers[2].id, to: [0, 2])
+            #expect(order == ["b", "Test Server", "c"], "it cannot end up between a server and its folders")
+            screen.move(servers.servers[2].id, to: [0, 0])
+            #expect(order == ["c", "b", "Test Server"])
+            screen.move(servers.servers[0].id, to: nil)
+            #expect(order == ["b", "Test Server", "c"])
+        }
+
         @Test func linksToFoldersOpenAsFolders() async throws {
             let server = try TestServer()
             try server.add("real/file.txt")

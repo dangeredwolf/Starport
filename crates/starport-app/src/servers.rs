@@ -169,6 +169,22 @@ impl ServerList {
         Ok(())
     }
 
+    /// To the place that another server has now. Returns whether that makes a difference.
+    pub fn move_to(&mut self, id: Uuid, index: usize) -> io::Result<bool> {
+        let Some(old) = self.servers.iter().position(|server| server.id == id) else {
+            return Ok(false);
+        };
+        let index = index.min(self.servers.len() - 1);
+        if index == old {
+            return Ok(false);
+        }
+        let mut updated = self.servers.clone();
+        let server = updated.remove(old);
+        updated.insert(index, server);
+        self.write(updated)?;
+        Ok(true)
+    }
+
     pub fn pinned(&self, id: Uuid) -> Vec<RemotePath> {
         self.pins.folders(&id.to_string())
     }
@@ -231,6 +247,26 @@ mod tests {
         assert_eq!(list.all()[0], server);
         list.remove(server.id).unwrap();
         assert_eq!(ServerList::load(folder.path()).all()[0].host, "other");
+    }
+
+    #[test]
+    fn rearranges_servers() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut list = ServerList::load(folder.path());
+        let servers =
+            ["a", "b", "c"].map(|host| SavedServer { host: host.into(), ..Default::default() });
+        list.add(servers.clone()).unwrap();
+        let id = servers[0].id;
+        for (index, changes, expected) in
+            [(1, true, "bac"), (2, true, "bca"), (9, false, "bca"), (0, true, "abc")]
+        {
+            assert_eq!(list.move_to(id, index).unwrap(), changes);
+            let saved = ServerList::load(folder.path());
+            assert_eq!(saved.all(), list.all());
+            let hosts: String = saved.all().iter().map(|server| server.host.as_str()).collect();
+            assert_eq!(hosts, expected);
+        }
+        assert!(!list.move_to(Uuid::new_v4(), 0).unwrap(), "one that is not saved has no place");
     }
 
     #[test]

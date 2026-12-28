@@ -1777,16 +1777,21 @@ fn show(widget: &gtk::Widget, key: SortKey, object: &glib::Object) {
     label.set_label(&text.unwrap_or_else(|| "–".into()));
 }
 
-fn drag_image(nodes: &[Rc<Node>]) -> gtk::Widget {
-    let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-    content.add_css_class("osd");
-    content.add_css_class("drag-image");
-    let Some(first) = nodes.first() else { return content.upcast() };
-    content.append(&gtk::Image::from_gicon(&first.look.borrow().icon));
+fn drag_image(nodes: &[Rc<Node>]) -> Option<gtk::Widget> {
+    let first = nodes.first()?;
     let text = match nodes.len() {
         1 => first.item.borrow().name.clone(),
         count => text!("{count} items"),
     };
+    Some(labeled_drag_image(&gtk::Image::from_gicon(&first.look.borrow().icon), &text))
+}
+
+/// What is next to the pointer while something is dragged.
+pub fn labeled_drag_image(icon: &impl IsA<gtk::Widget>, text: &str) -> gtk::Widget {
+    let content = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    content.add_css_class("osd");
+    content.add_css_class("drag-image");
+    content.append(icon);
     let label = gtk::Label::builder().label(text).ellipsize(pango::EllipsizeMode::Middle);
     content.append(&label.max_width_chars(30).build());
     content.upcast()

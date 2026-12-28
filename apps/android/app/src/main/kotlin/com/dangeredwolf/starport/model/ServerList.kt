@@ -10,6 +10,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** With one of them at the place that another has now. */
+fun List<SavedServer>.moving(id: String, index: Int): List<SavedServer> {
+    val server = firstOrNull { it.id == id } ?: return this
+    return filter { it.id != id }.toMutableList().apply { add(index.coerceIn(0, size), server) }
+}
+
 /** The servers that the user has saved, and the folders that are pinned below them. */
 class ServerList(folder: File) {
     private val file = File(folder, "Servers.json")
@@ -92,6 +98,12 @@ class ServerList(folder: File) {
         change { servers -> servers.filter { it.id != id } }
         pins.forget(id)
         pinnedState.value = readPins()
+    }
+
+    /** To the place that another server has now. */
+    @Synchronized
+    fun move(id: String, index: Int) {
+        if (servers.value.moving(id, index) != servers.value) change { it.moving(id, index) }
     }
 
     fun isPinned(server: SavedServer, folder: ServerPath): Boolean = folder in pinned.value[server.id].orEmpty()

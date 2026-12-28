@@ -18,7 +18,7 @@ use starport_text::text;
 use uuid::Uuid;
 
 use crate::{
-    Ui, apps, bookmarks, connect, drives, icons, page::Page, questions, transfers,
+    Ui, apps, bookmarks, connect, drives, files, icons, page::Page, questions, transfers,
     transfers::TransferList, tunnels, tunnels::TunnelList,
 };
 
@@ -29,6 +29,8 @@ pub struct Window {
     servers: gtk::ListBox,
     /// What the rows of `servers` stand for. Those with a folder are pinned.
     shown_servers: RefCell<Vec<Location>>,
+    /// Next to where a server that is being dragged would go.
+    drop_row: RefCell<Option<gtk::ListBoxRow>>,
     tunnels: Rc<TunnelList>,
     title: adw::WindowTitle,
     tabs: adw::TabView,
@@ -46,6 +48,11 @@ pub struct Window {
     /// The user has already agreed to it.
     may_close: Cell<bool>,
 }
+
+/// What is dragged to rearrange the servers. Nobody else knows what to do with it.
+#[derive(Clone, glib::Boxed)]
+#[boxed_type(name = "StarportDraggedServer")]
+struct DraggedServer(Uuid);
 
 pub fn set_shortcuts(gtk: &adw::Application) {
     for (action, keys) in [
@@ -178,6 +185,7 @@ impl Window {
             split: adw::OverlaySplitView::builder().max_sidebar_width(260.0).build(),
             servers: gtk::ListBox::builder().css_classes(["navigation-sidebar"]).build(),
             shown_servers: RefCell::default(),
+            drop_row: RefCell::default(),
             tunnels: TunnelList::new(&ui.app),
             title: adw::WindowTitle::new("Starport", ""),
             tabs: adw::TabView::new(),
@@ -262,6 +270,8 @@ impl Window {
         let lists = gtk::Box::new(gtk::Orientation::Vertical, 0);
         lists.append(&self.servers);
         lists.append(&self.tunnels.widget);
+        lists.add_css_class("side-lists");
+        self.accept_server_drops(&lists);
         side.set_content(Some(&gtk::ScrolledWindow::builder().child(&lists).build()));
 
         let header = adw::HeaderBar::builder().title_widget(&self.title).build();
@@ -661,6 +671,7 @@ impl Window {
             }
         ));
         self.servers.add_controller(click);
+        self.offer_server_drags();
     }
 
     /// The saved ones, each with its pinned folders, and those that are only used now.
@@ -715,6 +726,131 @@ impl Window {
             content.append(&eject);
         }
         gtk::ListBoxRow::builder().child(&content).build()
+    }
+
+    /// Only what is saved has a place of its own, and pinned folders stay with their server.
+    fn offer_server_drags(self: &Rc<Self>) {
+        let source = gtk::DragSource::builder().actions(gdk::DragAction::MOVE).build();
+        source.connect_prepare(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            #[upgrade_or]
+            None,
+            move |_, _, y| {
+                let row = window.servers.row_at_y(y as i32)?;
+                let places = window.shown_servers.borrow();
+                let place = places.get(row.index() as usize)?;
+                if place.folder.is_some() || window.saved_index(place.server.id).is_none() {
+                    return None;
+                }
+                Some(gdk::ContentProvider::for_value(&DraggedServer(place.server.id).to_value()))
+            }
+        ));
+        source.connect_drag_begin(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |_, drag| {
+                let dragged = drag.content().value(DraggedServer::static_type());
+                let Some(DraggedServer(id)) = dragged.ok().and_then(|value| value.get().ok())
+                else {
+                    return;
+                };
+                let Some(index) = window.saved_index(id) else { return };
+                let server = &window.ui.app.servers()[index];
+                let image = files::labeled_drag_image(&icons::icon_of(server), server.title());
+                gtk::DragIcon::for_drag(drag).set_child(Some(&image));
+            }
+        ));
+        self.servers.add_controller(source);
+    }
+
+    /// Also below the last one. `lists` starts with the servers, so places in there are the same.
+    fn accept_server_drops(self: &Rc<Self>, lists: &gtk::Box) {
+        let target = gtk::DropTarget::new(DraggedServer::static_type(), gdk::DragAction::MOVE);
+        target.connect_motion(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            #[upgrade_or]
+            gdk::DragAction::empty(),
+            move |_, _, y| {
+                window.mark_gap(Some(window.gap_at(y)));
+                gdk::DragAction::MOVE
+            }
+        ));
+        target.connect_leave(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |_| window.mark_gap(None)
+        ));
+        target.connect_drop(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            #[upgrade_or]
+            false,
+            move |_, value, _, y| {
+                window.mark_gap(None);
+                let Ok(DraggedServer(id)) = value.get() else { return false };
+                window.move_server(id, window.gap_at(y))
+            }
+        ));
+        lists.add_controller(target);
+    }
+
+    fn saved_index(&self, id: Uuid) -> Option<usize> {
+        self.ui.app.servers().iter().position(|server| server.id == id)
+    }
+
+    /// The first and the last row of each server that is saved, which includes its pinned folders.
+    fn server_rows(&self) -> Vec<(i32, i32)> {
+        let places = self.shown_servers.borrow();
+        let mut rows: Vec<(i32, i32)> = Vec::new();
+        for (index, place) in (0..).zip(places.iter()) {
+            match (&place.folder, rows.last_mut()) {
+                (Some(_), Some(last)) => last.1 = index,
+                _ => rows.push((index, index)),
+            }
+        }
+        // Those that are only in use for now are at the end.
+        rows.truncate(self.ui.app.servers().len());
+        rows
+    }
+
+    /// How many of the saved servers are above that.
+    fn gap_at(&self, y: f64) -> usize {
+        let bounds = |index| self.servers.row_at_index(index)?.compute_bounds(&self.servers);
+        let is_above = |(first, last): &(i32, i32)| {
+            let (Some(first), Some(last)) = (bounds(*first), bounds(*last)) else { return false };
+            f64::from(first.y() + last.y() + last.height()) / 2.0 < y
+        };
+        self.server_rows().iter().filter(|rows| is_above(rows)).count()
+    }
+
+    /// Shows where a server would go.
+    fn mark_gap(&self, gap: Option<usize>) {
+        if let Some(row) = self.drop_row.take() {
+            row.remove_css_class("drop-above");
+            row.remove_css_class("drop-below");
+        }
+        let Some(gap) = gap else { return };
+        let rows = self.server_rows();
+        let (index, class) = match (rows.get(gap), rows.last()) {
+            (Some((first, _)), _) => (*first, "drop-above"),
+            (None, Some((_, last))) => (*last, "drop-below"),
+            (None, None) => return,
+        };
+        let Some(row) = self.servers.row_at_index(index) else { return };
+        row.add_css_class(class);
+        self.drop_row.replace(Some(row));
+    }
+
+    fn move_server(&self, id: Uuid, gap: usize) -> bool {
+        let Some(old) = self.saved_index(id) else { return false };
+        let index = if gap > old { gap - 1 } else { gap };
+        if let Err(error) = self.ui.app.move_server(id, index) {
+            questions::complain(self, &text!("Couldn't Save the Server"), &error.to_string());
+            return false;
+        }
+        true
     }
 
     fn show_server_menu(&self, place: &Location, x: f64, y: f64) {
@@ -1505,6 +1641,21 @@ pub(crate) fn test_window_behaviors(ui: &Rc<Ui>) {
     action.activate(Some(&target));
     window.reload_servers();
     assert_eq!(places(), [None, None]);
+
+    // Servers can be rearranged, and take their folders along.
+    ui.app.pin(&server, std::slice::from_ref(&pinned)).unwrap();
+    window.reload_servers();
+    assert_eq!(window.server_rows(), [(0, 1), (2, 2)]);
+    window.mark_gap(Some(2));
+    assert!(window.servers.row_at_index(2).unwrap().has_css_class("drop-below"));
+    window.mark_gap(None);
+    assert!(!window.servers.row_at_index(2).unwrap().has_css_class("drop-below"));
+    assert!(window.move_server(server.id, 2));
+    window.reload_servers();
+    assert_eq!(places(), [None, None, Some(pinned.clone())]);
+    assert_eq!(ui.app.servers()[1].id, server.id);
+    assert!(window.move_server(server.id, 0));
+    assert_eq!(ui.app.servers()[0].id, server.id);
 
     window.close_for_test();
 }

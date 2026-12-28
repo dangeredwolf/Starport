@@ -303,6 +303,25 @@ class ServerDraftTests {
     }
 
     @Test
+    fun serversCanBeRearranged() {
+        val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "order").apply { mkdirs() }
+        try {
+            val list = ServerList(folder)
+            val servers = listOf("a", "b", "c").map { SavedServer(host = it) }
+            servers.forEach(list::save)
+            for ((index, expected) in listOf(1 to "bac", 2 to "bca", 0 to "abc", 9 to "bca", -1 to "abc")) {
+                list.move(servers[0].id, index)
+                assertEquals(expected, list.servers.value.joinToString("") { it.host })
+                assertEquals(list.servers.value, ServerList(folder).servers.value)
+            }
+            list.move("not saved", 0)
+            assertEquals(servers, list.servers.value)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
     fun serversRememberTheWayThere() {
         val folder = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "way").apply { mkdirs() }
         try {
