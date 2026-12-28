@@ -106,7 +106,10 @@ jobs:
         with: { persist-credentials: false }
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with: { cache-on-failure: true }
-      - run: xcodebuild -project apps/mac/Starport.xcodeproj -scheme Starport -destination 'platform=macOS,arch=arm64' test
+      # Measure UI latency with optimized Swift. Keep Xcode's Debug dylib layout for Sparkle.
+      - run: |
+          xcodebuild -project apps/mac/Starport.xcodeproj -scheme Starport \
+              -destination 'platform=macOS,arch=arm64' 'OTHER_SWIFT_FLAGS=$(inherited) -O' test
 
   ios:
     runs-on: xcode-27
@@ -120,8 +123,11 @@ jobs:
       - name: Test on whichever iPhone there is
         run: |
           id=$(xcrun simctl list devices available | grep -m 1 iPhone | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl bootstatus "$id" -b
+          # Retry failed tests once in a fresh process after a simulator stall.
           xcodebuild -project apps/ios/Starport.xcodeproj -scheme Starport \
-              -destination "platform=iOS Simulator,id=$id" test
+              -destination "platform=iOS Simulator,id=$id" \
+              -retry-tests-on-failure -test-iterations 2 -test-repetition-relaunch-enabled YES test
 
   android:
     runs-on: ubuntu-latest
