@@ -448,6 +448,23 @@ public sealed class FileList : IDisposable
             copy(await connection.Session.Link(path, hours, cancellation)));
     }
 
+    /// <summary>A link may lead to a file, which only shows once it is followed.</summary>
+    public bool CanCalculateHashes =>
+        Connection is not null && Selection.Count > 0
+        && Selection.All(item => item.Kind is EntryKind.File or EntryKind.Symlink);
+
+    public async Task CalculateHashes(HashAlgorithm chosen)
+    {
+        if (!CanCalculateHashes || Folder is null || Connection is not { } connection) return;
+        var (algorithm, what) = (Functions.HashName(chosen), Format.NameOrCount(Selection, item => item.Name));
+        var hashing = connection.Session.Hashing([.. Selection.Select(PathOf)], chosen);
+        try { await app.Interface.ShowHashes(Say($"{algorithm} of {what}"), hashing, connection); }
+        catch (Exception error) when (!error.IsCancellation())
+        {
+            app.Interface.Tell(Say($"Couldn't calculate the hash of {what}"), error.Message, connection);
+        }
+    }
+
     public static bool IsValidSymlink(string name, string target) =>
         name.Length > 0 && name is not "." and not ".." && !name.Contains('/') && target.Length > 0;
 

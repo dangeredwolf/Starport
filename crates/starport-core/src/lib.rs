@@ -11,6 +11,7 @@
 mod error;
 #[cfg(test)]
 mod fake;
+mod hash;
 mod http;
 mod interaction;
 mod password;
@@ -40,6 +41,7 @@ pub mod vault;
 pub mod webdav;
 
 pub use error::{Error, ErrorKind, Result};
+pub use hash::HashAlgorithm;
 pub use interaction::{
     AttemptOutcome, AuthAttempt, Interaction, JumpHost, Secret, SecretRequest, TrustDecision,
     TrustQuestion,
@@ -52,7 +54,7 @@ pub use remote::{
 pub use route::Route;
 pub use session::Session;
 pub use stream::Stream;
-pub use transfer::{Expect, Progress, download, upload};
+pub use transfer::{Expect, FileHash, Progress, download, hash_file, upload};
 pub use tree::{
     CopyLedger, Exchange, Existing, FileProgress, Journal, Ledger, Note, NoteKind, Origin, Part,
     Problem, Sent, Site, Tally, Totals, Trail, Visit, check_apart, copy_entry, download_entry,

@@ -21,8 +21,8 @@ use super::{
 };
 use crate::{
     BulkRemote, Capabilities, Connector as Protocol, Entry, EntryKind, Error, ErrorKind, Existing,
-    Expect, Fingerprint, Metadata, Progress as Transferred, Purpose, Remote, RemotePath,
-    RemoteReader, RemoteWriter, Result, Session, Space, Staged, Trail,
+    Expect, Fingerprint, HashAlgorithm, Metadata, Progress as Transferred, Purpose, Remote,
+    RemotePath, RemoteReader, RemoteWriter, Result, Session, Space, Staged, Trail,
     remote::{DirectDownload, replace_with_backup},
 };
 
@@ -107,6 +107,18 @@ impl Protocol for Connector {
             return Ok(false);
         }
         self.inner.upload_direct(session, local, remote, expect, trail, progress).await
+    }
+    async fn hash(
+        &self,
+        path: &RemotePath,
+        algorithm: HashAlgorithm,
+        metadata: &Metadata,
+    ) -> Result<Option<String>> {
+        // The server only has what is encrypted.
+        if vault_of(path).is_some() {
+            return Ok(None);
+        }
+        self.inner.hash(path, algorithm, metadata).await
     }
     async fn discard_pieces(&self, target: &RemotePath, id: &str) -> Result<()> {
         self.inner.discard_pieces(target, id).await

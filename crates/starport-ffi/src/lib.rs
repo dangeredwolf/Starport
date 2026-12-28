@@ -11,6 +11,7 @@ mod bookmarks;
 #[cfg(any(target_os = "macos", windows))]
 mod drive;
 mod edits;
+mod hash;
 mod interaction;
 mod keys;
 #[cfg(target_os = "ios")]
@@ -46,6 +47,7 @@ use server::known_servers;
 pub use bookmarks::*;
 #[cfg(any(target_os = "macos", windows))]
 pub use drive::*;
+pub use hash::*;
 pub use interaction::*;
 pub use keys::*;
 #[cfg(target_os = "ios")]

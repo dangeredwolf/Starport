@@ -7,7 +7,6 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use sha2::{Digest, Sha256};
 use starport_text::text;
 use tokio::sync::Semaphore;
 
@@ -19,8 +18,9 @@ use super::{
     upload::read_whole,
 };
 use crate::{
-    BulkRemote, EntryKind, Error, ErrorKind, Expect, Fingerprint, Metadata, Progress, RemotePath,
-    Result, Session,
+    BulkRemote, EntryKind, Error, ErrorKind, Expect, Fingerprint, HashAlgorithm, Metadata,
+    Progress, RemotePath, Result, Session,
+    hash::Hasher,
     remote::temporary_name,
     transfer::{
         SourceCheck, copy, digest, download_known, download_over, retry, save_small_file,
@@ -428,20 +428,24 @@ impl Exchange {
         known: [&Metadata; 2],
         progress: impl Fn(u64) + Send + Sync,
     ) -> Result<bool> {
+        let algorithm = HashAlgorithm::Sha256;
         for dock in &self.docks {
             dock.make_room().await;
         }
         let progress = &progress;
         let read = |site: Site| async move {
             match site {
-                Site::There(session, path) => digest(&session, &path, progress).await,
+                Site::There(session, path) => {
+                    let progress = |now: Progress| progress(now.transferred);
+                    digest(&session, &path, algorithm, progress).await
+                }
                 Site::Here(path) => {
                     let _disk = self.disk.acquire().await.expect("never closed");
                     let shown = text!("cannot read {local}", local = path.display());
                     let read = move || {
-                        let mut hash = Sha256::new();
+                        let mut hash = Hasher::new(algorithm);
                         std::io::copy(&mut std::fs::File::open(path)?, &mut hash)?;
-                        Ok(hash.finalize().into())
+                        Ok(hash.finish())
                     };
                     let read = tokio::task::spawn_blocking(read).await;
                     read.map_err(|e| Error::new(ErrorKind::LocalIo, e.to_string()))?

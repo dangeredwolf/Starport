@@ -130,6 +130,9 @@ namespace Starport
 
         public static Task<SyncReport> Apply(this SyncPlan plan, CancellationToken token) => Cancellable(plan.Apply, token);
 
+        public static Task<Hashes> Calculate(this Hashing hashing, CancellationToken token) =>
+            Cancellable(hashing.Calculate, token);
+
         public static Task<Outcome> Run(this Job job, CancellationToken token) => Cancellable(job.Run, token);
     }
 }

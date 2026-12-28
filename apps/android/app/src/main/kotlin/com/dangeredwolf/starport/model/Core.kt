@@ -6,6 +6,8 @@ import com.dangeredwolf.starport.core.Cancellation
 import com.dangeredwolf.starport.core.CoreJob
 import com.dangeredwolf.starport.core.EntryKind
 import com.dangeredwolf.starport.core.ErrorKind
+import com.dangeredwolf.starport.core.Hashes
+import com.dangeredwolf.starport.core.Hashing
 import com.dangeredwolf.starport.core.ModeEdit
 import com.dangeredwolf.starport.core.Outcome
 import com.dangeredwolf.starport.core.Session
@@ -102,5 +104,7 @@ suspend fun Session.modes(paths: List<ServerPath>): ModeEdit = cancellable { mod
 /** Goes on with the others if one of them cannot be changed. */
 suspend fun Session.setModes(paths: List<ServerPath>, edit: ModeEdit) =
     cancellable { setModes(paths.map(ServerPath::remote), edit, it) }
+
+suspend fun Hashing.calculate(): Hashes = cancellable { calculate(it) }
 
 suspend fun CoreJob.run(): Outcome = cancellable { run(it) }

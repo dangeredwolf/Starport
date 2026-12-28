@@ -187,12 +187,14 @@ public sealed class BrowsingTests
         Assert.HasCount(1, files.Selection);
         Assert.IsFalse(files.Selection[0].IsFolder);
         Assert.IsTrue(files.CanCopyLink);
+        Assert.IsTrue(files.CanCalculateHashes);
 
         files.Select([dir]);
         await files.Show([dir, obj], bucket, connection, null);
         Assert.HasCount(1, files.Selection);
         Assert.IsTrue(files.Selection[0].IsFolder);
         Assert.IsFalse(files.CanCopyLink);
+        Assert.IsFalse(files.CanCalculateHashes);
     });
 
     [TestMethod]

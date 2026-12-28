@@ -345,6 +345,12 @@ internal sealed class TestInterface : IUserInterface
     public Task<ModeEdit?> AskForPermissions(string title, ModeEdit edit, Connection? connection) =>
         Task.FromResult(Permissions(title, edit));
 
+    /// <summary>What was calculated, with the title that it is shown under.</summary>
+    public List<(string Title, Hashes Hashes)> Hashes { get; } = [];
+
+    public async Task ShowHashes(string title, Hashing hashing, Connection? connection) =>
+        Hashes.Add((title, await hashing.Calculate(CancellationToken.None)));
+
     public Task<string?> AskWhereToSave(string name, Connection? connection) => Task.FromResult(SaveTarget);
 
     public Task<Connection?> EnterSudo(Connection ordinary, string task, bool opensTab = false) =>

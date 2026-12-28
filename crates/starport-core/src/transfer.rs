@@ -3,6 +3,7 @@
 
 mod copy;
 mod download;
+mod hash;
 mod source;
 mod upload;
 
@@ -23,12 +24,14 @@ use crate::{
     Error, ErrorKind, Fingerprint, Metadata, Remote, RemotePath, Result, Session, error::deadline,
 };
 
+use copy::PrivateFolder;
 pub(crate) use copy::copy;
 pub use download::download;
 pub(crate) use download::{
     PartFile, commit_download, download_known, download_over, download_to, remove_part,
     save_small_file, stage_download,
 };
+pub use hash::{FileHash, hash_file};
 pub(crate) use source::{SourceCheck, digest};
 pub use upload::upload;
 pub(crate) use upload::{discard_upload, upload_known, upload_version};

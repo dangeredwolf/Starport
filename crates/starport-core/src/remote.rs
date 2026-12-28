@@ -12,8 +12,8 @@ use starport_text::text;
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use crate::{
-    Entry, EntryKind, Error, ErrorKind, Existing, Expect, Metadata, Progress, RemotePath, Result,
-    Session, Space, Trail,
+    Entry, EntryKind, Error, ErrorKind, Existing, Expect, HashAlgorithm, Metadata, Progress,
+    RemotePath, Result, Session, Space, Trail,
 };
 
 /// What differs between protocols and matters to callers.
@@ -483,6 +483,18 @@ pub trait Connector: Send + Sync {
         _progress: &(dyn Fn(Progress) + Send + Sync),
     ) -> Result<bool> {
         Ok(false)
+    }
+
+    /// Has the server calculate the hash of a file, in lower case. `metadata` is what `path` leads to.
+    /// `None` if it cannot do that, or if there is any doubt that this is about the same file. Only fails
+    /// for reasons that are [transient](Error::is_transient).
+    async fn hash(
+        &self,
+        _path: &RemotePath,
+        _algorithm: HashAlgorithm,
+        _metadata: &Metadata,
+    ) -> Result<Option<String>> {
+        Ok(None)
     }
 
     /// Gets rid of what an [`upload_direct`](Self::upload_direct) has left behind, see

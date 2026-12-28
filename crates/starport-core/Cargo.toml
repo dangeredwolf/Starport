@@ -16,6 +16,7 @@ zeroize.workspace = true
 data-encoding = "2"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 hmac = "0.12"
+md-5 = "0.10"
 percent-encoding = "2"
 rand = "0.9"
 sha1 = "0.10"
@@ -59,6 +60,9 @@ smb2 = "0.44"
 # How NFS version 3 looks on the wire. Its own client waits for each answer before asking again.
 nfs3_types = "0.6"
 bytes = "1"
+
+# Without assembly, so that it needs no other compiler for any system.
+blake3 = { version = "1", features = ["pure"] }
 
 # Cryptomator vaults. Everything but the names of files goes through AWS-LC, which is fast.
 aes-kw = "0.3"

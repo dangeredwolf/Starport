@@ -9,6 +9,7 @@ mod bookmarks;
 mod client;
 mod edits;
 mod files;
+mod hash;
 mod listings;
 mod modes;
 mod pins;
@@ -28,6 +29,7 @@ pub use bookmarks::{BlockedFolder, Bookmark, Bookmarks, find_bookmarks, read_boo
 pub use client::{Client, SUDO_LIMIT, SudoPrompt};
 pub use edits::{EditFailure, EditStep, EditTracker, FileStamp};
 pub use files::{FileItem, permissions};
+pub use hash::{HashProgress, Hashes, Hashing};
 pub use listings::Listing;
 pub use modes::ModeEdit;
 pub use pins::PinStore;

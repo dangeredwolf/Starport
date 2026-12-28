@@ -15,11 +15,11 @@ use starport_app::{
     ClickAction, ConflictRule, Connection, FileItem, FileOrder, Search, SearchState, SortKey,
     bytes, name_or_count, number, run,
 };
-use starport_core::{EntryKind, Error, ErrorKind, Existing, RemotePath, vault};
+use starport_core::{EntryKind, Error, ErrorKind, Existing, HashAlgorithm, RemotePath, vault};
 use starport_text::{localize, plural, text, text_later};
 
 use crate::{
-    Dragged, apps, drives, kinds,
+    Dragged, apps, drives, hashes, kinds,
     page::Page,
     permissions, questions, settings,
     window::{Window, unparent_when_closed},
@@ -1364,6 +1364,33 @@ impl FileList {
             if let Some(window) = list.window() {
                 window.say(&text!("Copied a link to “{name}”"));
             }
+        });
+    }
+
+    /// A link may lead to a file, which only shows once it is followed.
+    pub fn can_calculate_hashes(&self) -> bool {
+        let is_possible = |kind| matches!(kind, EntryKind::File | EntryKind::Symlink);
+        let selected = self.selected();
+        !selected.is_empty() && selected.iter().all(|node| is_possible(node.item.borrow().kind))
+    }
+
+    pub fn calculate_hashes(&self, algorithm: HashAlgorithm) {
+        let nodes = self.selected();
+        let Some(connection) = self.connection.borrow().clone() else { return };
+        let Some(window) = self.window() else { return };
+        if !self.can_calculate_hashes() {
+            return;
+        }
+        let what = name_or_count(&nodes, |node| node.item.borrow().name.clone());
+        let algorithm_name = algorithm.name();
+        let title = text!("{algorithm} of {what}", algorithm = algorithm_name);
+        let failure = text!("Couldn't calculate the hash of {what}");
+        let paths = nodes.iter().map(|node| node.path.clone()).collect();
+        let hashing = connection.hashing(paths, algorithm);
+        // The dialog gives the focus back to what had it, and the menu that did is gone.
+        self.view.grab_focus();
+        glib::spawn_future_local(async move {
+            hashes::show(&window, &title, &failure, hashing).await;
         });
     }
 

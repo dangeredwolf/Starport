@@ -156,3 +156,23 @@ nonisolated extension Job {
         try await cancellable { try await run(cancellation: $0) }
     }
 }
+
+nonisolated extension Hashing {
+    func calculate() async throws -> Hashes {
+        try await cancellable { try await calculate(cancellation: $0) }
+    }
+}
+
+nonisolated extension HashProgress {
+    var fraction: Double? { permille.map { Double($0) / 1000 } }
+
+    var text: String {
+        isDownloading ? String(localized: "Downloading to calculate the hash…") : String(localized: "Calculating…")
+    }
+}
+
+nonisolated extension Hashes {
+    var origin: String {
+        byServer ? String(localized: "Calculated on the server") : String(localized: "Calculated after downloading")
+    }
+}

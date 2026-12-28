@@ -66,6 +66,7 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.add("Rename", #selector(Window.renameSelection))
         menu.add("Permissions…", #selector(Window.editPermissions))
+        addHashes(to: menu)
         menu.add("Delete…", #selector(Window.deleteSelection), "\u{8}")
         menu.addItem(.separator())
         menu.add("Close", #selector(NSWindow.performClose(_:)), "w")
@@ -142,6 +143,20 @@ enum MainMenu {
         item.action = #selector(Window.showLinks)
     }
 
+    /// The tag is which algorithm it is, counted from 0.
+    private static func addHashes(to menu: NSMenu) {
+        let hashes = NSMenu(title: String(localized: "Calculate Hash"))
+        for (index, algorithm) in hashAlgorithms().enumerated() {
+            hashes.addItem(
+                withTitle: hashName(algorithm: algorithm), action: #selector(Window.calculateHashes), keyEquivalent: ""
+            ).tag = index
+        }
+        let item = menu.add("Calculate Hash", nil)
+        item.submenu = hashes
+        // Afterwards, as a submenu brings an action of its own.
+        item.action = #selector(Window.showHashes)
+    }
+
     static func fileContextMenu() -> NSMenu {
         let menu = NSMenu()
         menu.add("Refresh", #selector(Window.refresh))
@@ -169,6 +184,7 @@ enum MainMenu {
         menu.addItem(.separator())
         menu.add("Copy Path", #selector(Window.copyPath))
         addLinks(to: menu)
+        addHashes(to: menu)
         menu.add("Show in Finder", #selector(Window.showInFinder))
         menu.addItem(.separator())
         menu.add("Pin to Sidebar", #selector(Window.togglePin))

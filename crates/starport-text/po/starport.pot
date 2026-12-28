@@ -59,6 +59,7 @@ msgstr ""
 
 #: apps/linux/src/bookmarks.rs
 #: apps/linux/src/connect.rs
+#: apps/linux/src/hashes.rs
 #: apps/linux/src/questions.rs
 #: apps/linux/src/sync.rs
 #: apps/linux/src/tunnels.rs
@@ -383,6 +384,12 @@ msgstr ""
 #: apps/linux/src/files.rs
 #: apps/windows/Starport.Model/Browser/FileList.cs
 #, python-brace-format
+msgid "Couldn't calculate the hash of {what}"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
 msgid "Couldn't change the permissions of {what}"
 msgstr ""
 
@@ -514,8 +521,43 @@ msgid "_Delete"
 msgstr ""
 
 #: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "{algorithm} of {what}"
+msgstr ""
+
+#: apps/linux/src/files.rs
 #, python-brace-format
 msgid "{count} items"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
+msgid "Calculated after downloading"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
+msgid "Calculated on the server"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
+msgid "Calculating…"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
+msgid "Downloading to calculate the hash…"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+#: apps/linux/src/questions.rs
+msgid "_Close"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+msgid "_Copy"
 msgstr ""
 
 #: apps/linux/src/icons.rs
@@ -642,9 +684,7 @@ msgid "Document"
 msgstr ""
 
 #: apps/linux/src/kinds.rs
-#: apps/linux/src/sync.rs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "Folder"
 msgstr ""
 
@@ -678,6 +718,7 @@ msgstr ""
 #: apps/windows/Starport.Model/Browser/Message.cs
 #: apps/windows/Starport.Model/Connect/Question.cs
 #: apps/windows/Starport/Browser/BrowserView.cs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
 #: apps/windows/Starport/Dialogs/ImportDialog.cs
 #: apps/windows/Starport/Dialogs/PermissionsDialog.cs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
@@ -704,7 +745,9 @@ msgid "In “{folder}” and all folders in it"
 msgstr ""
 
 #: apps/linux/src/page.rs
+#: apps/linux/src/sync.rs
 #: apps/windows/Starport.Model/Browser/Message.cs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "Loading…"
 msgstr ""
 
@@ -880,10 +923,6 @@ msgstr ""
 #: apps/linux/src/questions.rs
 #: apps/windows/Starport/Browser/BrowserView.cs
 msgid "You can temporarily enable sudo operations in this tab."
-msgstr ""
-
-#: apps/linux/src/questions.rs
-msgid "_Close"
 msgstr ""
 
 #: apps/linux/src/questions.rs
@@ -1161,11 +1200,25 @@ msgid "Changes"
 msgstr ""
 
 #: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Choose a folder or select a server above."
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Choose separate folders. Neither can contain the other."
+msgstr ""
+
+#: apps/linux/src/sync.rs
 msgid "Co_mpare"
 msgstr ""
 
 #: apps/linux/src/sync.rs
 msgid "Compare by Size Only"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "Compare folders, then review changes before synchronizing."
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1200,6 +1253,17 @@ msgstr ""
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 #, python-brace-format
 msgid "Delete most files on {place}?"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Destination"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Destination files"
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1264,6 +1328,10 @@ msgid "Nothing Had to Be Done"
 msgstr ""
 
 #: apps/linux/src/sync.rs
+msgid "Open a share or bucket to synchronize."
+msgstr ""
+
+#: apps/linux/src/sync.rs
 #: apps/windows/Starport.Model/Sync/FolderSync.cs
 #, python-brace-format
 msgid "Reading files that look alike: {done} of {all}"
@@ -1321,6 +1389,10 @@ msgid "This deletes all files in this folder, or most of them. Is the folder on 
 msgstr ""
 
 #: apps/linux/src/sync.rs
+msgid "Up One Level"
+msgstr ""
+
+#: apps/linux/src/sync.rs
 #, python-brace-format
 msgid "Update {place}"
 msgstr ""
@@ -1340,21 +1412,15 @@ msgid "What you add, change, or delete on either side is done on the other as we
 msgstr ""
 
 #: apps/linux/src/sync.rs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
-msgid "With"
-msgstr ""
-
-#: apps/linux/src/sync.rs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
-msgid "You will see what is going to happen before anything does."
-msgstr ""
-
-#: apps/linux/src/sync.rs
 msgid "_Back"
 msgstr ""
 
 #: apps/linux/src/sync.rs
 msgid "_Done"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "_Minimize to Transfers"
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1509,6 +1575,11 @@ msgstr ""
 msgid "“{name}”"
 msgstr ""
 
+#: apps/linux/src/sync/listing.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Empty folder"
+msgstr ""
+
 #: apps/linux/src/through.rs
 #: apps/windows/Starport/Dialogs/JumpFields.cs
 msgid "Separate several servers with commas. SSH aliases work as well."
@@ -1581,6 +1652,10 @@ msgstr ""
 
 #: apps/linux/src/transfers.rs
 msgid "Show Problems"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Show Synchronization"
 msgstr ""
 
 #: apps/linux/src/transfers.rs
@@ -1768,6 +1843,10 @@ msgid "Back"
 msgstr ""
 
 #: apps/linux/src/window.rs
+msgid "Calculate _Hash"
+msgstr ""
+
+#: apps/linux/src/window.rs
 msgid "Copy Lin_k"
 msgstr ""
 
@@ -1934,7 +2013,7 @@ msgid "Show in _Enclosing Folder"
 msgstr ""
 
 #: apps/linux/src/window.rs
-msgid "Transfers from and to this server are not finished. They go on the next time you connect to it."
+msgid "Transfers resume when you reconnect. If a folder sync stops, synchronize again to finish it."
 msgstr ""
 
 #: apps/linux/src/window.rs
@@ -2780,6 +2859,10 @@ msgid "Nothing had to be done"
 msgstr ""
 
 #: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Open a share or bucket to sync."
+msgstr ""
+
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
 msgid "Review changes"
 msgstr ""
 
@@ -2800,6 +2883,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: apps/windows/Starport.Model/Transfers/Activity.cs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
 #: apps/windows/Starport/Windows/MainWindow.xaml.cs
 msgid "Close"
 msgstr ""
@@ -3341,6 +3425,10 @@ msgid "Ascending"
 msgstr ""
 
 #: apps/windows/Starport/Browser/Menus.cs
+msgid "Calculate hash"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
 msgid "Choose an app on this PC…"
 msgstr ""
 
@@ -3571,6 +3659,10 @@ msgstr ""
 msgid "Upload folder…"
 msgstr ""
 
+#: apps/windows/Starport/Dialogs/HashDialog.cs
+msgid "Copy"
+msgstr ""
+
 #: apps/windows/Starport/Dialogs/ImportDialog.cs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
@@ -3710,6 +3802,10 @@ msgid "Delete them"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Disconnected"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "If both were changed"
 msgstr ""
 
@@ -3722,7 +3818,15 @@ msgid "Stop synchronizing before you close this window."
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Up"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "What to do"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "You will see what is going to happen before anything does."
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
@@ -3731,10 +3835,6 @@ msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
 msgid "Connect when Starport starts"
-msgstr ""
-
-#: apps/windows/Starport/Dialogs/TunnelDialog.cs
-msgid "Destination"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
@@ -5242,6 +5342,7 @@ msgid "cannot read the local file"
 msgstr ""
 
 #: crates/starport-core/src/s3/upload.rs
+#: crates/starport-core/src/transfer/hash.rs
 #: crates/starport-core/src/transfer/source.rs
 #: crates/starport-core/src/tree/exchange.rs
 #: crates/starport-core/src/tree/place.rs
@@ -5607,6 +5708,14 @@ msgstr ""
 #: crates/starport-core/src/sftp/gateway.rs
 #, python-brace-format
 msgid "could not get through the jump host {name}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/hash.rs
+msgid "calculating the hash"
+msgstr ""
+
+#: crates/starport-core/src/sftp/hash.rs
+msgid "the connection was lost"
 msgstr ""
 
 #: crates/starport-core/src/sftp/keys.rs
@@ -5991,6 +6100,11 @@ msgstr ""
 #: crates/starport-core/src/transfer/download.rs
 #, python-brace-format
 msgid "{local} is not a file name"
+msgstr ""
+
+#: crates/starport-core/src/transfer/hash.rs
+#, python-brace-format
+msgid "{path} is not a file"
 msgstr ""
 
 #: crates/starport-core/src/transfer/source.rs

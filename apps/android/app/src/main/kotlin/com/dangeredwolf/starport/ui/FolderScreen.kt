@@ -544,13 +544,20 @@ private fun SelectionToolbar(model: FolderModel, actions: FileActions) {
         if (single == null && otherServers(model.server).isNotEmpty()) {
             ActionButton(R.drawable.ic_server, localized(R.string.copy_to_server)) { actions.prompt = Prompt.Copy(selected) }
         }
-        if (single != null || actions.canEditPermissions) Box {
+        val canCalculateHashes = actions.canCalculateHashes(selected)
+        if (single != null || actions.canEditPermissions || canCalculateHashes) Box {
             ActionButton(R.drawable.ic_more_vert, localized(R.string.more)) { isMore = true }
             DropdownMenu(isMore, { isMore = false }) {
                 if (single != null) FileMenu(single, model, actions, isShort = true) { isMore = false }
-                else MenuEntry(localized(R.string.permissions), R.drawable.ic_lock) {
-                    isMore = false
-                    actions.askForPermissions(selected)
+                else {
+                    if (actions.canEditPermissions) MenuEntry(localized(R.string.permissions), R.drawable.ic_lock) {
+                        isMore = false
+                        actions.askForPermissions(selected)
+                    }
+                    if (canCalculateHashes) MenuEntry(localized(R.string.calculate_hash), R.drawable.ic_tag) {
+                        isMore = false
+                        actions.prompt = Prompt.Hash(selected)
+                    }
                 }
             }
         }
@@ -609,6 +616,9 @@ fun FileMenu(item: FileItem, model: FolderModel, actions: FileActions, isShort: 
             Entry(localized(R.string.copy_address), R.drawable.ic_link) { actions.copyAddress(item) }
             if (item.kind == EntryKind.FILE && model.connection.session.supportsLinks()) {
                 Entry(localized(R.string.copy_link), R.drawable.ic_link) { actions.prompt = Prompt.Link(item) }
+            }
+            if (actions.canCalculateHashes(listOf(item))) {
+                Entry(localized(R.string.calculate_hash), R.drawable.ic_tag) { actions.prompt = Prompt.Hash(listOf(item)) }
             }
             if (!isShort && !item.isFolder) Entry(localized(R.string.share), R.drawable.ic_share) { actions.share(listOf(item)) }
             if (item.isFolder) PinEntry(model.server, item.path, onClose)
@@ -798,6 +808,7 @@ private fun Prompts(actions: FileActions, model: FolderModel, nav: Navigator) {
             }
         }
         is Prompt.Info -> InfoSheet(prompt.item, model.server, close)
+        is Prompt.Hash -> HashDialog(describe(prompt.items), { actions.hashing(prompt.items, it) }, close)
         is Prompt.Link -> AlertDialog(
             onDismissRequest = close,
             icon = { Symbol(R.drawable.ic_link) },

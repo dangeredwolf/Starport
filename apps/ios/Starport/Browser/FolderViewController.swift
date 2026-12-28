@@ -750,6 +750,17 @@ final class FolderViewController: UICollectionViewController, Commands {
                         ]))
             }
         }
+        // A link may lead to a file, which only shows once it is followed.
+        if items.allSatisfy({ [.file, .symlink].contains($0.kind) }) {
+            sharing.append(
+                UIMenu(
+                    title: String(localized: "Calculate Hash"), image: UIImage(systemName: "number"),
+                    children: hashAlgorithms().map { algorithm in
+                        UIAction(title: hashName(algorithm: algorithm)) { [weak self] _ in
+                            self?.calculateHashes(of: items, algorithm)
+                        }
+                    }))
+        }
         sharing.append(action("Share…", "square.and.arrow.up") { $0.share(items, from: nil) })
         if let item = single, item.isFolder, let path = path(of: item) { sharing.append(pinAction(for: path)) }
         groups.append(sharing)

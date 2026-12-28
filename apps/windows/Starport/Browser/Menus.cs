@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml.Controls;
+using StarportCore;
 
 namespace Starport;
 
@@ -25,6 +26,7 @@ internal static class Menus
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Command.CopyPath.MenuItem(window));
         if (files.CanCopyLink) AddLinks(menu, files);
+        if (files.CanCalculateHashes) AddHashes(menu, files);
         menu.Items.Add(Command.ShowInExplorer.MenuItem(window));
         if (files.Selection.All(item => item.IsFolder))
         {
@@ -73,6 +75,18 @@ internal static class Menus
             links.Items.Add(item);
         }
         menu.Items.Add(links);
+    }
+
+    private static void AddHashes(MenuFlyout menu, FileList files)
+    {
+        var hashes = new MenuFlyoutSubItem { Text = Say("Calculate hash"), Icon = new FontIcon { Glyph = "\uE8EF" } };
+        foreach (var algorithm in Functions.HashAlgorithms())
+        {
+            var item = new MenuFlyoutItem { Text = Functions.HashName(algorithm) };
+            item.Click += (_, _) => files.CalculateHashes(algorithm).Forget();
+            hashes.Items.Add(item);
+        }
+        menu.Items.Add(hashes);
     }
 
     private static void AddPin(MenuFlyout menu, MainWindow window)

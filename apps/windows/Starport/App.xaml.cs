@@ -303,6 +303,9 @@ public sealed partial class App : Application, IUserInterface
     public Task<ModeEdit?> AskForPermissions(string title, ModeEdit edit, Connection? connection) =>
         WindowFor(connection).Dialogs.Show(show => PermissionsDialog.Show(title, edit, show), null, default);
 
+    public Task ShowHashes(string title, Hashing hashing, Connection? connection) =>
+        WindowFor(connection).Dialogs.Show(show => HashDialog.Show(title, hashing, show), false, default);
+
     public async Task<string?> AskWhereToSave(string name, Connection? connection)
     {
         var extension = Path.GetExtension(name);

@@ -42,6 +42,11 @@ public interface IUserInterface
     /// <summary>Which permissions files should have, or <c>null</c> if they should stay as they are.</summary>
     Task<ModeEdit?> AskForPermissions(string title, ModeEdit edit, Connection? connection);
 
+    /// <summary>
+    /// Calculates hashes and shows them until the user has seen enough. Fails if there are none.
+    /// </summary>
+    Task ShowHashes(string title, Hashing hashing, Connection? connection);
+
     /// <summary>Where to save something. Asks whether to replace what is there.</summary>
     Task<string?> AskWhereToSave(string name, Connection? connection);
 

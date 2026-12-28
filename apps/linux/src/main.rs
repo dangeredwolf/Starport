@@ -6,6 +6,7 @@ mod bridge;
 mod connect;
 mod drives;
 mod files;
+mod hashes;
 mod icons;
 mod kinds;
 mod page;
@@ -565,6 +566,7 @@ mod tests {
         window::test_window_behaviors(&ui);
         transfers::test_waiting_transfers(&ui);
         permissions::test_boxes_and_number_agree();
+        hashes::test_dialog();
         settings::test_settings(&ui);
         let main = glib::MainContext::default();
         while main.pending() {

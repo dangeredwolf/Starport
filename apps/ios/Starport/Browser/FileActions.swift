@@ -228,6 +228,16 @@ extension FolderViewController: SudoHost {
         }
     }
 
+    /// Closing what shows them ends the calculation.
+    func calculateHashes(of items: [FileItem], _ algorithm: HashAlgorithm) {
+        guard let connection, !items.isEmpty else { return }
+        let what = Words.nameOrCount(items.map(\.name))
+        let view = HashView(
+            title: String(localized: "\(hashName(algorithm: algorithm)) of \(what)"),
+            hashing: connection.session.hashing(paths: items.compactMap(path), algorithm: algorithm))
+        topmost.present(UIHostingController(rootView: view), animated: true)
+    }
+
     func setPinned(_ folder: RemotePath, _ isPinned: Bool) {
         guard isPinned else { return app.servers.unpin([folder], on: server.id) }
         do {
