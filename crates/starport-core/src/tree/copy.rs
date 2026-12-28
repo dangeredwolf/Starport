@@ -165,7 +165,7 @@ pub(super) async fn copy_as(
         let trail = trail.as_ref();
         let send = |target: RemotePath, expect| async move {
             let progress = |p| share.update(p);
-            copy(from, source, known.clone(), to, &target, expect, trail, progress).await
+            copy(from, source, known.clone(), None, to, &target, expect, trail, progress).await
         };
         let copied = store(&job.destination, existing, expect, send).await;
         if let Some((destination, stored)) = problems.tolerate(source, copied)? {
@@ -314,7 +314,7 @@ async fn copy_single(
                 let trail = ledger.log.trail(origin.path.as_bytes(), true);
                 let trail = trail.as_ref();
                 let stored =
-                    copy(origin.session, origin.path, known, to, &target, expect, trail, progress)
+                    copy(origin.session, origin.path, known, None, to, &target, expect, trail, progress)
                         .await?;
                 finish(target.clone(), stored);
             }
@@ -342,7 +342,7 @@ async fn copy_single(
         let trail = trail.as_ref();
         let progress = |p| share.update(p);
         let known = known.clone();
-        result = copy(origin.session, origin.path, known, to, &target, expect, trail, progress)
+        result = copy(origin.session, origin.path, known, None, to, &target, expect, trail, progress)
             .await
             .map(|stored| (target, stored))
             .map_err(|error| not_agreed(error, existing, is_again));

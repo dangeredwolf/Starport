@@ -229,8 +229,10 @@ impl Pair {
         let mut write = || {
             let tx = db.transaction()?;
             let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+            // Always more than any other, as clocks can be set back.
             let pair: i64 = tx.query_row(
-                "INSERT INTO pairs (first, second, used) VALUES (?1, ?2, ?3)
+                "INSERT INTO pairs (first, second, used) VALUES
+                     (?1, ?2, max(?3, (SELECT coalesce(max(used), 0) + 1 FROM pairs)))
                  ON CONFLICT DO UPDATE SET used = excluded.used RETURNING id",
                 params![self.names[0], self.names[1], now.map_or(0, |now| now.as_nanos() as i64)],
                 |row| row.get(0),
@@ -315,6 +317,12 @@ mod tests {
             // The one that was used last, even if that was just now.
             assert_eq!(memory.local_partner("there").unwrap(), Some(folder));
         }
+        memory.pair("there", &local_identity(Path::new("/a"))).note(&[]).unwrap();
+        assert_eq!(memory.local_partner("there").unwrap(), Some("/a".into()));
+        // As if the clock was set back since.
+        memory.db().execute("UPDATE pairs SET used = used + 1000000000000000000", []).unwrap();
+        memory.pair("there", &local_identity(Path::new("/new"))).note(&[]).unwrap();
+        assert_eq!(memory.local_partner("there").unwrap(), Some("/new".into()));
         memory.pair("there", &local_identity(Path::new("/a"))).note(&[]).unwrap();
         assert_eq!(memory.local_partner("there").unwrap(), Some("/a".into()));
     }

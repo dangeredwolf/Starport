@@ -28,6 +28,10 @@ fn fingerprint((size, modified): &LocalVersion) -> Fingerprint {
     Fingerprint { size: Some(*size), modified: *modified, modified_rounded: false, revision: None }
 }
 
+/// Fails if a file on a server is not the version that somebody has decided about any more. Asked before each
+/// try, as one that was cut off may find another version the next time.
+pub(crate) type SourceCheck<'a> = dyn Fn(&Metadata) -> Result<()> + Send + Sync + 'a;
+
 pub(super) enum Source<'a> {
     Local(LocalSource<'a>),
     Server(ServerSource<'a>),
@@ -44,6 +48,7 @@ pub(super) struct ServerSource<'a> {
     path: &'a RemotePath,
     /// From a listing. Used by the first attempt.
     known: Option<Metadata>,
+    is_expected: Option<&'a SourceCheck<'a>>,
     version: Option<Fingerprint>,
     size: u64,
     /// What the reader has not delivered yet.
@@ -87,11 +92,17 @@ impl<'a> LocalSource<'a> {
 }
 
 impl<'a> ServerSource<'a> {
-    pub(super) fn new(session: &'a Session, path: &'a RemotePath, known: Option<Metadata>) -> Self {
+    pub(super) fn new(
+        session: &'a Session,
+        path: &'a RemotePath,
+        known: Option<Metadata>,
+        is_expected: Option<&'a SourceCheck<'a>>,
+    ) -> Self {
         Self {
             session,
             path,
             known: known.filter(|known| known.kind != EntryKind::Symlink && known.size.is_some()),
+            is_expected,
             version: None,
             size: 0,
             left: 0,
@@ -268,6 +279,9 @@ impl ServerSource<'_> {
                 text!("{path} is a folder", path = self.path),
             ));
         }
+        if let Some(is_expected) = self.is_expected {
+            is_expected(&found)?;
+        }
         let Some(size) = found.size else {
             self.lacks_size = true;
             return Err(Error::new(
@@ -351,7 +365,7 @@ pub(crate) async fn digest(
     progress: impl Fn(u64) + Send + Sync,
 ) -> Result<[u8; 32]> {
     session.enter(path).await?;
-    let mut source = Source::Server(ServerSource::new(session, path, None));
+    let mut source = Source::Server(ServerSource::new(session, path, None, None));
     let mut patience = Patience::new(session);
     let mut hash = Sha256::new();
     let mut position = 0;

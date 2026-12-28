@@ -23,7 +23,8 @@ use crate::{
     Result, Session,
     remote::temporary_name,
     transfer::{
-        copy, digest, download_known, download_over, retry, save_small_file, upload_version,
+        SourceCheck, copy, digest, download_known, download_over, retry, save_small_file,
+        upload_version,
     },
 };
 
@@ -278,53 +279,45 @@ impl Exchange {
         let version = known.fingerprint();
         let found = from.stat().await?;
         check(from, Some(&found), &version)?;
-        let (source, stored) = match (from, target) {
+        // It may change while it is on the way, and trying again could find another version.
+        let check_source = |found: &Metadata| check(from, Some(found), &version);
+        let stored = match (from, target) {
             (Site::Here(local), Site::There(session, path)) => {
                 // If it changes before that is over, the upload fails.
                 let stored = upload_version(session, local, &version, path, expect, progress);
-                (version, stored.await?.fingerprint())
+                stored.await?.fingerprint()
             }
             (Site::There(from, path), Site::There(to, target)) => {
-                let stored = copy(from, path, Some(found), to, target, expect, None, progress);
-                (version, stored.await?.fingerprint())
+                let (known, check) = (Some(found), Some(&check_source as &SourceCheck));
+                let stored =
+                    copy(from, path, known, check, to, target, expect, None, progress).await?;
+                stored.fingerprint()
             }
             (Site::There(session, path), Site::Here(local)) => {
                 let known = Some(found).filter(|found| found.size.is_some());
-                let source = match expect {
+                match expect {
                     Expect::Unchanged(expected) => {
                         let check_target = |path: &Path| check_here(path, &expected);
-                        // It may have changed while it was on the way.
-                        let check_source = |found: &Metadata| check(from, Some(found), &version);
-                        download_over(
-                            session,
-                            path,
-                            local,
-                            known,
-                            check_target,
-                            check_source,
-                            progress,
-                        )
-                        .await?
+                        let check = &check_source;
+                        download_over(session, path, local, known, check_target, check, progress)
+                            .await?;
                     }
                     _ => {
-                        let existing = Existing::Fail;
+                        let (existing, check) =
+                            (Existing::Fail, Some(&check_source as &SourceCheck));
                         download_known(
-                            session, path, local, existing, None, known, false, None, progress,
+                            session, path, local, existing, None, known, check, false, None,
+                            progress,
                         )
-                        .await?
-                        .1
+                        .await?;
                     }
-                };
-                let source = match source.fingerprint().is_same_version(&version) {
-                    Some(false) => source.fingerprint(),
-                    _ => version,
-                };
-                (source, self.stored_here(local).await?)
+                }
+                self.stored_here(local).await?
             }
             (Site::Here(_), Site::Here(_)) => unreachable!("one side is a server"),
         };
         self.sent.fetch_add(1, Relaxed);
-        Ok(Sent { source, stored, is_settled: from.is_settled(&source, started) })
+        Ok(Sent { source: version, stored, is_settled: from.is_settled(&version, started) })
     }
 
     async fn stored_here(&self, local: &Path) -> Result<Fingerprint> {
@@ -609,4 +602,46 @@ async fn is_within(inner: &Site, outer: &Site) -> Result<bool> {
         Site::There(session, path) => remove_probe(session, path).await,
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::fake::Fake;
+
+    #[tokio::test]
+    async fn trying_again_does_not_send_another_version() {
+        let dir = tempfile::tempdir().unwrap();
+        let other = Session::new(Fake::new(|_, _| Ok(())), 2);
+        let targets = [
+            Site::Here(dir.path().join("new")),
+            Site::Here(dir.path().join("old")),
+            Site::There(other, "/new".into()),
+        ];
+        std::fs::write(dir.path().join("old"), "old").unwrap();
+        for target in targets {
+            // Only changes when it is about to be cut off, so that all earlier checks were fine.
+            let mut is_first = true;
+            let fake = Fake::new(move |files, step| {
+                if step == "read /file" && std::mem::take(&mut is_first) {
+                    files.put("/file", "another version", 0);
+                }
+                Ok(())
+            });
+            {
+                let mut state = fake.state.lock().unwrap();
+                state.put("/file", "contents", 1000);
+                state.cut = Some(3);
+            }
+            let from = Site::There(Session::new(fake, 2), "/file".into());
+            let known = from.stat().await.unwrap();
+            let before = target.stat().await.ok().map(|found| found.fingerprint());
+            let exchange = Exchange::open([&from, &target]).await.unwrap();
+            let sent = exchange.send(1, &from, &target, &known, before.as_ref(), |_| {}).await;
+            assert_eq!(sent.unwrap_err().kind, ErrorKind::RemoteChanged, "{target}");
+            assert_eq!(target.stat().await.ok().map(|found| found.fingerprint()), before);
+        }
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1, "something was left behind");
+        assert_eq!(std::fs::read(dir.path().join("old")).unwrap(), b"old");
+    }
 }
