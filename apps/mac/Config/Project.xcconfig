@@ -21,6 +21,16 @@ MARKETING_VERSION = 1.1.0
 CURRENT_PROJECT_VERSION = $(MARKETING_VERSION)
 STARPORT_BUNDLE_IDENTIFIER = com.dangeredwolf.starport
 
+// Whether servers can be synced with iCloud. macOS does not even open apps that claim to be allowed to without
+// a provisioning profile that says so. To turn it on, put STARPORT_ICLOUD = YES in Local.xcconfig, or give it
+// to xcodebuild. See docs/build.md.
+STARPORT_ICLOUD = NO
+STARPORT_ICLOUD_CONTAINER_NO =
+STARPORT_ICLOUD_CONTAINER_YES = iCloud.$(STARPORT_BUNDLE_IDENTIFIER)
+STARPORT_APS_ENVIRONMENT = development
+// Its name, unless Xcode takes care of that.
+STARPORT_PROFILE =
+
 // Runs on this Mac without a developer account. To sign with yours, put CODE_SIGN_IDENTITY and
 // DEVELOPMENT_TEAM in a file called Local.xcconfig next to this one. It is not checked in.
 CODE_SIGN_STYLE = Manual

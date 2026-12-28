@@ -24,6 +24,8 @@
 	<string>Starport needs this to connect to servers on your network.</string>
 	<key>StarportAppGroup</key>
 	<string>$(STARPORT_APP_GROUP)</string>
+	<key>StarportCloudContainer</key>
+	<string>$(STARPORT_ICLOUD_CONTAINER_$(STARPORT_ICLOUD))</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).transfers.*</string>
@@ -82,6 +84,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>processing</string>
+		<string>remote-notification</string>
 	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>

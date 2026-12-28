@@ -32,6 +32,8 @@ final class GeneralPane: SettingsPane {
         addSwitch(
             nil, "Show hidden files", get: { Preferences.showsHiddenFiles }, set: { .showHiddenFiles(value: $0) })
 
+        if CloudSync.container != nil, !AppContext.isTrial { addCloud() }
+
         #if MAC_APP_STORE
         let ssh = SettingButton(title: String(localized: "Choose SSH Folder…"), target: nil, action: nil)
         let forget = SettingButton(title: String(localized: "Forget Folder"), target: nil, action: nil)
@@ -69,6 +71,25 @@ final class GeneralPane: SettingsPane {
         addSwitch(
             nil, "Install updates when I quit", isEnabled: { updates.checksAutomatically },
             get: { updates.installsAutomatically }, change: { updates.installsAutomatically = $0 })
+    }
+
+    private func addCloud() {
+        addSwitch(
+            nil, "Sync with iCloud", isFirst: true, get: { CloudSync.isOn }, change: { CloudSync.isOn = $0 })
+        let usual = String(
+            localized: "Keeps servers and pinned folders the same on your devices. Passwords and SSH keys stay on this Mac.")
+        let note = addNote("Sign in to iCloud in System Settings to start syncing.")
+        let problem = note.stringValue
+        note.stringValue = usual
+        onUpdate { [weak self] in
+            Task {
+                let text = await CloudSync.needsAccount() ? problem : usual
+                guard note.stringValue != text else { return }
+                note.stringValue = text
+                // As high as what it says now.
+                self?.update()
+            }
+        }
     }
 }
 

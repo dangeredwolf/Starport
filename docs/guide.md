@@ -28,6 +28,21 @@ On SFTP and NFS, choose **New Symbolic Link** and enter a name and a server path
 A relative path such as `../photos` starts in the link’s folder. The target can be created
 later. **Show Original** reveals the target. On SFTP, FTP, and NFS you can also change Unix permissions.
 
+### Sync with iCloud
+
+On Mac, iPhone, and iPad, turn on **Sync with iCloud** in **Settings** on each device to share your
+saved servers and pinned folders between them. Changes made offline are combined later. If two devices
+changed the same detail, the last one to connect wins. Servers that are already on several devices
+are matched by their address and starting folder.
+
+Passwords, SSH keys, and the choice of a key stay on each device, so enter or add them once per device.
+Tunnels, transfers, and other settings do not sync. Removing a server removes it from all devices
+that sync. Turning the option off keeps the list as it is on that device. Servers that you remove while it
+is off come back when you turn it on again.
+
+Starport encrypts the server details it stores in iCloud. To delete them, use the iCloud storage settings
+of your device.
+
 ## Copy and move files
 
 Drag files or folders between server tabs or windows, even if the servers use different protocols.

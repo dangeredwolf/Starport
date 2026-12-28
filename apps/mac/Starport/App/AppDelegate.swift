@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var context: AppContext?
     private var windows: [BrowserWindowController] = []
     private var shortcuts: ShortcutSupport?
+    private var cloud: CloudSync?
     private var settings: SettingsWindowController?
     private var menuBarItem: MenuBarItem?
     private(set) var updates: (any Updating)?
@@ -25,6 +26,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             self.context = context
             shortcuts = ShortcutSupport(app: context) { [weak self] in self?.show($0, folder: $1) }
             shortcuts?.register()
+            if !AppContext.isTrial {
+                cloud = CloudSync(
+                    list: context.servers, folder: context.folder,
+                    activation: NSApplication.didBecomeActiveNotification)
+            }
             quitWhenTold()
             Staging.removeLeftovers()
             let transfers = context.transfers

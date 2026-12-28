@@ -74,6 +74,8 @@
 	<false/>
 	<key>NSSupportsSuddenTermination</key>
 	<false/>
+	<key>StarportCloudContainer</key>
+	<string>$(STARPORT_ICLOUD_CONTAINER_$(STARPORT_ICLOUD))</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>
