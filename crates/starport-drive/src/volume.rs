@@ -1209,7 +1209,12 @@ impl Volume {
             } else {
                 let session = self.session();
                 let result = match is_folder {
-                    true => session.remove_dir(&place).await,
+                    true => {
+                        // Unlinking a child can interrupt its upload. Its temporary file
+                        // is removed asynchronously and would make rmdir fail with ENOTEMPTY.
+                        session.swept().await;
+                        session.remove_dir(&place).await
+                    }
                     false => session.remove_file(&place).await,
                 };
                 match self.changed_by(result) {
