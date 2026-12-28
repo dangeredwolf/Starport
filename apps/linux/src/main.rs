@@ -53,6 +53,7 @@ pub struct Ui {
     pub gtk: adw::Application,
     pub app: App,
     windows: RefCell<Vec<Rc<Window>>>,
+    syncs: RefCell<Vec<Rc<sync::SyncDialog>>>,
     /// What is in the tabs of all windows, as tabs can be moved between them.
     pages: RefCell<Vec<Rc<Page>>>,
     /// What is being dragged from one of our windows, to be moved within the server, or copied to another.
@@ -170,6 +171,7 @@ impl Ui {
             gtk: gtk.clone(),
             app,
             windows: RefCell::default(),
+            syncs: RefCell::default(),
             pages: RefCell::default(),
             dragged: RefCell::default(),
             inhibitor: Cell::default(),
@@ -230,6 +232,12 @@ impl Ui {
 
     pub fn is_last(&self) -> bool {
         self.windows.borrow().len() == 1
+    }
+
+    fn syncs_changed(&self, change: Change) {
+        for window in self.windows.borrow().iter() {
+            window.changed(&change);
+        }
     }
 
     fn receive(self: &Rc<Self>, message: Message) {

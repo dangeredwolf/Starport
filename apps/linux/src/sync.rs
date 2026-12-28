@@ -1,5 +1,8 @@
 //! The dialog that keeps two folders the same: what to do, what that comes down to, and how it went.
 
+mod listing;
+
+use listing::Listing;
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
@@ -12,8 +15,8 @@ use std::{
 use adw::prelude::*;
 use gtk::{gio, glib};
 use starport_app::{
-    App, Conflicts, Connection, End, Plan, Reason, Side, SyncAction, SyncMode, SyncOptions,
-    SyncReport, SyncStep, Why, bytes, display_name, number,
+    App, Conflicts, Connection, End, Plan, Reason, SavedServer, Side, SyncAction, SyncMode,
+    SyncOptions, SyncReport, SyncStep, Why, bytes, display_name, number,
 };
 use starport_core::{Error, ErrorKind, RemotePath, Result};
 use starport_text::{plural, text};
@@ -36,7 +39,10 @@ const MOST_PROBLEMS: usize = 100;
 
 type Place = (Arc<Connection>, RemotePath);
 
-struct SyncDialog {
+pub(crate) struct SyncDialog {
+    ui: std::rc::Weak<crate::Ui>,
+    title: adw::WindowTitle,
+    detail: RefCell<String>,
     app: App,
     dialog: adw::Dialog,
     pages: gtk::Stack,
@@ -46,8 +52,18 @@ struct SyncDialog {
     place: Place,
     others: Vec<Place>,
 
-    other: adw::ComboRow,
-    local: adw::ActionRow,
+    servers: Vec<SavedServer>,
+    other: gtk::DropDown,
+    local: gtk::Button,
+    up: gtk::Button,
+    path: gtk::Label,
+    warning: gtk::Label,
+    source: Listing,
+    destination: Listing,
+    remote: RefCell<Option<Place>>,
+    ready: Cell<bool>,
+    loading: Cell<Option<glib::JoinHandle<()>>>,
+    source_task: Cell<Option<glib::JoinHandle<()>>>,
     folder: RefCell<Option<PathBuf>>,
     mode: adw::ComboRow,
     /// Says what the mode means.
@@ -80,31 +96,23 @@ enum Stage {
 /// For the folder in front.
 pub fn present(window: &Rc<Window>) {
     let Some((place, others)) = window.syncables() else { return };
-    let sync = SyncDialog::new(&window.ui().app, place, others);
+    let sync = SyncDialog::new(&window.ui(), place, others);
     sync.next.connect_clicked(glib::clone!(
+        #[weak]
+        sync,
+        #[weak_allow_none]
+        window,
+        move |_| sync.go_on(window)
+    ));
+    sync.local.connect_clicked(glib::clone!(
         #[weak]
         sync,
         #[weak]
         window,
-        move |_| sync.go_on(&window)
+        move |_| sync.choose_folder(&window)
     ));
-    if let Some(choose) = sync.local.activatable_widget().and_downcast::<gtk::Button>() {
-        choose.connect_clicked(glib::clone!(
-            #[weak]
-            sync,
-            #[weak]
-            window,
-            move |_| sync.choose_folder(&window)
-        ));
-    }
-    // It is needed for as long as the dialog is open.
-    let open = Cell::new(Some(sync.clone()));
-    sync.dialog.connect_closed(move |_| {
-        if let Some(sync) = open.take() {
-            sync.stop();
-        }
-    });
-    sync.dialog.present(Some(window.widget()));
+    sync.load_source();
+    sync.reopen(window);
 }
 
 fn strings(texts: &[String]) -> gtk::StringList {
@@ -117,29 +125,50 @@ fn described((connection, folder): &Place) -> String {
 }
 
 impl SyncDialog {
-    fn new(app: &App, place: Place, others: Vec<Place>) -> Rc<Self> {
+    fn new(ui: &Rc<crate::Ui>, place: Place, others: Vec<Place>) -> Rc<Self> {
+        let app = &ui.app;
         let button = |label: String, classes: &[&str]| {
             gtk::Button::builder().label(label).use_underline(true).css_classes(classes).build()
         };
         let mut choices = vec![text!("This computer")];
         choices.extend(others.iter().map(described));
-        let choose = button(text!("C_hoose…"), &[]);
-        choose.set_valign(gtk::Align::Center);
-        let local = adw::ActionRow::builder()
-            .title(text!("Folder"))
-            .activatable_widget(&choose)
-            .use_markup(false)
-            .subtitle_lines(2)
-            .build();
-        local.add_suffix(&choose);
+        let mut servers = app.servers();
+        for connection in app.connections() {
+            let server = connection.server();
+            if !servers.iter().any(|s| s.id == server.id) {
+                servers.push(server);
+            }
+        }
+        for server in &servers {
+            let title = server.title();
+            choices.push(if servers.iter().filter(|s| s.title() == title).count() > 1 {
+                format!("{title} ({})", server.subtitle())
+            } else {
+                title.to_owned()
+            });
+        }
+        let factory = gtk::SignalListItemFactory::new();
+        factory.connect_bind(|_, item| {
+            let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
+            let Some(value) = item.item().and_downcast::<gtk::StringObject>() else { return };
+            let label = line(&value.string(), &[]);
+            label.set_tooltip_text(Some(&value.string()));
+            label.set_hexpand(true);
+            item.set_child(Some(&label));
+        });
+        let other = gtk::DropDown::builder().model(&strings(&choices)).factory(&factory).build();
+        other.update_property(&[gtk::accessible::Property::Label(&text!("Destination"))]);
         let conflicts = [text!("Ask me"), text!("Keep the newer one")];
         let next = button(String::new(), &["suggested-action"]);
         let sync = Rc::new(Self {
             app: app.clone(),
+            ui: Rc::downgrade(ui),
+            title: adw::WindowTitle::new(&text!("Synchronize"), ""),
+            detail: RefCell::default(),
             dialog: adw::Dialog::builder()
                 .title(text!("Synchronize"))
-                .content_width(560)
-                .content_height(600)
+                .content_width(800)
+                .content_height(680)
                 .default_widget(&next)
                 .build(),
             pages: gtk::Stack::builder()
@@ -147,11 +176,17 @@ impl SyncDialog {
                 .build(),
             back: button(String::new(), &[]),
             next,
-            other: adw::ComboRow::builder()
-                .title(text!("With"))
-                .model(&strings(&choices))
-                .build(),
-            local,
+            servers, other,
+            local: button(text!("C_hoose…"), &["flat"]),
+            up: gtk::Button::builder().icon_name("go-up-symbolic").tooltip_text(text!("Up One Level")).css_classes(["flat"]).build(),
+            path: line("", &["caption", "dim-label"]),
+            warning: gtk::Label::builder().wrap(true).css_classes(["warning"]).build(),
+            source: Listing::new(&described(&place), false),
+            destination: Listing::new(&text!("Destination files"), true),
+            remote: RefCell::default(),
+            ready: Cell::default(),
+            loading: Cell::default(),
+            source_task: Cell::default(),
             folder: RefCell::new(app.synced_with(&place.0, &place.1)),
             mode: adw::ComboRow::builder().title(text!("What to Do")).build(),
             rules: adw::PreferencesGroup::new(),
@@ -192,21 +227,70 @@ impl SyncDialog {
     }
 
     fn arrange(self: &Rc<Self>) {
-        let folders = adw::PreferencesGroup::builder()
-            .title(described(&self.place))
-            .description(text!("You will see what is going to happen before anything does."))
-            .build();
-        folders.add(&self.other);
-        folders.add(&self.local);
+        let panes =
+            gtk::Grid::builder().column_homogeneous(true).column_spacing(16).row_spacing(4).build();
+        let source = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        source.append(&gtk::Image::from_icon_name("network-server-symbolic"));
+        let title = line(self.place.0.server().title(), &["heading"]);
+        title.set_tooltip_text(Some(self.place.0.server().title()));
+        source.append(&title);
+        let path = line(&self.place.1.to_string(), &["caption", "dim-label"]);
+        for label in [&path, &self.path] {
+            label.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+            label.set_hexpand(true);
+        }
+        path.set_tooltip_text(Some(&path.label()));
+        let controls = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        controls.append(&self.path);
+        controls.append(&self.local);
+        controls.append(&self.up);
+        panes.attach(&source, 0, 0, 1, 1);
+        panes.attach(&self.other, 1, 0, 1, 1);
+        panes.attach(&path, 0, 1, 1, 1);
+        panes.attach(&controls, 1, 1, 1, 1);
+        panes.attach(&self.source.widget, 0, 2, 1, 1);
+        panes.attach(&self.destination.widget, 1, 2, 1, 1);
+        panes.attach(&self.warning, 0, 3, 2, 1);
+        self.up.connect_clicked(glib::clone!(
+            #[weak(rename_to = sync)]
+            self,
+            move |_| sync.navigate(None)
+        ));
+        self.destination.list.connect_activate(glib::clone!(
+            #[weak(rename_to = sync)]
+            self,
+            move |_, index| {
+                let Some(data) =
+                    sync.destination.entries.item(index).and_downcast::<glib::BoxedAnyObject>()
+                else {
+                    return;
+                };
+                let entry = data.borrow::<listing::Entry>();
+                if entry.folder && !entry.raw.is_empty() {
+                    sync.navigate(Some(&entry.raw));
+                }
+            }
+        ));
         self.rules.add(&self.mode);
         self.rules.add(&self.conflicts);
         let more = adw::PreferencesGroup::new();
         more.add(&self.excludes);
         more.add(&self.trusts_size);
-        let setup = adw::PreferencesPage::new();
-        for group in [&folders, &self.rules, &more] {
-            setup.add(group);
-        }
+        let content = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .spacing(16)
+            .margin_top(12)
+            .margin_bottom(20)
+            .margin_start(20)
+            .margin_end(20)
+            .build();
+        content.append(&panes);
+        content.append(&self.rules);
+        content.append(&more);
+        let setup = gtk::ScrolledWindow::builder()
+            .child(&content)
+            .hscrollbar_policy(gtk::PolicyType::Never)
+            .build();
         self.busy.set_child(Some(&self.bar));
         self.result.set_child(Some(&self.problems));
         self.pages.add_named(&setup, Some("setup"));
@@ -218,6 +302,7 @@ impl SyncDialog {
             .show_start_title_buttons(false)
             .show_end_title_buttons(false)
             .build();
+        header.set_title_widget(Some(&self.title));
         header.pack_start(&self.back);
         header.pack_end(&self.next);
         let view = adw::ToolbarView::new();
@@ -242,16 +327,140 @@ impl SyncDialog {
         ));
     }
 
-    /// `None` as long as no folder was chosen.
+    fn load_source(self: &Rc<Self>) {
+        self.source.message(&text!("Loading…"));
+        let (connection, path) = self.place.clone();
+        let weak = Rc::downgrade(self);
+        self.source_task.set(Some(glib::spawn_future_local(async move {
+            let result = listing::remote(connection, Some(path)).await;
+            let Some(sync) = weak.upgrade() else { return };
+            match result {
+                Ok((_, files)) => sync.source.show(files),
+                Err(error) => sync.source.message(&error.message),
+            }
+        })));
+    }
+
     fn other_side(&self) -> Option<Side> {
-        match (self.other.selected() as usize).checked_sub(1).and_then(|at| self.others.get(at)) {
-            Some((connection, folder)) => Some(Side::There(connection.clone(), folder.clone())),
-            None => self.folder.borrow().clone().map(Side::Here),
+        if !self.ready.get() {
+            return None;
         }
+        if self.other.selected() == 0 {
+            self.folder.borrow().clone().map(Side::Here)
+        } else {
+            self.remote.borrow().clone().map(|(connection, path)| Side::There(connection, path))
+        }
+    }
+
+    fn warning(&self) -> Option<String> {
+        let remote = self.remote.borrow();
+        let (connection, path) = remote.as_ref()?;
+        if connection.is_top_list(path) {
+            return Some(text!("Open a share or bucket to synchronize."));
+        }
+        let (source, folder) = &self.place;
+        if connection.server().is_same_connection(&source.server())
+            && (path.is_inside(folder) || folder.is_inside(path))
+        {
+            return Some(text!("Choose separate folders. Neither can contain the other."));
+        }
+        None
+    }
+
+    fn navigate(self: &Rc<Self>, child: Option<&[u8]>) {
+        let Some((connection, path)) = self.remote.borrow().clone() else { return };
+        let next = child.map_or_else(|| path.parent(), |name| path.join(name));
+        self.load_destination(Some((connection, Some(next))));
+    }
+
+    fn other_changed(self: &Rc<Self>) {
+        let index = self.other.selected() as usize;
+        self.local.set_visible(index == 0);
+        self.up.set_visible(index != 0);
+        if index == 0 {
+            self.load_destination(None);
+        } else if let Some((connection, path)) = self.others.get(index - 1) {
+            self.load_destination(Some((connection.clone(), Some(path.clone()))));
+        } else if let Some(server) = self.servers.get(index - 1 - self.others.len()) {
+            match self.app.open(server) {
+                Ok(connection) => self.load_destination(Some((connection, None))),
+                Err(error) => {
+                    self.reset_destination("");
+                    self.destination.message(&error.message);
+                }
+            }
+        }
+    }
+
+    fn reset_destination(&self, path: &str) {
+        if let Some(task) = self.loading.take() {
+            task.abort();
+        }
+        self.remote.take();
+        self.ready.set(false);
+        self.up.set_sensitive(false);
+        self.path.set_label(path);
+        self.path.set_tooltip_text(Some(path));
+        self.destination.message(&text!("Loading…"));
+        self.refresh_options();
+    }
+
+    fn load_destination(self: &Rc<Self>, remote: Option<(Arc<Connection>, Option<RemotePath>)>) {
+        let local = self.folder.borrow().clone();
+        let path = match &remote {
+            Some((_, path)) => path.as_ref().map(ToString::to_string).unwrap_or_default(),
+            None => local
+                .as_ref()
+                .map(|path| path.display().to_string())
+                .unwrap_or_else(|| text!("Not chosen yet")),
+        };
+        self.reset_destination(&path);
+        // Keep Up available even if opening a child fails.
+        if let Some((connection, Some(path))) = &remote {
+            self.up.set_sensitive(path.parent() != *path);
+            self.remote.replace(Some((connection.clone(), path.clone())));
+        }
+        let weak = Rc::downgrade(self);
+        self.loading.set(Some(glib::spawn_future_local(async move {
+            let result = if let Some((connection, folder)) = remote {
+                listing::remote(connection.clone(), folder)
+                    .await
+                    .map(|(path, files)| (Some((connection, path)), files))
+                    .map_err(|error| error.message)
+            } else if let Some(folder) = local {
+                gio::spawn_blocking(move || listing::local(&folder))
+                    .await
+                    .expect("listing task panicked")
+                    .map(|files| (None, files))
+                    .map_err(|error| error.to_string())
+            } else {
+                Err(text!("Choose a folder or select a server above."))
+            };
+            let Some(sync) = weak.upgrade() else { return };
+            match result {
+                Ok((place, files)) => sync.loaded(place, files),
+                Err(message) => sync.destination.message(&message),
+            }
+        })));
+    }
+
+    fn loaded(&self, place: Option<Place>, files: Vec<listing::Entry>) {
+        if let Some((_, path)) = &place {
+            self.path.set_label(&path.to_string());
+            self.path.set_tooltip_text(Some(&path.to_string()));
+            self.up.set_sensitive(path.parent() != *path);
+        }
+        self.remote.replace(place);
+        self.destination.show(files);
+        self.ready.set(true);
+        self.refresh_options();
     }
 
     /// What the sides are called, which is as much as it takes to tell them apart.
     fn names(&self) -> [String; 2] {
+        if self.other.selected() != 0 && !self.ready.get() {
+            return [self.place.0.server().title().to_owned(), text!("Destination")];
+        }
         let title = |place: &Place| place.0.server().title().to_owned();
         let Some(Side::There(connection, folder)) = self.other_side() else {
             let (server, here) = (title(&self.place), text!("this computer"));
@@ -276,14 +485,11 @@ impl SyncDialog {
         MODES.get(self.mode.selected() as usize).copied().unwrap_or(SyncMode::Both)
     }
 
-    fn other_changed(&self) {
-        self.local.set_visible(self.other.selected() == 0);
-        let folder = self.folder.borrow();
-        self.local.set_subtitle(&match &*folder {
-            Some(folder) => folder.display().to_string(),
-            None => text!("Not chosen yet"),
-        });
-        drop(folder);
+    fn refresh_options(&self) {
+        self.rules.set_sensitive(self.other.selected() == 0 || self.ready.get());
+        let warning = self.warning();
+        self.warning.set_visible(warning.is_some());
+        self.warning.set_label(warning.as_deref().unwrap_or_default());
         let selected = self.mode.selected();
         let names = self.names();
         let labels = MODES.map(|mode| match mode {
@@ -330,13 +536,70 @@ impl SyncDialog {
         }
     }
 
+    pub fn finished(&self) -> bool {
+        self.stage.get() == Stage::Done
+    }
+
+    pub fn involves(&self, connection: &Arc<Connection>) -> bool {
+        self.stage.get() == Stage::Working
+            && (Arc::ptr_eq(&self.place.0, connection)
+                || self
+                    .remote
+                    .borrow()
+                    .as_ref()
+                    .is_some_and(|(other, _)| Arc::ptr_eq(other, connection)))
+    }
+
+    pub fn reopen(self: &Rc<Self>, window: &Window) {
+        if let Some(root) = self.dialog.root().and_downcast::<gtk::Window>() {
+            root.present();
+        } else {
+            // Keep the dialog alive even if another window clears the report.
+            let open = Cell::new(Some(self.clone()));
+            self.dialog.connect_closed(move |_| {
+                if let Some(sync) = open.take()
+                    && sync.stage.get() != Stage::Working
+                {
+                    sync.stop();
+                }
+            });
+            self.dialog.present(Some(window.widget()));
+        }
+    }
+
+    pub fn status(&self) -> starport_app::Status {
+        let title =
+            if self.finished() { self.result.title().to_string() } else { text!("Synchronizing") };
+        starport_app::Status {
+            title: format!("{title} · {}", self.title.subtitle()),
+            detail: self.detail.borrow().clone(),
+            progress: (!self.finished()).then(|| self.bar.fraction()),
+            is_problem: self.result.icon_name().is_some_and(|name| {
+                name == "dialog-error-symbolic" || name == "dialog-warning-symbolic"
+            }),
+        }
+    }
+
     fn show(&self, stage: Stage) {
+        if stage == Stage::Setup {
+            self.title
+                .set_subtitle(&text!("Compare folders, then review changes before synchronizing."));
+        } else if stage == Stage::Comparing {
+            let destination = match self.other_side() {
+                Some(Side::There(connection, path)) => described(&(connection, path)),
+                Some(Side::Here(path)) => path.display().to_string(),
+                None => String::new(),
+            };
+            let route = format!("{} ↔ {destination}", described(&self.place));
+            self.title.set_subtitle(&route);
+        }
+        self.title.set_tooltip_text(Some(&self.title.subtitle()));
         self.stage.set(stage);
         let (page, back, next) = match stage {
             Stage::Setup => ("setup", text!("_Cancel"), text!("Co_mpare")),
             Stage::Comparing => ("busy", text!("_Cancel"), String::new()),
             Stage::Review => ("review", text!("_Back"), text!("_Synchronize")),
-            Stage::Working => ("busy", text!("_Stop"), String::new()),
+            Stage::Working => ("busy", text!("_Stop"), text!("_Minimize to Transfers")),
             Stage::Done => ("done", String::new(), text!("_Done")),
         };
         self.pages.set_visible_child_name(page);
@@ -344,7 +607,7 @@ impl SyncDialog {
         self.back.set_visible(!back.is_empty());
         self.next.set_label(&next);
         self.next.set_visible(!next.is_empty());
-        self.next.set_sensitive(stage != Stage::Setup || self.other_side().is_some());
+        self.next.set_sensitive(stage != Stage::Setup || self.can_compare());
         // Or else Escape would stop it without a question.
         self.dialog.set_can_close(stage != Stage::Working);
     }
@@ -365,10 +628,11 @@ impl SyncDialog {
         }
     }
 
-    fn go_on(self: &Rc<Self>, window: &Rc<Window>) {
+    fn go_on(self: &Rc<Self>, window: Option<Rc<Window>>) {
         match self.stage.get() {
             Stage::Setup => self.compare(),
             Stage::Review => {
+                let Some(window) = window else { return };
                 self.work.replace(Some(glib::spawn_future_local(glib::clone!(
                     #[strong(rename_to = sync)]
                     self,
@@ -380,7 +644,8 @@ impl SyncDialog {
             Stage::Done => {
                 self.dialog.close();
             }
-            Stage::Comparing | Stage::Working => {}
+            Stage::Working => self.dialog.force_close(),
+            Stage::Comparing => {}
         }
     }
 
@@ -438,9 +703,22 @@ impl SyncDialog {
             Some((done, all)) => self.bar.set_fraction(done as f64 / all as f64),
             None => self.bar.pulse(),
         }
+        if self.stage.get() == Stage::Working
+            && let Some(ui) = self.ui.upgrade()
+        {
+            self.detail.replace(text.replace('\n', " · "));
+            ui.syncs_changed(starport_app::Change::Progress);
+        }
+    }
+
+    fn can_compare(&self) -> bool {
+        self.other_side().is_some() && self.warning().is_none()
     }
 
     fn compare(self: &Rc<Self>) {
+        if !self.can_compare() {
+            return;
+        }
         let Some(other) = self.other_side() else { return };
         let sides = [Side::There(self.place.0.clone(), self.place.1.clone()), other];
         self.show(Stage::Comparing);
@@ -505,8 +783,20 @@ impl SyncDialog {
         self.carry_out(sides, plan).await;
     }
 
-    async fn carry_out(self: &Rc<Self>, sides: [Side; 2], plan: Plan) {
+    fn begin_working(self: &Rc<Self>) {
         self.show(Stage::Working);
+        if let Some(ui) = self.ui.upgrade() {
+            ui.syncs.borrow_mut().push(self.clone());
+        }
+        self.cancel_listings();
+        self.source.entries.remove_all();
+        self.destination.entries.remove_all();
+        self.review.lines.remove_all();
+        self.review.order.take();
+    }
+
+    async fn carry_out(self: &Rc<Self>, sides: [Side; 2], plan: Plan) {
+        self.begin_working();
         let work = self.app.synchronize(sides, plan);
         let progress = work.progress();
         let say = move |sync: &Self| {
@@ -577,7 +867,26 @@ impl SyncDialog {
         self.result.set_icon_name(Some(icon));
         self.result.set_title(&title);
         self.result.set_description(Some(&glib::markup_escape_text(&detail)));
+        self.review.plan.take();
+        self.detail.replace(detail);
         self.show(Stage::Done);
+        if let Some(ui) = self.ui.upgrade() {
+            ui.syncs_changed(starport_app::Change::Transfers);
+        }
+    }
+}
+
+impl Drop for SyncDialog {
+    fn drop(&mut self) {
+        self.cancel_listings();
+    }
+}
+
+impl SyncDialog {
+    fn cancel_listings(&self) {
+        for task in [self.loading.take(), self.source_task.take()].into_iter().flatten() {
+            task.abort();
+        }
     }
 }
 
@@ -986,33 +1295,92 @@ pub(crate) fn test_dialog(ui: &Rc<crate::Ui>, dir: &std::path::Path) {
     let connection = ui.app.open(&server).unwrap();
     let place = |folder: &str| (connection.clone(), RemotePath::from(folder));
     let others = vec![place("/srv/backup"), place("/srv/backup/www")];
-    let sync = SyncDialog::new(&ui.app, place("/srv/www"), others);
+    let sync = SyncDialog::new(ui, place("/srv/www"), others);
     assert!(!sync.next.is_sensitive(), "there is no folder yet");
-    sync.folder.replace(Some(dir.into()));
+    let local = dir.join("Documents");
+    std::fs::create_dir_all(local.join("Photos")).unwrap();
+    std::fs::write(local.join("Notes.txt"), "Test").unwrap();
+    sync.folder.replace(Some(local));
     sync.other_changed();
+    let main = glib::MainContext::default();
+    let start = std::time::Instant::now();
+    while !sync.ready.get() {
+        assert!(start.elapsed() < Duration::from_secs(5));
+        main.iteration(false);
+        std::thread::sleep(Duration::from_millis(2));
+    }
     assert!(sync.next.is_sensitive() && sync.local.is_visible());
+    assert_eq!(sync.destination.entries.n_items(), 2);
+    let first = sync.destination.entries.item(0).and_downcast::<glib::BoxedAnyObject>().unwrap();
+    assert!(first.borrow::<listing::Entry>().folder);
     assert_eq!(sync.names()[1], "this computer");
 
     // Folders on the same server go by their own names.
     sync.other.set_selected(1);
     assert!(!sync.local.is_visible());
+    assert!(!sync.next.is_sensitive() && sync.other_side().is_none());
+    let arrive = |path| {
+        if let Some(task) = sync.loading.take() {
+            task.abort();
+        }
+        sync.loaded(Some(place(path)), Vec::new());
+    };
+    for path in ["/srv", "/srv/www", "/srv/www/images"] {
+        arrive(path);
+        assert!(!sync.next.is_sensitive() && sync.warning.is_visible());
+    }
+    arrive("/srv/backup");
+    assert!(sync.next.is_sensitive());
     assert_eq!(sync.names(), ["“www”", "“backup”"]);
+    sync.navigate(Some(b"www"));
+    assert!(!sync.next.is_sensitive());
+    assert_eq!(sync.path.label(), "/srv/backup/www");
+    sync.up.emit_clicked();
+    assert_eq!(sync.path.label(), "/srv/backup");
     sync.other.set_selected(2);
+    arrive("/srv/backup/www");
     assert_eq!(sync.names(), ["“/srv/www”", "“/srv/backup/www”"]);
     sync.other.set_selected(1);
+    arrive("/srv/backup");
     sync.mode.set_selected(3);
     assert!(sync.mode() == SyncMode::Mirror { to: End::Second });
     assert!(!sync.conflicts.is_visible());
     sync.other.set_selected(0);
     assert!(sync.mode() == SyncMode::Mirror { to: End::Second }, "that stays as it is");
+    assert!(sync.remote.borrow().is_none());
+    assert!(!sync.next.is_sensitive());
     sync.excludes.set_text("*.log, cache/");
     assert_eq!(sync.options().excludes, ["*.log", "cache/"]);
 
     sync.show_result(Err(Error::new(ErrorKind::PermissionDenied, "no <b>way</b>")));
     assert_eq!(sync.result.description().unwrap(), "no &lt;b&gt;way&lt;/b&gt;");
     sync.show(Stage::Working);
+    assert!(sync.next.is_visible());
     assert!(!sync.dialog.can_close());
     sync.go_back();
     assert!(sync.stage.get() == Stage::Done && sync.dialog.can_close());
+
+    // Minimizing keeps the sync alive. Only completed reports can be cleared.
+    let window = ui.open_window();
+    sync.reopen(&window);
+    sync.begin_working();
+    sync.say("1 of 2 files", Some((1, 2)));
+    assert_eq!(sync.status().progress, Some(0.5));
+    sync.go_on(None);
+    window.transfer_list().test_clear_syncs(&window, false);
+    let start = std::time::Instant::now();
+    while sync.dialog.root().is_some() {
+        assert!(start.elapsed() < Duration::from_secs(5));
+        main.iteration(false);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert!(sync.stage.get() == Stage::Working);
+    sync.reopen(&window);
+    assert!(sync.dialog.root().is_some());
+    sync.go_back();
+    assert!(sync.finished() && sync.status().progress.is_none());
+    window.transfer_list().test_clear_syncs(&window, true);
+    sync.go_on(None);
+    window.close_for_test();
     ui.app.close(&connection);
 }

@@ -64,12 +64,14 @@ pub struct TransferList {
     pause_all: gio::SimpleAction,
     resume_all: gio::SimpleAction,
     rows: RefCell<Vec<Row>>,
+    syncs: RefCell<Vec<(Rc<crate::sync::SyncDialog>, Line)>>,
     /// Above the others.
     drives: RefCell<Vec<DriveRow>>,
 }
 
 impl TransferList {
-    pub fn new(app: &App) -> Rc<Self> {
+    pub fn new(ui: &Rc<crate::Ui>) -> Rc<Self> {
+        let app = &ui.app;
         let clear = gtk::Button::builder().label(text!("Clear")).css_classes(["flat"]).build();
         let heading = gtk::CenterBox::new();
         let title =
@@ -130,9 +132,12 @@ impl TransferList {
             .popover(&popover)
             .build();
         clear.connect_clicked(glib::clone!(
-            #[strong]
-            app,
+            #[weak]
+            ui,
             move |_| {
+                ui.syncs.borrow_mut().retain(|sync| !sync.finished());
+                ui.syncs_changed(starport_app::Change::Transfers);
+                let app = &ui.app;
                 app.clear_finished_transfers();
                 app.clear_finished_drives();
             }
@@ -148,6 +153,7 @@ impl TransferList {
             pause_all,
             resume_all,
             rows,
+            syncs: RefCell::default(),
             drives,
         });
         transfers.list.connect_row_activated(glib::clone!(
@@ -167,8 +173,49 @@ impl TransferList {
         transfers
     }
 
+    #[cfg(test)]
+    pub fn test_clear_syncs(&self, window: &Rc<Window>, finished: bool) {
+        self.reload(window);
+        assert_eq!(self.syncs.borrow().len(), 1);
+        self.clear.emit_clicked();
+        assert_eq!(self.syncs.borrow().is_empty(), finished);
+    }
+
     /// Transfers were added or removed, or one of them ended, or there is news about drives.
     pub fn reload(&self, window: &Rc<Window>) {
+        let ui = window.ui();
+        let mut previous = self.syncs.take();
+        let mut syncs = Vec::new();
+        for (index, sync) in ui.syncs.borrow().iter().enumerate() {
+            let line = if let Some(at) = previous.iter().position(|(s, _)| Rc::ptr_eq(s, sync)) {
+                previous.remove(at).1
+            } else {
+                let line = Line::new("view-refresh-symbolic");
+                let show = line.button("go-next-symbolic", &text!("Show Synchronization"));
+                let button = self.button.downgrade();
+                show.connect_clicked(glib::clone!(
+                    #[weak]
+                    window,
+                    #[weak]
+                    sync,
+                    move |_| {
+                        if let Some(button) = button.upgrade() {
+                            button.popdown();
+                        }
+                        sync.reopen(&window);
+                    }
+                ));
+                self.list.insert(&line.widget, index as i32);
+                line
+            };
+            syncs.push((sync.clone(), line));
+        }
+        for (_, line) in previous {
+            self.list.remove(&line.widget);
+        }
+        let count = syncs.len();
+        let finished = syncs.iter().any(|(sync, _)| sync.finished());
+        self.syncs.replace(syncs);
         let notes = self.app.drive_notes();
         let mut old = self.drives.take();
         let mut drives = Vec::new();
@@ -177,7 +224,7 @@ impl TransferList {
                 Some(at) => old.remove(at),
                 None => {
                     let row = DriveRow::new(note, window);
-                    self.list.insert(&row.line.widget, index as i32);
+                    self.list.insert(&row.line.widget, (count + index) as i32);
                     row
                 }
             };
@@ -191,7 +238,7 @@ impl TransferList {
         let mut rows = Vec::new();
         for (index, transfer) in transfers.iter().enumerate() {
             let known = old.iter().position(|row| row.transfer.id == transfer.id);
-            let place = (drives.len() + index) as i32;
+            let place = (count + drives.len() + index) as i32;
             let row = match known {
                 Some(at) => {
                     let row = old.remove(at);
@@ -217,10 +264,11 @@ impl TransferList {
         for row in old {
             self.list.remove(&row.line.widget);
         }
-        let is_empty = rows.is_empty() && drives.is_empty();
+        let is_empty = count == 0 && rows.is_empty() && drives.is_empty();
         self.content.set_visible_child_name(if is_empty { "empty" } else { "list" });
         self.clear.set_sensitive(
-            transfers.iter().any(|transfer| transfer.is_clearable())
+            finished
+                || transfers.iter().any(|transfer| transfer.is_clearable())
                 || notes.iter().any(|note| note.is_finished()),
         );
         self.pause_all.set_enabled(transfers.iter().any(|transfer| transfer.can_pause()));
@@ -231,6 +279,9 @@ impl TransferList {
     }
 
     pub fn refresh(&self) {
+        for (sync, line) in self.syncs.borrow().iter() {
+            line.show(&sync.status());
+        }
         for row in self.rows.borrow().iter() {
             row.refresh();
         }
@@ -245,7 +296,7 @@ impl TransferList {
         let needs_user = |row: &Row| row.transfer.need().is_some_and(|need| need != Need::Conflict);
         let is_stuck = notes.iter().any(|note| note.kind == DriveNoteKind::Stuck)
             || self.rows.borrow().iter().any(needs_user);
-        let is_busy = self.app.is_transferring() || self.app.is_sending();
+        let is_busy = self.app.is_syncing() || self.app.is_transferring() || self.app.is_sending();
         for (class, is_so) in [("attention", is_stuck), ("busy", is_busy && !is_stuck)] {
             match is_so {
                 true => self.button.add_css_class(class),

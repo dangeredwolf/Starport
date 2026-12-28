@@ -198,7 +198,7 @@ impl Window {
                 .width_request(280)
                 .build(),
             toasts: adw::ToastOverlay::new(),
-            transfers: TransferList::new(&ui.app),
+            transfers: TransferList::new(ui),
             file_menu,
             editor_menu,
             copy_menu,
@@ -1074,12 +1074,13 @@ impl Window {
             .transfers()
             .iter()
             .any(|transfer| transfer.is_active() && transfer.involves(connection))
+            || self.ui.syncs.borrow().iter().any(|sync| sync.involves(connection))
     }
 
     /// Asks whether to do something that ends transfers.
     async fn confirm_stop(&self, title: &str, action: &str) -> bool {
         let detail = &text!(
-            "Transfers from and to this server are not finished. They go on the next time you connect to it."
+            "Transfers resume when you reconnect. If a folder sync stops, synchronize again to finish it."
         );
         questions::confirm(self, title, detail, action).await
     }
