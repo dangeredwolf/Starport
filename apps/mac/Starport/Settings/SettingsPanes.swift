@@ -3,6 +3,7 @@ import StarportCore
 
 final class GeneralPane: SettingsPane {
     private let updates: (any Updating)?
+    private let activation = Observers()
 
     init(title: String, updates: (any Updating)? = nil) {
         self.updates = updates
@@ -74,6 +75,8 @@ final class GeneralPane: SettingsPane {
     }
 
     private func addCloud() {
+        // The user may have signed in to iCloud in the meantime.
+        activation.observe(NSApplication.didBecomeActiveNotification) { [weak self] _ in self?.update() }
         addSwitch(
             nil, "Sync with iCloud", isFirst: true, get: { CloudSync.isOn }, change: { CloudSync.isOn = $0 })
         let usual = String(

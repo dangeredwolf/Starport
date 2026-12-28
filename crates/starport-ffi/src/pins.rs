@@ -48,4 +48,9 @@ impl PinStore {
     pub fn forget(&self, server: String) -> bool {
         self.0.forget(&server)
     }
+
+    /// Writes them once more. Unlike the others, this returns whether that has worked.
+    pub fn save(&self) -> bool {
+        self.0.save().is_ok()
+    }
 }

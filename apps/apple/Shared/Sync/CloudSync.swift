@@ -74,6 +74,13 @@ final class CloudSync {
 
     /// iCloud usually tells us when there is something new, but makes no promises.
     private func activated() {
+        if sync.needsSaving, engine != nil {
+            // Another one asks again for what this one has got.
+            engine = nil
+            fetching?.cancel()
+            fetching = nil
+            return update()
+        }
         if let lastFetch, lastFetch.duration(to: .now) < .seconds(60) { return }
         fetch()
     }
@@ -97,6 +104,7 @@ final class CloudSync {
 
     /// Now that we know what is there, it can have the rest.
     private func merged() {
+        guard !sync.needsSaving else { return }
         if !sync.state.isMerged {
             engine?.state.add(pendingDatabaseChanges: [.saveZone(Self.zone)])
             sync.change { $0.isMerged = true }
@@ -148,6 +156,8 @@ extension CloudSync: CKSyncEngineDelegate {
         guard syncEngine === engine else { return }
         switch event {
         case .stateUpdate(let update):
+            // It must not go on from here if what it has got until now is not saved.
+            guard !sync.needsSaving else { return }
             sync.change { $0.engine = try? JSONEncoder().encode(update.stateSerialization) }
         case .accountChange(let change):
             accountChanged(change.changeType)
@@ -174,7 +184,7 @@ extension CloudSync: CKSyncEngineDelegate {
             sent(changes, by: syncEngine)
         case .didFetchChanges:
             // There was no connection when we have tried that.
-            if !sync.state.isMerged { fetch() }
+            if !sync.state.isMerged, !sync.needsSaving { fetch() }
         case .willFetchChanges, .willFetchRecordZoneChanges, .didFetchRecordZoneChanges, .willSendChanges,
             .didSendChanges:
             break

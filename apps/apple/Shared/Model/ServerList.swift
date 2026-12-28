@@ -98,6 +98,7 @@ final class ServerList {
     }
 
     /// What another device has made of the list. `folders` has all pins of those servers that may have others now.
+    /// If this fails, some of it may be in effect nevertheless, but gone the next time that the app is started.
     func replace(_ updated: [SavedServer], pins folders: [SavedServer.ID: [RemotePath]]) throws {
         let removed = Set(servers.map(\.id)).subtracting(updated.map(\.id))
         try store(updated)
@@ -109,6 +110,7 @@ final class ServerList {
             for folder in wanted { _ = pins.pin(server: id.uuidString, path: folder) }
         }
         changed()
+        guard pins.save() else { throw CocoaError(.fileWriteUnknown) }
     }
 
     /// To the place that another server has now.

@@ -25,7 +25,7 @@ final class ServerSync {
         /// Whether we have seen all there is in iCloud. Before that, nothing may be sent, or servers that are on
         /// both would be there twice.
         var isMerged = false
-        /// Something did not make it into the list, so everything has to be looked at again.
+        /// Something is from a newer version of the app, so everything has to be looked at again.
         var isIncomplete = false
         /// Whose iCloud it is.
         var account: String?
@@ -48,6 +48,9 @@ final class ServerSync {
     private var seen: Set<UUID> = []
     /// The list tells everybody about what we do to it, which includes us.
     private var isApplying = false
+    /// The list could not be saved. Until that works, nothing goes in either direction, or what is missing in it
+    /// would look like the user has removed it. Whatever was received since has to come again.
+    private(set) var needsSaving = false
 
     init(list: ServerList, folder: URL) {
         self.list = list
@@ -62,6 +65,14 @@ final class ServerSync {
 
     /// Before anything else. Brings back servers that got lost while we were not looking.
     func start() {
+        if needsSaving {
+            do {
+                try list.replace(list.servers, pins: [:])
+                needsSaving = false
+            } catch {
+                NSLog("Still cannot save the list of servers: %@", "\(error)")
+            }
+        }
         let lost = state.entries.filter { !$1.isRemoved && list[$1.local] == nil }
         if !lost.isEmpty {
             var arrivals = Arrivals(state, list)
@@ -91,9 +102,13 @@ final class ServerSync {
         let ids = Set(list.servers.map(\.id))
         let removed = seen.subtracting(ids)
         seen = ids
-        guard state.isMerged else { return ([], []) }
         var next = state
         for (id, entry) in next.entries where removed.contains(entry.local) { next.entries[id]?.isRemoved = true }
+        guard state.isMerged, !needsSaving else {
+            // Nobody could tell later on.
+            if !removed.isEmpty { change { $0 = next } }
+            return ([], [])
+        }
         let known = Set(next.entries.values.lazy.filter { !$0.isRemoved }.map(\.local))
         for id in ids.subtracting(known) {
             // Somebody may have removed it and then saved it again.
@@ -144,6 +159,7 @@ final class ServerSync {
 
     /// What was changed or removed by other devices.
     func receive(_ changes: [Change], removed: [UUID] = []) {
+        guard !needsSaving else { return }
         var arrivals = Arrivals(state, list)
         arrivals.settle()
         var contents: [(change: Change, server: SyncedServer)] = []
@@ -156,13 +172,17 @@ final class ServerSync {
                 arrivals.state.isIncomplete = true
             }
         }
-        // Those that others may lead through come first, or else those would not be recognized.
-        contents.sort {
-            let ways = [$0, $1].map { $0.server.server.through?.count ?? 0 }
-            if ways[0] != ways[1] { return ways[0] < ways[1] }
-            return $0.server.server.title.localizedStandardCompare($1.server.server.title) == .orderedAscending
+        // Those that others lead through come first, or else the others would not be recognized.
+        var waiting = Set(contents.map(\.change.id))
+        while !contents.isEmpty {
+            let next = contents.firstIndex { content in
+                content.server.server.through?.contains { $0.server.map(waiting.contains) ?? false } != true
+            }
+            // If they lead through each other, none of them works anyway.
+            let (change, theirs) = contents.remove(at: next ?? 0)
+            waiting.remove(change.id)
+            arrivals.receive(theirs, id: change.id, record: change.record)
         }
-        for (change, theirs) in contents { arrivals.receive(theirs, id: change.id, record: change.record) }
         for id in removed { arrivals.remove(id) }
         apply(arrivals)
     }
@@ -182,7 +202,7 @@ final class ServerSync {
             change { $0 = arrivals.state }
         } catch {
             NSLog("Cannot save what is new in iCloud: %@", "\(error)")
-            change { $0.isIncomplete = true }
+            needsSaving = true
         }
     }
 }
@@ -332,6 +352,7 @@ private struct Arrivals {
         var entry = state.entries[id] ?? ServerSync.Entry(local: twin(of: theirs, id: id) ?? unused(id))
         // Will be gone from there soon.
         guard !entry.isRemoved else { return }
+        if state.entries[id] == nil, entry.local != id, index(id) == nil { redirect(id, to: entry.local) }
         state.entries[id] = entry
         var merged = theirs
         if let mine = current(id) {
@@ -341,6 +362,19 @@ private struct Arrivals {
         entry.record = record
         entry.isUnreadable = false
         put(merged, id: id, entry: entry)
+    }
+
+    /// Others may have come first that lead through this one.
+    private mutating func redirect(_ id: UUID, to local: UUID) {
+        for (index, server) in servers.enumerated() {
+            guard let through = server.through, through.contains(where: { $0.server == id }) else { continue }
+            servers[index].through = through.map {
+                var jump = $0
+                if jump.server == id { jump.server = local }
+                return jump
+            }
+            hasChanges = true
+        }
     }
 
     mutating func put(_ content: SyncedServer, id: UUID, entry: ServerSync.Entry) {

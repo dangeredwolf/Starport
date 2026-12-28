@@ -83,8 +83,11 @@ private final class Device {
     }
 
     func synchronize() {
-        position = cloud.fetch(sync, from: position)
-        sync.change { $0.isMerged = true }
+        let latest = cloud.fetch(sync, from: position)
+        if !sync.needsSaving {
+            position = latest
+            sync.change { $0.isMerged = true }
+        }
         while cloud.send(sync) {}
     }
 
@@ -198,6 +201,69 @@ extension AppTests {
             phone.synchronize()
             mac.synchronize()
             #expect(mac.list[web.id] == nil && mac.list.servers.count == 2)
+        }
+
+        @Test func serversBehindOthersAreRecognized() throws {
+            func chain() -> [SavedServer] {
+                var servers = ["Root", "Zmiddle", "Aleaf"].map { SavedServer(name: $0, host: $0) }
+                for index in 1...2 {
+                    let id = servers[index - 1].id.uuidString
+                    servers[index].through = [SavedJump(Jump(server: id, host: "", port: nil, user: "", sshKey: nil))]
+                }
+                return servers
+            }
+            let cloud = FakeCloud()
+            let (here, there) = (chain(), chain())
+            let (mac, phone) = (try Device(cloud, here), try Device(cloud, there))
+            for device in [mac, phone, mac] { device.synchronize() }
+            #expect(phone.list.servers == there && mac.list.servers == here && cloud.ids.count == 3)
+
+            // The one on the way comes later, and has another identity here.
+            let late = try Device(cloud, [there[0]])
+            let contents = try here.map { try #require(mac.sync.content($0.id)) }
+            func change(_ index: Int) -> ServerSync.Change {
+                .init(id: here[index].id, content: contents[index], record: Data())
+            }
+            late.sync.receive([change(1)])
+            late.sync.receive([change(0)])
+            #expect(late.list[here[1].id]?.through?.first?.server == there[0].id)
+        }
+
+        @Test func whatCannotBeSavedIsNotRemovedElsewhere() throws {
+            for restarts in [true, false] {
+                let cloud = FakeCloud()
+                let (mac, phone) = (try Device(cloud, [web]), try Device(cloud))
+                mac.synchronize()
+                phone.synchronize()
+                try mac.list.pin([RemotePath("/a")], on: web)
+                mac.synchronize()
+                let blocked = phone.folder.appending(path: "Pins.json")
+                try? FileManager.default.removeItem(at: blocked)
+                try FileManager.default.createDirectory(
+                    at: blocked.appending(path: "x"), withIntermediateDirectories: true)
+                phone.synchronize()
+                #expect(phone.sync.needsSaving && phone.sync.pending().saves.isEmpty)
+                try FileManager.default.removeItem(at: blocked)
+                if restarts { phone.restart() } else { phone.sync.start() }
+                #expect(!phone.sync.needsSaving)
+                for device in [phone, mac] { device.synchronize() }
+                #expect(phone.pins(web) == ["/a"] && mac.pins(web) == ["/a"])
+                phone.restart()
+                #expect(phone.pins(web) == ["/a"])
+            }
+        }
+
+        @Test func removalsBeforeTheFirstMergeCount() throws {
+            let cloud = FakeCloud()
+            let mac = try Device(cloud, [web])
+            mac.synchronize()
+            let phone = try Device(cloud)
+            _ = cloud.fetch(phone.sync, from: 0)
+            try phone.list.remove(web.id)
+            #expect(phone.sync.pending().removals.isEmpty)
+            phone.synchronize()
+            mac.synchronize()
+            #expect(cloud.ids.isEmpty && mac.list.servers.isEmpty && phone.list.servers.isEmpty)
         }
 
         @Test func keysStayWhereTheyAre() throws {

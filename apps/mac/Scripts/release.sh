@@ -80,7 +80,7 @@ END
 }
 
 build() {
-    local certificate key cloud=()
+    local certificate key cloud
     [ -z "$(git status --porcelain)" ] || fail "commit your changes first"
     [ -f "$notes" ] || fail "write what is new into release-notes/$version.md"
     certificate=$(security find-identity -v -p codesigning |
@@ -102,12 +102,14 @@ build() {
         cloud=(STARPORT_ICLOUD=YES STARPORT_APS_ENVIRONMENT=production STARPORT_PROFILE="$profile")
         step "Building Starport $version"
     else
+        # Whatever is in Local.xcconfig is not for this.
+        cloud=(STARPORT_ICLOUD=NO STARPORT_PROFILE=)
         step "Building Starport $version without iCloud, as STARPORT_MAC_PROFILE is not set"
     fi
     xcodebuild archive -quiet -project Starport.xcodeproj -scheme Starport -destination generic/platform=macOS \
         -derivedDataPath build/DerivedData -archivePath "$out/Starport.xcarchive" \
         CODE_SIGN_IDENTITY="$certificate" DEVELOPMENT_TEAM="$team" STARPORT_FEED_URL="$feed_url" \
-        ${cloud[@]+"${cloud[@]}"}
+        "${cloud[@]}"
     # Also signs what is inside of Sparkle, which building does not.
     plutil -create xml1 "$out/export.plist"
     plutil -insert method -string developer-id "$out/export.plist"

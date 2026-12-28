@@ -1,6 +1,7 @@
 //! Folders that the user wants to get to with one click, which apps show next to the servers they are on.
 
 use std::{
+    io,
     path::{Path, PathBuf},
     sync::Mutex,
 };
@@ -111,6 +112,12 @@ impl PinStore {
         self.change(|pins| pins.retain(|pin| !pin.is_on(server)))
     }
 
+    /// Writes them once more, for those who have to know whether that works.
+    pub fn save(&self) -> io::Result<()> {
+        let pins = lock(&self.pins);
+        self.folder.as_ref().map_or(Ok(()), |folder| store::save(folder, NAME, &*pins))
+    }
+
     fn change(&self, change: impl FnOnce(&mut Vec<Pin>)) -> bool {
         // Written while locked, or else an older state might end up on the disk.
         let mut pins = lock(&self.pins);
@@ -168,6 +175,19 @@ mod tests {
         let pins = PinStore::open(folder.path());
         assert_eq!(pins.folders(ONE), paths(&["/srv/www"]));
         assert_eq!(pins.folders(TWO), []);
+    }
+
+    #[test]
+    fn tells_whether_they_are_saved() {
+        let dir = tempfile::tempdir().unwrap();
+        let blocked = dir.path().join("Pins.json");
+        std::fs::create_dir_all(blocked.join("x")).unwrap();
+        let pins = PinStore::open(dir.path());
+        assert!(pins.pin(ONE, &"/etc".into()));
+        assert!(pins.save().is_err());
+        std::fs::remove_dir_all(blocked).unwrap();
+        pins.save().unwrap();
+        assert_eq!(PinStore::open(dir.path()).folders(ONE), paths(&["/etc"]));
     }
 
     #[test]
