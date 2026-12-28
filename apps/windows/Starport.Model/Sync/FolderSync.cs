@@ -226,8 +226,9 @@ public sealed class FolderSync
         var detail = Explain(step);
         if (step.Size > 0) detail += $" – {Format.Size(step.Size)}";
         var isConflict = step.Reason == SyncReason.ChangedOnBoth;
+        // What is not replaced is kept.
         SyncEnd? kept = !isConflict || step.Action is not SyncAction.Copy copy ? null
-            : copy.To == SyncEnd.First ? SyncEnd.Second : SyncEnd.First;
+            : (copy.To == SyncEnd.First) == step.IsOn ? SyncEnd.Second : SyncEnd.First;
         return new(
             step.IsFolder ? step.Name + "/" : step.Name, detail, step.Action is SyncAction.Remove,
             isConflict ? null : step.IsOn, isConflict, kept);
@@ -275,6 +276,7 @@ public sealed class FolderSync
 
     private string Explain(SyncStep step)
     {
+        if (step.Reason == SyncReason.ChangedOnBoth && !step.IsOn) return Say("Changed on both sides");
         string what, place;
         switch (step.Action)
         {

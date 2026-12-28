@@ -567,17 +567,20 @@ impl Plan {
     }
 
     /// Decides about a conflict. With `None`, both files stay as they are. Also changes the direction of
-    /// anything else that both sides have.
+    /// anything else that both sides have, but only one side ever changes with an update or a mirror: to keep
+    /// what is there, the step is turned off.
     pub fn resolve(&mut self, index: usize, keep: Option<End>) {
         let step = &mut self.steps[index];
         if step.items.iter().any(Option::is_none) {
             return;
         }
-        step.action = match keep {
-            Some(end) => Action::Copy { to: end.other() },
-            None => Action::Conflict,
+        (step.action, step.is_on) = match (keep, self.mode) {
+            (None, _) => (Action::Conflict, false),
+            (Some(end), Mode::Update { to } | Mode::Mirror { to }) => {
+                (Action::Copy { to }, end != to)
+            }
+            (Some(end), Mode::Both) => (Action::Copy { to: end.other() }, true),
         };
-        step.is_on = keep.is_some();
     }
 
     /// Whether to carry out a step. Others that are of no use without it, or that it needs, follow along:
@@ -930,6 +933,21 @@ mod tests {
         assert_eq!(plan.copies(End::First), (1, 2));
         plan.resolve(0, None);
         assert!(plan.is_empty());
+    }
+
+    #[test]
+    fn decisions_never_change_the_side_that_is_only_read() {
+        let sides = [snapshot(&[("a", file(1, 0))]), snapshot(&[("a", file(2, 0))])];
+        let options = Options::new(Mode::Update { to: End::Second });
+        let mut plan = plan(&options, sides, &HashMap::new(), &[]);
+        expect(&plan, &[("a", Action::Conflict)]);
+        plan.resolve(0, Some(End::Second));
+        assert!(plan.is_empty(), "both stay as they are");
+        assert_eq!((plan.conflicts(), plan.copies(End::First)), (0, (0, 0)));
+        plan.resolve(0, Some(End::First));
+        assert_eq!(plan.copies(End::Second), (1, 1));
+        plan.resolve(0, None);
+        assert_eq!((plan.is_empty(), plan.conflicts()), (true, 1));
     }
 
     #[test]

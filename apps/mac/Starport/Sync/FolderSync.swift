@@ -218,7 +218,8 @@ final class FolderSync {
         if case .remove = step.action { line.isRemoval = true }
         if step.reason == .changedOnBoth {
             line.isConflict = true
-            if case .copy(let end) = step.action { line.kept = end == .first ? .second : .first }
+            // What is not replaced is kept.
+            if case .copy(let end) = step.action { line.kept = (end == .first) == step.isOn ? .second : .first }
         } else {
             line.isOn = step.isOn
         }
@@ -256,6 +257,7 @@ final class FolderSync {
     var drasticSide: String? { plan?.summary().drastic.map { Self.name(of: $0, in: names) } }
 
     private func explain(_ step: SyncStep) -> String {
+        if step.reason == .changedOnBoth, !step.isOn { return String(localized: "Changed on both sides") }
         let name = { Self.name(of: $0, in: self.names) }
         let what: String
         switch step.action {

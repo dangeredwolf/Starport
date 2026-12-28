@@ -678,6 +678,9 @@ impl Row {
 
 /// What a step does, in words. `names` are those of the two sides.
 fn explained(step: &SyncStep, names: &[String; 2]) -> String {
+    if step.reason == Reason::ChangedOnBoth && !step.is_on {
+        return text!("Changed on both sides");
+    }
     let place = |end: End| &names[end as usize];
     let what = match step.action {
         SyncAction::MakeFolder { on } => text!("New folder on {place}", place = place(on)),
@@ -897,9 +900,11 @@ impl Review {
                 if row.keep.model().is_none() {
                     row.keep.set_model(Some(&strings(&choices)));
                 }
-                row.keep.set_selected(match step.action {
-                    SyncAction::Copy { to: End::Second } => 1,
-                    SyncAction::Copy { to: End::First } => 2,
+                row.keep.set_selected(match (step.action, step.is_on) {
+                    // What is not replaced is kept.
+                    (SyncAction::Copy { to: End::Second }, true)
+                    | (SyncAction::Copy { to: End::First }, false) => 1,
+                    (SyncAction::Copy { .. }, _) => 2,
                     _ => 0,
                 });
             }

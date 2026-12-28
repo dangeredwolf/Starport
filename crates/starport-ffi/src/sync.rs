@@ -454,7 +454,8 @@ impl SyncPlan {
     }
 
     /// Decides about a conflict. Without `keep`, both files stay as they are. Also changes the direction of
-    /// anything else that both sides have.
+    /// anything else that both sides have, but only one side ever changes with an update or a mirror: to keep
+    /// what is there, the step is turned off.
     pub fn resolve(&self, step: u32, keep: Option<SyncEnd>) {
         let mut plan = lock(&self.plan);
         if (step as usize) < plan.steps().len() {
