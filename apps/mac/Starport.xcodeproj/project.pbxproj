@@ -9,24 +9,17 @@
 /* Begin PBXBuildFile section */
 		B00000000000000000000001 /* StarportCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000004 /* StarportCore.swift */; };
 		B00000000000000000000002 /* libStarportCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002 /* libStarportCore.a */; };
-		B10000000000000000000002 /* libStarportCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002 /* libStarportCore.a */; };
 		B00000000000000000000003 /* StarportShare.appex in Embed Extensions */ = {isa = PBXBuildFile; fileRef = F00000000000000000000005 /* StarportShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		B10000000000000000000003 /* StarportShare.appex in Embed Extensions */ = {isa = PBXBuildFile; fileRef = F00000000000000000000005 /* StarportShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B00000000000000000000004 /* Staging.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000006 /* Staging.swift */; };
 		B00000000000000000000005 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = AB0000000000000000000001 /* Sparkle */; };
 		B00000000000000000000020 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000020 /* AppIcon.icon */; };
+		B10000000000000000000002 /* libStarportCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002 /* libStarportCore.a */; };
+		B10000000000000000000003 /* StarportShare.appex in Embed Extensions */ = {isa = PBXBuildFile; fileRef = F00000000000000000000005 /* StarportShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000000000000000000020 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000020 /* AppIcon.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		D00000000000000000000001 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = A00000000000000000000001 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = A00000000000000000000003;
-			remoteInfo = StarportCore;
-		};
-		D10000000000000000000001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = A00000000000000000000001 /* Project object */;
 			proxyType = 1;
@@ -46,6 +39,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = A00000000000000000000005;
 			remoteInfo = StarportShare;
+		};
+		D10000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A00000000000000000000003;
+			remoteInfo = StarportCore;
 		};
 		D10000000000000000000003 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -83,13 +83,13 @@
 
 /* Begin PBXFileReference section */
 		F00000000000000000000001 /* Starport.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Starport.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		F10000000000000000000001 /* Starport.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Starport.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F00000000000000000000002 /* libStarportCore.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libStarportCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		F00000000000000000000003 /* StarportTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StarportTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F00000000000000000000004 /* StarportCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarportCore.swift; sourceTree = "<group>"; };
 		F00000000000000000000005 /* StarportShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StarportShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F00000000000000000000006 /* Staging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Staging.swift; path = ../apple/Shared/Transfers/Staging.swift; sourceTree = SOURCE_ROOT; };
 		F00000000000000000000020 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = AppIcon.icon; path = ../apple/Icon/AppIcon.icon; sourceTree = SOURCE_ROOT; };
+		F10000000000000000000001 /* Starport.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Starport.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -237,34 +237,6 @@
 			productReference = F00000000000000000000001 /* Starport.app */;
 			productType = "com.apple.product-type.application";
 		};
-		A10000000000000000000002 /* StarportStore */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 910000000000000000000020 /* Build configuration list for PBXNativeTarget "StarportStore" */;
-			buildPhases = (
-				C10000000000000000000009 /* Store Info.plist */,
-				C10000000000000000000004 /* Sources */,
-				C10000000000000000000003 /* Frameworks */,
-				C10000000000000000000005 /* Resources */,
-				C10000000000000000000007 /* Embed Extensions */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				D10000000000000000000011 /* PBXTargetDependency */,
-				D10000000000000000000013 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				E00000000000000000000001 /* Starport */,
-				E00000000000000000000005 /* Shared */,
-				E00000000000000000000006 /* Intents */,
-			);
-			name = StarportStore;
-			packageProductDependencies = (
-			);
-			productName = Starport;
-			productReference = F10000000000000000000001 /* Starport.app */;
-			productType = "com.apple.product-type.application";
-		};
 		A00000000000000000000003 /* StarportCore */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 900000000000000000000030 /* Build configuration list for PBXNativeTarget "StarportCore" */;
@@ -320,6 +292,34 @@
 			productReference = F00000000000000000000005 /* StarportShare.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A10000000000000000000002 /* StarportStore */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 910000000000000000000020 /* Build configuration list for PBXNativeTarget "StarportStore" */;
+			buildPhases = (
+				C10000000000000000000009 /* Store Info.plist */,
+				C10000000000000000000004 /* Sources */,
+				C10000000000000000000003 /* Frameworks */,
+				C10000000000000000000005 /* Resources */,
+				C10000000000000000000007 /* Embed Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D10000000000000000000011 /* PBXTargetDependency */,
+				D10000000000000000000013 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E00000000000000000000001 /* Starport */,
+				E00000000000000000000005 /* Shared */,
+				E00000000000000000000006 /* Intents */,
+			);
+			name = StarportStore;
+			packageProductDependencies = (
+			);
+			productName = Starport;
+			productReference = F10000000000000000000001 /* Starport.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -370,6 +370,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C00000000000000000000016 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C10000000000000000000005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -378,27 +385,9 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		C00000000000000000000016 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		C10000000000000000000009 /* Store Info.plist */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = ();
-			inputPaths = ("$(SRCROOT)/Config/Info.plist", "$(SRCROOT)/Scripts/store-info.sh", );
-			name = "Store Info.plist";
-			outputPaths = ("$(DERIVED_FILE_DIR)/Store-Info.plist", );
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "sh \"$SRCROOT/Scripts/store-info.sh\"\n";
-		};
 		C00000000000000000000001 /* Build the Rust core */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -418,6 +407,23 @@
 			shellPath = /bin/bash;
 			shellScript = "\"$SRCROOT/../apple/Scripts/build-core.sh\"\n";
 		};
+		C10000000000000000000009 /* Store Info.plist */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Config/Info.plist",
+				"$(SRCROOT)/Scripts/store-info.sh",
+			);
+			name = "Store Info.plist";
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Store-Info.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "sh \"$SRCROOT/Scripts/store-info.sh\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -430,13 +436,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C00000000000000000000004 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		C10000000000000000000004 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -458,6 +457,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C10000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -465,11 +471,6 @@
 			isa = PBXTargetDependency;
 			target = A00000000000000000000003 /* StarportCore */;
 			targetProxy = D00000000000000000000001 /* PBXContainerItemProxy */;
-		};
-		D10000000000000000000011 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = A00000000000000000000003 /* StarportCore */;
-			targetProxy = D10000000000000000000001 /* PBXContainerItemProxy */;
 		};
 		D00000000000000000000012 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -480,6 +481,11 @@
 			isa = PBXTargetDependency;
 			target = A00000000000000000000005 /* StarportShare */;
 			targetProxy = D00000000000000000000003 /* PBXContainerItemProxy */;
+		};
+		D10000000000000000000011 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A00000000000000000000003 /* StarportCore */;
+			targetProxy = D10000000000000000000001 /* PBXContainerItemProxy */;
 		};
 		D10000000000000000000013 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -497,15 +503,6 @@
 			};
 			name = Debug;
 		};
-		900000000000000000000014 /* StoreDebug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
-			baseConfigurationReferenceRelativePath = Debug.xcconfig;
-			buildSettings = {
-				STARPORT_BUNDLE_IDENTIFIER = com.dangeredwolf.starport.storedebug;
-			};
-			name = StoreDebug;
-		};
 		900000000000000000000012 /* Release */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
@@ -522,6 +519,15 @@
 			};
 			name = AppStore;
 		};
+		900000000000000000000014 /* StoreDebug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Debug.xcconfig;
+			buildSettings = {
+				STARPORT_BUNDLE_IDENTIFIER = com.dangeredwolf.starport.storedebug;
+			};
+			name = StoreDebug;
+		};
 		900000000000000000000021 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
@@ -529,32 +535,6 @@
 			buildSettings = {
 			};
 			name = Debug;
-		};
-		900000000000000000000024 /* StoreDebug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
-			baseConfigurationReferenceRelativePath = App.xcconfig;
-			buildSettings = {
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WRONG_DISTRIBUTION";
-			};
-			name = StoreDebug;
-		};
-		910000000000000000000021 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
-			baseConfigurationReferenceRelativePath = Store.xcconfig;
-			buildSettings = {
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WRONG_DISTRIBUTION";
-			};
-			name = Debug;
-		};
-		910000000000000000000024 /* StoreDebug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
-			baseConfigurationReferenceRelativePath = Store.xcconfig;
-			buildSettings = {
-			};
-			name = StoreDebug;
 		};
 		900000000000000000000022 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -573,22 +553,14 @@
 			};
 			name = AppStore;
 		};
-		910000000000000000000022 /* Release */ = {
+		900000000000000000000024 /* StoreDebug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
-			baseConfigurationReferenceRelativePath = Store.xcconfig;
+			baseConfigurationReferenceRelativePath = App.xcconfig;
 			buildSettings = {
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WRONG_DISTRIBUTION";
 			};
-			name = Release;
-		};
-		910000000000000000000023 /* AppStore */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
-			baseConfigurationReferenceRelativePath = Store.xcconfig;
-			buildSettings = {
-			};
-			name = AppStore;
+			name = StoreDebug;
 		};
 		900000000000000000000031 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -597,14 +569,6 @@
 			buildSettings = {
 			};
 			name = Debug;
-		};
-		900000000000000000000034 /* StoreDebug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
-			baseConfigurationReferenceRelativePath = Core.xcconfig;
-			buildSettings = {
-			};
-			name = StoreDebug;
 		};
 		900000000000000000000032 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -622,13 +586,49 @@
 			};
 			name = AppStore;
 		};
+		900000000000000000000034 /* StoreDebug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Core.xcconfig;
+			buildSettings = {
+			};
+			name = StoreDebug;
+		};
 		900000000000000000000041 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Tests.xcconfig;
 			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V4MZKCA3P6;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = Debug;
+		};
+		900000000000000000000042 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Tests.xcconfig;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V4MZKCA3P6;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = Release;
+		};
+		900000000000000000000043 /* AppStore */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Tests.xcconfig;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V4MZKCA3P6;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = AppStore;
 		};
 		900000000000000000000044 /* StoreDebug */ = {
 			isa = XCBuildConfiguration;
@@ -638,43 +638,27 @@
 			};
 			name = StoreDebug;
 		};
-		900000000000000000000042 /* Release */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
-			baseConfigurationReferenceRelativePath = Tests.xcconfig;
-			buildSettings = {
-			};
-			name = Release;
-		};
-		900000000000000000000043 /* AppStore */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
-			baseConfigurationReferenceRelativePath = Tests.xcconfig;
-			buildSettings = {
-			};
-			name = AppStore;
-		};
 		900000000000000000000051 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Share.xcconfig;
 			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V4MZKCA3P6;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = Debug;
-		};
-		900000000000000000000054 /* StoreDebug */ = {
-			isa = XCBuildConfiguration;
-			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
-			baseConfigurationReferenceRelativePath = Share.xcconfig;
-			buildSettings = {
-			};
-			name = StoreDebug;
 		};
 		900000000000000000000052 /* Release */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Share.xcconfig;
 			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V4MZKCA3P6;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = Release;
 		};
@@ -683,8 +667,78 @@
 			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
 			baseConfigurationReferenceRelativePath = Share.xcconfig;
 			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V4MZKCA3P6;
+				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = AppStore;
+		};
+		900000000000000000000054 /* StoreDebug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Share.xcconfig;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V4MZKCA3P6;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = StoreDebug;
+		};
+		910000000000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Store.xcconfig;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V4MZKCA3P6;
+				INFOPLIST_KEY_CFBundleDisplayName = Starport;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WRONG_DISTRIBUTION";
+			};
+			name = Debug;
+		};
+		910000000000000000000022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Store.xcconfig;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V4MZKCA3P6;
+				INFOPLIST_KEY_CFBundleDisplayName = Starport;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WRONG_DISTRIBUTION";
+			};
+			name = Release;
+		};
+		910000000000000000000023 /* AppStore */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Store.xcconfig;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V4MZKCA3P6;
+				INFOPLIST_KEY_CFBundleDisplayName = Starport;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+			};
+			name = AppStore;
+		};
+		910000000000000000000024 /* StoreDebug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = E00000000000000000000003 /* Config */;
+			baseConfigurationReferenceRelativePath = Store.xcconfig;
+			buildSettings = {
+				INFOPLIST_KEY_CFBundleDisplayName = Starport;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+			};
+			name = StoreDebug;
 		};
 /* End XCBuildConfiguration section */
 
@@ -707,17 +761,6 @@
 				900000000000000000000024 /* StoreDebug */,
 				900000000000000000000022 /* Release */,
 				900000000000000000000023 /* AppStore */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		910000000000000000000020 /* Build configuration list for PBXNativeTarget "StarportStore" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				910000000000000000000021 /* Debug */,
-				910000000000000000000024 /* StoreDebug */,
-				910000000000000000000022 /* Release */,
-				910000000000000000000023 /* AppStore */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -751,6 +794,17 @@
 				900000000000000000000054 /* StoreDebug */,
 				900000000000000000000052 /* Release */,
 				900000000000000000000053 /* AppStore */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		910000000000000000000020 /* Build configuration list for PBXNativeTarget "StarportStore" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				910000000000000000000021 /* Debug */,
+				910000000000000000000024 /* StoreDebug */,
+				910000000000000000000022 /* Release */,
+				910000000000000000000023 /* AppStore */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
