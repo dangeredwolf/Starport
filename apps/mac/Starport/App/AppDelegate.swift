@@ -232,7 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let context else { return .terminateNow }
         // All others go on the next time.
-        let transfers = context.transfers.endingWithApp
+        let transfers = context.transfers.endingWithApp + context.syncs.count
         let warning = QuitWarning(transfers: transfers, unsent: context.edits.unsent.map(\.name) + context.drives.unsent)
         if let warning {
             let alert = NSAlert()
@@ -249,12 +249,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Ends all work, and puts the drives away. That takes a moment, and `done` is called after it.
     private func stop(_ context: AppContext, then done: @escaping () -> Void) {
         context.edits.stop()
+        let syncs = context.syncs
+        syncs.forEach { $0.stop() }
         let drives = context.drives.stop()
         // So that the ports on the servers are free again.
         let tunnels = context.tunnels.stopAll()
         // Without us, Finder would have to wait for nobody. But that is no reason to stay forever.
         Self.finish(within: .seconds(8), then: done) {
             await context.transfers.stop()
+            for sync in syncs { await sync.ended() }
             await tunnels?.value
             await drives?.value
         }

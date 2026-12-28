@@ -37,6 +37,9 @@
     "“%@” is not saved any more" : {
 
     },
+    "“%@” on %@" : {
+      "comment" : "A folder, and the name of its server"
+    },
     "“%@” was changed on the server" : {
 
     },
@@ -54,6 +57,182 @@
     },
     "“Save Again” restores the file on the server. “Discard Mine” moves your copy to the Trash." : {
 
+    },
+    "%lld files copied" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file copied"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files copied"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files to %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld file to %2$@ (%3$@)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld files to %2$@ (%3$@)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files were changed on both sides and need a decision" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file was changed on both sides and needs a decision"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files were changed on both sides and need a decision"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld folders created" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folder created"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folders created"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items deleted" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item deleted"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items deleted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Items Were Left Out" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Item Was Left Out"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Items Were Left Out"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items will be deleted from %@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld item will be deleted from %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld items will be deleted from %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld new folders on %@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld new folder on %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld new folders on %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "(and %lld more problems)" : {
       "comment" : "Follows the first problem",
@@ -366,6 +545,9 @@
     "Ask" : {
 
     },
+    "Ask Me" : {
+
+    },
     "At login:" : {
 
     },
@@ -403,6 +585,12 @@
 
     },
     "Cancel" : {
+
+    },
+    "Changed on both sides" : {
+
+    },
+    "Changes" : {
 
     },
     "Changing the permissions of %@" : {
@@ -465,6 +653,15 @@
     "Command" : {
 
     },
+    "Compare" : {
+
+    },
+    "Compare by size only" : {
+
+    },
+    "Comparing…" : {
+
+    },
     "Connect" : {
 
     },
@@ -508,6 +705,9 @@
 
     },
     "Copy SSH Command" : {
+
+    },
+    "Copy to %@" : {
 
     },
     "Copying %@ to “%@”" : {
@@ -576,6 +776,9 @@
     "Couldn't show the original of “%@”" : {
 
     },
+    "Couldn't Synchronize" : {
+
+    },
     "Couldn't upload %@ to “%@”" : {
 
     },
@@ -616,6 +819,12 @@
 
     },
     "Delete…" : {
+
+    },
+    "Delete from %@" : {
+
+    },
+    "Delete most files on %@?" : {
 
     },
     "Deleted %@" : {
@@ -750,6 +959,9 @@
     "Explicit TLS" : {
 
     },
+    "Faster the first time, but does not notice files that differ and are of the same size." : {
+
+    },
     "File" : {
 
     },
@@ -875,6 +1087,9 @@
     "If a file exists:" : {
 
     },
+    "If both were changed:" : {
+
+    },
     "If the Name Is Taken" : {
 
     },
@@ -914,6 +1129,18 @@
     "Is Folder" : {
 
     },
+    "it is a file on one side and a folder on the other" : {
+
+    },
+    "it is a link" : {
+
+    },
+    "it is neither a file nor a folder" : {
+
+    },
+    "it seems to lead back to a folder that it is in" : {
+
+    },
     "Item on Server" : {
 
     },
@@ -929,6 +1156,9 @@
     "Keep Both" : {
 
     },
+    "Keep Both the Same" : {
+
+    },
     "Keep finished transfers:" : {
 
     },
@@ -941,6 +1171,12 @@
     "Keep in sidebar" : {
 
     },
+    "Keep the Newer One" : {
+
+    },
+    "Keep the One on %@" : {
+
+    },
     "Keeps servers and pinned folders the same on your devices. Passwords and SSH keys stay on this Mac." : {
 
     },
@@ -950,7 +1186,13 @@
     "Laptop" : {
 
     },
+    "Leave out:" : {
+
+    },
     "Leave the endpoint blank for Amazon S3. Starport will ask for the secret key when you connect." : {
+
+    },
+    "Left alone: %@" : {
 
     },
     "Let other devices connect?" : {
@@ -989,6 +1231,9 @@
     "macOS protects the data of other apps, so Starport needs your permission to read them." : {
 
     },
+    "Makes %@ the same as the other side. Files that only exist there are deleted." : {
+
+    },
     "Merge" : {
 
     },
@@ -996,6 +1241,9 @@
 
     },
     "Minimize" : {
+
+    },
+    "Mirror to %@" : {
 
     },
     "Mixed" : {
@@ -1043,6 +1291,9 @@
     "New Folder" : {
 
     },
+    "New folder on %@" : {
+
+    },
     "New SSH Tunnel" : {
 
     },
@@ -1086,6 +1337,12 @@
 
     },
     "None (insecure)" : {
+
+    },
+    "Not chosen yet" : {
+
+    },
+    "Nothing Had to Be Done" : {
 
     },
     "Nothing was replaced." : {
@@ -1259,6 +1516,9 @@
     "Read" : {
 
     },
+    "Reading files that look alike: %@ of %@" : {
+
+    },
     "Recommended for most FTP servers. The server must support TLS." : {
 
     },
@@ -1307,6 +1567,9 @@
     "Replace" : {
 
     },
+    "Replace on %@" : {
+
+    },
     "Replace Theirs" : {
 
     },
@@ -1326,6 +1589,9 @@
 
     },
     "Resume when Starport opens" : {
+
+    },
+    "Review Changes" : {
 
     },
     "Run and Connect" : {
@@ -1368,6 +1634,9 @@
 
     },
     "Select All" : {
+
+    },
+    "Sends new and newer files to %@. Nothing is deleted." : {
 
     },
     "Separate several servers with commas. SSH aliases work as well." : {
@@ -1490,6 +1759,9 @@
     "Starport does not know this server any more. Choose another one." : {
 
     },
+    "Starport keeps track of both sides in it" : {
+
+    },
     "Starport tried these first:\n%@" : {
       "comment" : "Followed by a list"
     },
@@ -1523,6 +1795,9 @@
     "Stopped." : {
 
     },
+    "such a name is not possible on this Mac" : {
+
+    },
     "Such as “/backups/today” or “today”. Relative paths start in the server’s default folder." : {
 
     },
@@ -1536,6 +1811,21 @@
 
     },
     "Sync with iCloud" : {
+
+    },
+    "Synchronize" : {
+
+    },
+    "Synchronize…" : {
+
+    },
+    "Synchronized" : {
+
+    },
+    "Synchronized, Except for Conflicts" : {
+
+    },
+    "Synchronizing…" : {
 
     },
     "Target path" : {
@@ -1580,6 +1870,9 @@
     "The Identity of the Server Was Not Accepted" : {
 
     },
+    "the one there is newer or was changed" : {
+
+    },
     "The passwords are not the same." : {
 
     },
@@ -1595,13 +1888,22 @@
     "There are no new bookmarks. If yours are in another place or on another computer, choose the files." : {
 
     },
+    "there are several by that name" : {
+
+    },
     "There is no app for files of this type. You can choose one with File > Open With." : {
+
+    },
+    "There is nothing to do." : {
 
     },
     "This cannot be undone." : {
 
     },
     "This connection is not encrypted. Others on the network can read the password." : {
+
+    },
+    "This deletes all files in this folder, or most of them. Is the folder on the other side the right one, and is everything there that should be?" : {
 
     },
     "This File Is %@" : {
@@ -1620,6 +1922,12 @@
 
     },
     "This is the jump host on the way to “%@”." : {
+
+    },
+    "this Mac" : {
+      "comment" : "As in “Copy to this Mac”"
+    },
+    "This Mac" : {
 
     },
     "To “%@” on “%@”" : {
@@ -1704,6 +2012,9 @@
     "untitled folder %lld" : {
 
     },
+    "Update %@" : {
+
+    },
     "Update to Starport %@…" : {
 
     },
@@ -1770,13 +2081,28 @@
     "Waiting…" : {
 
     },
+    "was deleted there, but has changed since" : {
+
+    },
     "Welcome to Starport" : {
+
+    },
+    "What to do:" : {
+
+    },
+    "What was done until now stays. Synchronize again to go on with the rest." : {
+
+    },
+    "What you add, change, or delete on either side is done on the other as well. Nothing is deleted the first time." : {
 
     },
     "When connecting:" : {
 
     },
     "Window" : {
+
+    },
+    "With:" : {
 
     },
     "Write" : {
@@ -1792,6 +2118,9 @@
 
     },
     "You May Not Open This Folder" : {
+
+    },
+    "You will see what is going to happen before anything does." : {
 
     },
     "Your changes haven’t uploaded." : {

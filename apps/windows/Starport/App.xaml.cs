@@ -331,7 +331,13 @@ public sealed partial class App : Application, IUserInterface
     /// <summary>Whether the last window may close. Asks if something would be left undone.</summary>
     internal async Task<bool> MayClose(MainWindow window)
     {
-        if (isExiting || windows.Count > 1 && !wantsToExit) return true;
+        if (isExiting) return true;
+        if (window.IsHeldBySync)
+        {
+            wantsToExit = false;
+            return false;
+        }
+        if (windows.Count > 1 && !wantsToExit) return true;
         // Drives stay without a window, and go on with their uploads.
         if (!wantsToExit && (StaysInBackground || WarningFor(Context.Drives.IsInUse ? [] : Context.Drives.Unsent) is null))
             return true;
@@ -353,7 +359,7 @@ public sealed partial class App : Application, IUserInterface
     }
 
     private Question? WarningFor(IReadOnlyList<string> onDrives) => QuitWarning.For(
-        Context.Transfers.WouldBeLost, [.. Context.Edits.Unsent.Select(edit => edit.Name), .. onDrives]);
+        Context.Transfers.WouldBeLost + Context.Syncs, [.. Context.Edits.Unsent.Select(edit => edit.Name), .. onDrives]);
 
     /// <summary>After the last window was closed.</summary>
     private void StayOrExit()

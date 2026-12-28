@@ -21,6 +21,8 @@ final class AppContext {
     private(set) lazy var edits = EditCenter(app: self, folder: folder.appending(path: "Edits"))
     private(set) lazy var drives = DriveCenter(app: self, folder: folder)
     private(set) lazy var tunnels = Tunnels(app: self, folder: folder)
+    /// Folders that are being synchronized right now.
+    var syncs: [FolderSync] = []
     let folder: URL
     /// Whether they go on after the app was closed.
     private let keepsTransfers: Bool

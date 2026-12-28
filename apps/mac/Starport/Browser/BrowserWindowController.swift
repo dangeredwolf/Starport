@@ -17,6 +17,8 @@ final class BrowserWindowController: NSWindowController {
     private var isClosed = false
     /// While the user is being asked whether to enter sudo mode.
     private var entering: Task<Connection, any Error>?
+    /// Belongs to its sheet.
+    private weak var sync: FolderSync?
     private let observers = Observers()
     /// What takes the place of the files because of a search.
     private var shownSearch: MessageView.Content?
@@ -565,6 +567,26 @@ extension BrowserWindowController: NSMenuItemValidation, NSToolbarItemValidation
         }
     }
 
+    /// The folder that is shown. Not as root: files would then belong to somebody else.
+    private var syncPlace: SyncPlace? {
+        guard isReady, let connection = browser.connection, connection.ordinary == nil, let folder = browser.folder,
+            !connection.isTopList(folder) else { return nil }
+        return SyncPlace(connection: connection, folder: folder)
+    }
+
+    @objc func synchronize(_ sender: Any?) {
+        guard let place = syncPlace else { return }
+        var others: [SyncPlace] = []
+        // What other tabs show is most likely what it should be the same as.
+        for case let tab as BrowserWindowController in NSApp.windows.map(\.windowController) where !tab.isClosed {
+            guard let other = tab.syncPlace, !(other == place), !others.contains(where: { $0 == other }) else { continue }
+            others.append(other)
+        }
+        let sync = FolderSync(place, others: others, app: app)
+        self.sync = sync
+        split.presentAsSheet(SyncSheetController(sync))
+    }
+
     @objc func paste(_ sender: Any?) {
         files.upload(FileListViewController.files(on: .general))
     }
@@ -711,6 +733,7 @@ extension BrowserWindowController: NSMenuItemValidation, NSToolbarItemValidation
             browser.connection?.ordinary == nil && isReady && browser.connection?.isEstablished == true && !targetFolders.isEmpty
         case #selector(togglePin): isReady && !targetFolders.isEmpty
         case #selector(goToFolder): browser.folder != nil
+        case #selector(synchronize): syncPlace != nil
         case #selector(newFolder), #selector(upload): isReady && files.canAdd
         case #selector(newSymlink): isReady && files.canAdd && browser.connection?.session.supportsSymlinks() == true
         // There cannot be one in another.
@@ -757,6 +780,7 @@ extension BrowserWindowController: NSWindowDelegate {
         isClosed = true
         files.endSearch()
         browser.exitSudo(reload: false)
+        sync?.stop()
         endOffer()
         quickLook.close()
         browser.stop()

@@ -125,6 +125,11 @@ namespace Starport
             this Session session, string start, string storage, IDriveObserver observer, CancellationToken token) =>
             Cancellable(c => session.StartDrive(start, storage, observer, c), token);
 
+        public static Task<SyncPlan> Compare(this SyncPair pair, SyncOptions options, CancellationToken token) =>
+            Cancellable(c => pair.Compare(options, c), token);
+
+        public static Task<SyncReport> Apply(this SyncPlan plan, CancellationToken token) => Cancellable(plan.Apply, token);
+
         public static Task<Outcome> Run(this Job job, CancellationToken token) => Cancellable(job.Run, token);
     }
 }

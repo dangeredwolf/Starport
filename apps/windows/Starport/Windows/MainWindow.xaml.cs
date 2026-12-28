@@ -238,6 +238,28 @@ public sealed partial class MainWindow : Window
         if (chosen.Count > 0) Try(() => app.Servers.Import(chosen));
     }
 
+    /// <summary>While it is open.</summary>
+    private SyncDialog? syncDialog;
+
+    /// <summary>Whether files are on their way. If so, says that this has to end before the window can close.</summary>
+    internal bool IsHeldBySync => syncDialog?.HoldsWindow() == true;
+
+    private async void Synchronize()
+    {
+        if (Selected is not { } tab || SyncPlace.Of(tab.Browser) is not { } place) return;
+        // What other tabs show is most likely what it should be the same as.
+        var others = host.Windows.SelectMany(window => window.Views).Select(view => SyncPlace.Of(view.Browser))
+            .OfType<SyncPlace>().Where(other => other != place).Distinct().ToList();
+        var sync = new FolderSync(place, others, app);
+        await Dialogs.Show(async show =>
+        {
+            syncDialog = new(sync, AppWindow.Id);
+            try { await syncDialog.Show(show); }
+            finally { syncDialog = null; }
+            return true;
+        }, false, default);
+    }
+
     internal void ShowTransfers()
     {
         if (!transfers.IsOpen && Tools.TransfersButton.XamlRoot is not null) transfers.ShowAt(Tools.TransfersButton);
@@ -289,6 +311,7 @@ public sealed partial class MainWindow : Window
             case Command.Connect: Connect(); break;
             case Command.ImportBookmarks: ImportBookmarks(); break;
             case Command.NewTunnel: EditTunnel(null); break;
+            case Command.Synchronize: Synchronize(); break;
             case Command.Transfers:
                 if (transfers.IsOpen) transfers.Hide();
                 else ShowTransfers();

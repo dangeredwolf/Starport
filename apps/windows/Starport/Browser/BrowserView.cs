@@ -238,6 +238,7 @@ public sealed partial class BrowserView : UserControl
             && Files.Selection.All(item => item.IsFolder),
         Command.Stop => IsBusy,
         Command.NewFolder or Command.Upload or Command.UploadFolder => Browser.IsReady && Files.CanAdd,
+        Command.Synchronize => SyncPlace.Of(Browser) is not null,
         Command.NewSymlink => Browser.IsReady && Files.CanCreateSymlink,
         Command.NewVault => Browser.IsReady && Files.CanCreateVault,
         Command.LockVault => Files.OpenVault is not null,

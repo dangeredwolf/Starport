@@ -68,9 +68,10 @@ Starport should start at login or keep running when you close the last window.
 
 ## Synchronize folders
 
-Available on Linux and on the [command line](cli.md#synchronize-folders). To bring a folder on a server in line
-with one on your computer or on another server, open it and choose **Synchronize…** from the **+** menu. Folders
-in other tabs are offered as the other side.
+Available on Mac, Windows, Linux, and the [command line](cli.md#synchronize-folders). To bring a folder on a server
+in line with one on your computer or on another server, open it and choose **Synchronize…** from the **File** menu
+on Mac, the **More** menu (**…**) on Windows, or the **+** menu on Linux. Folders in other tabs are offered as the
+other side.
 
 | Option | What it does |
 | --- | --- |
@@ -82,7 +83,11 @@ Starport compares the folders and lists every change before it makes any. Clear 
 want. If a file was changed on both sides, choose which one to keep, or leave both alone and decide later.
 
 - Files that are replaced or deleted this way are gone. There is no trash on most servers.
-- If a file changes after you have looked at the list, Starport leaves it alone and says so.
+- If a file changes after you have looked at the list, Starport leaves it alone and says so. The same goes for
+  something that was to be deleted and is on the other side again.
+- If names only differ in case, and one side does not tell them apart, both files stay until you rename one.
+- Some FTP servers only give the minute in which a file was changed. If such a file is less than two days old, it
+  is not deleted when it is gone from the other side, and changes to the other one have to be confirmed.
 - Nothing happens in folders that could not be read. If a whole folder is missing that was there the last time,
   such as on a disk that is not connected, Starport stops instead of deleting everything on the other side.
 - Links and special files are left alone. Permissions are not synchronized, and most servers do not keep the

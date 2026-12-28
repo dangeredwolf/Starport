@@ -20,6 +20,8 @@ public sealed class SharedContext
     public EditCenter Edits { get; }
     public DriveCenter Drives { get; }
     public Tunnels Tunnels { get; }
+    /// <summary>How many folders are being synchronized right now.</summary>
+    public int Syncs { get; internal set; }
 
     /// <summary>The network is not what it was a moment ago, or the computer just woke up.</summary>
     public event Action? NetworkChanged;

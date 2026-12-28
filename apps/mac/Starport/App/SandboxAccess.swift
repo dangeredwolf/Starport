@@ -8,6 +8,8 @@ final class SandboxAccess {
     static let downloads = "downloads"
     static let sshFolder = "ssh-folder"
     static let keys = "keys"
+    /// One for each, so that a folder can still be suggested after others were synchronized.
+    static func sync(_ folder: URL) -> String { "sync-\(folder.path)" }
     static func transfer(_ id: UInt64, upload: Bool) -> String { "\(upload ? "upload" : "download")-\(id)" }
 
     static var usualSSHFolder: URL {
