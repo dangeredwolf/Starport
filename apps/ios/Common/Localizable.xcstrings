@@ -1,6 +1,84 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld folders" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folders"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld folders couldn't be opened and are not included." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folder couldn't be opened and is not included."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folders couldn't be opened and are not included."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Calculating…" : {
+      "comment" : "The size of a folder"
+    },
+    "Change Permissions…" : {
+
+    },
+    "Contains" : {
+
+    },
+    "The server doesn't say how large %lld files are." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The server doesn't say how large %lld file is."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The server doesn't say how large %lld files are."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The size couldn't be calculated: %@" : {
+
+    },
     "“%@”" : {
       "comment" : "The name of a file, folder or server in quotation marks"
     },

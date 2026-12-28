@@ -121,6 +121,10 @@ namespace Starport
         public static Task<SearchState> Changed(this Search search, ulong revision, CancellationToken token) =>
             Cancellable(c => search.Changed(revision, c), token);
 
+        /// <summary>What was added up once that is not the same as before.</summary>
+        public static Task<MeasuredTotals> Changed(this Measure measure, ulong revision, CancellationToken token) =>
+            Cancellable(c => measure.Changed(revision, c), token);
+
         public static Task<Drive> StartDrive(
             this Session session, string start, string storage, IDriveObserver observer, CancellationToken token) =>
             Cancellable(c => session.StartDrive(start, storage, observer, c), token);

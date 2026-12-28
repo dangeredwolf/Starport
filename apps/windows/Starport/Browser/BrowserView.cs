@@ -246,9 +246,8 @@ public sealed partial class BrowserView : UserControl
         Command.ShowInFolder => Browser.IsReady && Files.CanShowInFolder,
         Command.Paste => Browser.IsReady && Files.CanAdd && Drops.CanPaste,
         Command.Rename => Browser.IsReady && Files.CanChange && Files.Selection.Count == 1,
-        Command.Permissions => Browser.IsReady && Files.CanEditPermissions && Files.Selection.Count > 0,
         Command.Delete => Browser.IsReady && Files.CanChange,
-        Command.Open or Command.Download or Command.DownloadTo or Command.CopyPath =>
+        Command.Open or Command.Download or Command.DownloadTo or Command.CopyPath or Command.Properties =>
             Browser.IsReady && Files.Selection.Count > 0,
         Command.OpenInNewTab => Browser.IsReady && Files.Selection is [{ IsFolder: true }],
         Command.SelectAll => Browser.IsReady && Files.Rows.Count > 0,
@@ -283,7 +282,7 @@ public sealed partial class BrowserView : UserControl
             case Command.Download: Files.Download(); break;
             case Command.DownloadTo: DownloadTo(); break;
             case Command.Rename: List.Rename(); break;
-            case Command.Permissions: Files.EditPermissions(); break;
+            case Command.Properties: Files.ShowProperties(); break;
             case Command.Delete: Files.Delete().Forget(); break;
             case Command.CopyPath: CopyPath(); break;
             case Command.NewFolder: Files.NewFolder(); break;

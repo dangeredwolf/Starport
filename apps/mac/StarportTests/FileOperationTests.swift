@@ -281,7 +281,7 @@ extension AppTests {
             try lock(true, "a.txt", on: app.server)
             defer { try? lock(false, "a.txt", on: app.server) }
             try app.select("a.txt")
-            app.controller.editPermissions(nil)
+            app.controller.showInfo(nil)
             let octal = try #require(try await app.sheet().all(NSTextField.self).first { $0.isEditable })
             octal.stringValue = "600"
             octal.delegate?.controlTextDidChange?(
@@ -431,9 +431,9 @@ extension AppTests {
             }
 
             try app.select("a.txt", "b.sh")
-            app.controller.editPermissions(nil)
+            app.controller.showInfo(nil)
             var sheet = try await app.sheet()
-            #expect(sheet.text.contains("Permissions of 2 items"))
+            #expect(sheet.text.contains("2 items Info"))
             #expect(try box("Owner: Read", in: sheet).state == .on)
             #expect(try box("Group: Write", in: sheet).state == .off)
             #expect(try box("Owner: Execute", in: sheet).state == .mixed)
@@ -445,7 +445,7 @@ extension AppTests {
             try await eventually("they are shown") { try app.node("a.txt").item.permissions == "rw-rw-r--" }
 
             try app.select("a.txt")
-            app.controller.editPermissions(nil)
+            app.controller.showInfo(nil)
             sheet = try await app.sheet()
             let octal = try #require(sheet.all(NSTextField.self).first { $0.isEditable })
             #expect(octal.stringValue == "664")
@@ -457,6 +457,26 @@ extension AppTests {
             #expect(try box("Group: Read", in: sheet).state == .off)
             try await app.press("Apply")
             try await eventually("it is changed") { try app.server.mode("a.txt") == 0o600 }
+        }
+
+        @Test func infoAddsUpWhatIsInFolders() async throws {
+            let app = try await app(["a.txt": "12345", "folder/b": "bb", "folder/inner/c": "c"])
+            try app.select("folder")
+            app.controller.showInfo(nil)
+            let sheet = try await app.sheet()
+            #expect(sheet.text.contains("“folder” Info"))
+            try await eventually("all of it is added up") {
+                sheet.text.contains("3 bytes") && sheet.text.contains("2 files, 1 folder")
+            }
+            try await app.press("Cancel")
+
+            try app.select("a.txt", "folder")
+            app.controller.showInfo(nil)
+            let both = try await app.sheet()
+            try await eventually("all of it is added up") {
+                both.text.contains("8 bytes") && both.text.contains("3 files, 2 folders")
+            }
+            try await app.press("Cancel")
         }
 
         @Test func renaming() async throws {

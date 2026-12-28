@@ -302,6 +302,7 @@
         <item quantity="other">%2$s (%1$s bytes)</item>
     </plurals>
     <string name="permissions">Permissions</string>
+    <string name="change_permissions">Change permissions</string>
     <string name="kind">Kind</string>
     <string name="size">Size</string>
     <string name="modified">Modified</string>
@@ -392,6 +393,25 @@
         <item quantity="other">%1$s results</item>
     </plurals>
     <string name="the_first_results">The first %1$s results</string>
+    <plurals name="folder_count">
+        <item quantity="one">%1$s folder</item>
+        <item quantity="other">%1$s folders</item>
+    </plurals>
+    <!-- How many files and how many folders there are in a folder, such as “3 files, 2 folders” -->
+    <string name="files_and_folders">%1$s, %2$s</string>
+    <!-- Followed by how many files and folders -->
+    <string name="contains">Contains</string>
+    <!-- The size of a folder, until some of it is known -->
+    <string name="calculating">Calculating…</string>
+    <string name="the_size_could_not_be_calculated">The size couldn\'t be calculated: %1$s</string>
+    <plurals name="folders_could_not_be_opened">
+        <item quantity="one">%1$s folder couldn\'t be opened and is not included.</item>
+        <item quantity="other">%1$s folders couldn\'t be opened and are not included.</item>
+    </plurals>
+    <plurals name="files_without_a_size">
+        <item quantity="one">The server doesn\'t say how large %1$s file is.</item>
+        <item quantity="other">The server doesn\'t say how large %1$s files are.</item>
+    </plurals>
     <plurals name="folders_could_not_be_searched">
         <item quantity="one">%1$s folder couldn\'t be searched</item>
         <item quantity="other">%1$s folders couldn\'t be searched</item>

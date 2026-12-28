@@ -11,7 +11,7 @@ namespace Starport;
 internal enum Command
 {
     Back, Forward, Up, Home, Refresh, Stop, EditAddress, Search,
-    Open, OpenInNewTab, OpenInEditor, ShowOriginal, ShowInFolder, Download, DownloadTo, Rename, Permissions, Delete, CopyPath,
+    Open, OpenInNewTab, OpenInEditor, ShowOriginal, ShowInFolder, Download, DownloadTo, Rename, Delete, CopyPath, Properties,
     NewFolder, NewSymlink, NewVault, LockVault, Upload, UploadFolder, Paste, SelectAll,
     Connect, ImportBookmarks, NewTunnel, Disconnect, Synchronize, ShowInExplorer, OpenShell, Pin, Transfers, Sidebar,
     HiddenFiles, FoldersOnTop, Compact,
@@ -93,9 +93,10 @@ internal static class Commands
         [Command.Download] = new(Say("Download"), "\uE896", new Shortcut(VirtualKey.D, ctrl)),
         [Command.DownloadTo] = new(Say("Download to…"), "\uE838", new Shortcut(VirtualKey.D, ctrl | shift)),
         [Command.Rename] = new(Say("Rename"), "\uE8AC", new Shortcut(VirtualKey.F2, IsGlobal: false)),
-        [Command.Permissions] = new(Say("Permissions…"), "\uE72E"),
         [Command.Delete] = new(Say("Delete"), "\uE74D", new Shortcut(VirtualKey.Delete, IsGlobal: false)),
         [Command.CopyPath] = new(Say("Copy path"), "\uE8C8", new Shortcut(VirtualKey.C, ctrl | shift, false)),
+
+        [Command.Properties] = new(Say("Properties"), "\uE946", new Shortcut(VirtualKey.Enter, alt, false)),
 
         [Command.NewSymlink] = new(Say("New symbolic link…"), "\uE71B"),
         [Command.NewVault] = new(Say("New vault…"), "\uE72E"),

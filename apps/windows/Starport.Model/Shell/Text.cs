@@ -22,7 +22,7 @@ public static class Format
 
     public static string Count(ulong count) => count.ToString("N0", CultureInfo.CurrentCulture);
 
-    private static string Bytes(ulong bytes)
+    public static string Bytes(ulong bytes)
     {
         var count = Count(bytes);
         return Say(bytes, $"{count} byte", $"{count} bytes");

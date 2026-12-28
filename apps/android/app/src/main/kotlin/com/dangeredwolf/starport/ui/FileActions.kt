@@ -67,7 +67,7 @@ class FileActions(private val stage: Stage, private val model: FolderModel, priv
         data class Move(val items: List<FileItem>) : Prompt
         /** To another server. */
         data class Copy(val items: List<FileItem>) : Prompt
-        data class Info(val item: FileItem) : Prompt
+        data class Info(val items: List<FileItem>) : Prompt
         data class Link(val item: FileItem) : Prompt
         data class NoApp(val item: FileItem) : Prompt
     }
