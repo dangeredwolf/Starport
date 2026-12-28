@@ -447,6 +447,12 @@ public sealed class FileOperationTests
         app.Files.NewSymlink("broken", "nested/missing.txt");
         await TestServer.Eventually("broken appears", () => app.Rows.Contains("broken"));
 
+        var session = app.Browser.Connection!.Session;
+        Assert.AreEqual(app.Server.PathOf("same.txt"),
+            await session.Resolve(app.Server.PathOf("to-same"), CancellationToken.None));
+        Assert.AreEqual(app.Server.PathOf("nested/real.txt"),
+            await session.Resolve(app.Server.PathOf("to-nested"), CancellationToken.None));
+
         app.Select("same.txt");
         Assert.IsFalse(app.Files.CanShowOriginal);
         app.Select("to-same");

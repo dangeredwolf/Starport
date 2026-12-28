@@ -51,8 +51,14 @@ nonisolated struct FileOrder: Equatable, Sendable {
     /// Off the main thread, as comparing names the way Finder does takes a while.
     @concurrent
     func sort(_ items: [FileItem]) async -> [FileItem] {
+        await sortedIndices(of: items).map { items[$0] }
+    }
+
+    @concurrent
+    func sortedIndices(of items: [FileItem]) async -> [Int] {
         let kinds = key == .kind ? FileKinds.names(for: items) : [:]
-        return items.sorted { a, b in
+        return items.indices.sorted { left, right in
+            let (a, b) = (items[left], items[right])
             if foldersOnTop, a.isFolder != b.isFolder { return a.isFolder }
             let order: ComparisonResult = switch key {
             case .name: .orderedSame

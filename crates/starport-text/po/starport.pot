@@ -5069,6 +5069,13 @@ msgid "downloading"
 msgstr ""
 
 #: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+msgid "finishing the download"
+msgstr ""
+
+#: crates/starport-core/src/sftp/bulk.rs
 #: crates/starport-core/src/transfer/upload.rs
 msgid "finishing the upload"
 msgstr ""
@@ -5224,6 +5231,12 @@ msgstr ""
 #: crates/starport-core/src/sftp/mod.rs
 #, python-brace-format
 msgid "this server does not offer SFTP to this account ({error})"
+msgstr ""
+
+#: crates/starport-core/src/sftp/mod.rs
+#: crates/starport-core/src/vault/tree.rs
+#, python-brace-format
+msgid "{path}: too many links that lead to each other"
 msgstr ""
 
 #: crates/starport-core/src/sftp/proxy.rs
@@ -5476,12 +5489,6 @@ msgstr ""
 #: crates/starport-core/src/smb/stream.rs
 #, python-brace-format
 msgid "{path}: the connection was lost"
-msgstr ""
-
-#: crates/starport-core/src/stream.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/transfer/source.rs
-msgid "finishing the download"
 msgstr ""
 
 #: crates/starport-core/src/tcp.rs
@@ -5909,11 +5916,6 @@ msgstr ""
 #: crates/starport-core/src/webdav/mod.rs
 #, python-brace-format
 msgid "{path} is not a folder"
-msgstr ""
-
-#: crates/starport-core/src/vault/tree.rs
-#, python-brace-format
-msgid "{path}: too many links that lead to each other"
 msgstr ""
 
 #: crates/starport-core/src/webdav/http.rs

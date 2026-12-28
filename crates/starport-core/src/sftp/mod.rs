@@ -1447,7 +1447,38 @@ impl Remote for SftpRemote {
         let Some(first) = name.files.into_iter().next() else {
             return Err(self.error(path, SftpError::UnexpectedBehavior("no file".into())));
         };
-        Ok(RemotePath::new(first.filename.into_bytes()))
+        let mut resolved = RemotePath::new(first.filename.into_bytes());
+        // Win32-OpenSSH can canonicalize the spelling without following the final link.
+        // READLINK returns either a relative name or an SFTP absolute path (/C:/...).
+        if self.channel.connection.is_windows_openssh && path.file_name().is_some() {
+            let mut followed = 0;
+            while self.stat(&resolved).await?.kind == EntryKind::Symlink {
+                if followed == 40 {
+                    return Err(Error::new(
+                        ErrorKind::InvalidInput,
+                        text!("{path}: too many links that lead to each other"),
+                    ));
+                }
+                followed += 1;
+                let reply = match self.raw_metadata().readlink(sftp_path(&resolved)).await {
+                    Ok(reply) => reply,
+                    Err(e) => return Err(self.fail(&resolved, e).await),
+                };
+                let Some(link) = reply.files.into_iter().next() else {
+                    return Err(
+                        self.error(&resolved, SftpError::UnexpectedBehavior("no link".into()))
+                    );
+                };
+                let target = link.filename.into_bytes();
+                resolved = if target.starts_with(b"/") {
+                    RemotePath::new(target)
+                } else {
+                    resolved.parent().join(target)
+                }
+                .normalized();
+            }
+        }
+        Ok(resolved)
     }
 
     async fn space(&mut self, folder: &RemotePath) -> Result<Option<Space>> {

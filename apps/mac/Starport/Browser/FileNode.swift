@@ -8,6 +8,7 @@ final class FileNode: NSObject {
     /// Set only for the folder being shown and what a search has found, which all other paths are
     /// derived from.
     private let root: RemotePath?
+    private var revision = 0
     /// In order. `nil` until loaded.
     private(set) var children: [FileNode]?
     /// The children that are not filtered out.
@@ -50,6 +51,7 @@ final class FileNode: NSObject {
     /// Takes over a new listing. Nodes of things that are still there stay the same, which keeps
     /// folders open.
     func update(_ items: [FileItem]) {
+        revision += 1
         let old = Dictionary(
             (children ?? []).map { (Key($0.item), $0) }
         ) { first, _ in first }
@@ -62,6 +64,17 @@ final class FileNode: NSObject {
         }
     }
 
+    /// Sorting changes only the order. Keep the nodes and their expanded subtrees.
+    func rearrange(_ order: FileOrder, ifCurrent: () -> Bool) async -> Bool {
+        guard let children else { return false }
+        let before = revision
+        let indices = await order.sortedIndices(of: children.map(\.item))
+        guard revision == before, ifCurrent() else { return false }
+        self.children = indices.map { children[$0] }
+        revision += 1
+        return true
+    }
+
     /// Decides anew what is visible, here and further down.
     func filter(_ isIncluded: (FileItem) -> Bool) {
         visible = (children ?? []).filter { isIncluded($0.item) }
@@ -70,7 +83,12 @@ final class FileNode: NSObject {
 
     /// This and everything loaded further down.
     var loadedFolders: [FileNode] {
-        children.map { [self] + $0.flatMap(\.loadedFolders) } ?? []
+        guard let children else { return [] }
+        var folders = [self]
+        for child in children where child.children != nil {
+            folders.append(contentsOf: child.loadedFolders)
+        }
+        return folders
     }
 }
 

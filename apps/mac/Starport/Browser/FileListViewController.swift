@@ -223,15 +223,16 @@ final class FileListViewController: NSViewController {
     }
 
     private func update(_ node: FileNode, with sorted: [FileItem]) {
-        // Without anything new, there is no reason to interrupt whoever is typing a name.
-        if isEditingName, node.children?.map(\.item) == sorted { return onChange() }
+        // An unchanged listing needs neither a new node index nor an outline reload.
+        if node.children?.elementsEqual(sorted, by: { $0.item == $1 }) == true { return onChange() }
         node.update(sorted)
         node.filter(isIncluded)
         reload(node)
     }
 
-    private func isIncluded(_ item: FileItem) -> Bool {
-        Preferences.showsHiddenFiles || !item.isHidden
+    private var isIncluded: (FileItem) -> Bool {
+        let showHidden = Preferences.showsHiddenFiles
+        return { showHidden || !$0.isHidden }
     }
 
     private func applyFilter() {
@@ -272,10 +273,11 @@ final class FileListViewController: NSViewController {
         Task {
             if let search, let searchState { await show(searchState, of: search) }
             for node in root.loadedFolders + found {
-                let sorted = await order.sort((node.children ?? []).map(\.item))
-                // Changed while sorting.
-                guard order == self.order, root === self.root else { return }
-                update(node, with: sorted)
+                guard await node.rearrange(order, ifCurrent: { order == self.order && root === self.root }) else {
+                    continue
+                }
+                node.filter(isIncluded)
+                reload(node)
             }
         }
     }
