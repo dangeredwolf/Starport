@@ -121,7 +121,7 @@ impl FolderNames {
 
 /// macOS hands out names with accents as separate characters. Everyone else, web servers
 /// included, expects them combined, and would not find `é.html` otherwise.
-pub(super) fn remote_name(name: &[u8]) -> Vec<u8> {
+pub fn remote_name(name: &[u8]) -> Vec<u8> {
     match std::str::from_utf8(name) {
         Ok(name) => name.nfc().collect::<String>().into_bytes(),
         Err(_) => name.to_vec(),

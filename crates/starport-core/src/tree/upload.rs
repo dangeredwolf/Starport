@@ -47,7 +47,7 @@ struct UploadJob {
 
 /// Reads a file that had `size` bytes when it was found. `None` if it has a different size by now, or
 /// changes meanwhile, as then this may be neither the old version nor the new one.
-fn read_whole(path: &Path, size: u64) -> io::Result<Option<(Vec<u8>, Fingerprint)>> {
+pub(super) fn read_whole(path: &Path, size: u64) -> io::Result<Option<(Vec<u8>, Fingerprint)>> {
     let file = std::fs::File::open(path)?;
     let before = local_version(&file.metadata()?);
     if before.size != Some(size) {

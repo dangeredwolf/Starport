@@ -21,6 +21,7 @@ mod questions;
 mod secrets;
 mod servers;
 mod settings;
+mod sync;
 mod transfers;
 #[cfg(target_os = "linux")]
 mod tray;
@@ -51,6 +52,11 @@ pub use starport_client::{
     TunnelReport, folder_editors, run, terminals,
 };
 pub use starport_client::{Direction, HistoryRule, MOST_TRANSFERS, Need, Status as Phase};
+pub use starport_sync::{
+    Action as SyncAction, Conflicts, End, Mode as SyncMode, Options as SyncOptions, Plan, Reason,
+    Report as SyncReport, Step as SyncStep, Why,
+};
+pub use sync::{Side, Syncing};
 pub use transfers::{Part, Parts, Transfer};
 #[cfg(target_os = "linux")]
 pub use tray::TrayAction;
@@ -77,10 +83,11 @@ struct Shared {
     servers: Mutex<ServerList>,
     certificates: Mutex<TrustedCertificates>,
     settings: SettingsStore,
-    #[cfg(target_os = "linux")]
     folder: PathBuf,
     connections: Mutex<Vec<Arc<Connection>>>,
     transfers: transfers::Center,
+    /// How many times folders are being synchronized right now.
+    syncs: std::sync::atomic::AtomicUsize,
     tunnels: starport_client::TunnelCenter,
     #[cfg(target_os = "linux")]
     offers: Mutex<Option<offers::Offers>>,
@@ -124,10 +131,10 @@ impl App {
             certificates: Mutex::new(TrustedCertificates::load(&folder)),
             settings: SettingsStore::open(&folder),
             tunnels: tunnels::open(&folder, WeakApp(app.clone())),
-            #[cfg(target_os = "linux")]
             folder: folder.clone(),
             connections: Mutex::default(),
             transfers: transfers::Center::default(),
+            syncs: Default::default(),
             #[cfg(target_os = "linux")]
             offers: Mutex::default(),
             #[cfg(target_os = "linux")]

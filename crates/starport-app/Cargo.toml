@@ -10,6 +10,7 @@ publish.workspace = true
 async-trait.workspace = true
 starport-client.workspace = true
 starport-core.workspace = true
+starport-sync = { path = "../starport-sync" }
 starport-text.workspace = true
 tokio.workspace = true
 tracing.workspace = true

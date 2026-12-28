@@ -26,9 +26,10 @@ use crate::{
 pub(crate) use copy::copy;
 pub use download::download;
 pub(crate) use download::{
-    PartFile, commit_download, download_known, download_to, remove_part, save_small_file,
-    stage_download,
+    PartFile, commit_download, download_known, download_over, download_to, remove_part,
+    save_small_file, stage_download,
 };
+pub(crate) use source::digest;
 pub use upload::upload;
 pub(crate) use upload::{discard_upload, upload_known};
 

@@ -112,6 +112,48 @@ pub(crate) async fn download_known(
     result
 }
 
+/// Like [`download`], but only takes the place of a file that `is_expected` still agrees to once
+/// everything has arrived.
+pub(crate) async fn download_over(
+    session: &Session,
+    remote: &RemotePath,
+    local: &Path,
+    known: Option<Metadata>,
+    is_expected: impl Fn(&Path) -> Result<()>,
+    progress: impl Fn(Progress) + Send + Sync,
+) -> Result<Metadata> {
+    is_expected(local)?;
+    let name = local.file_name().unwrap_or_default().to_string_lossy();
+    let name = temporary_name(&RemotePath::new(name.as_bytes()), "part");
+    let arrived = local.with_file_name(String::from_utf8_lossy(&name).as_ref());
+    let (arrived, metadata) = download_known(
+        session,
+        remote,
+        &arrived,
+        Existing::Fail,
+        None,
+        known,
+        false,
+        None,
+        progress,
+    )
+    .await?;
+    // Nothing in here waits, so nobody can cancel it half way through.
+    let replace = || {
+        let failed = |e| Error::local(text!("cannot save {local}", local = local.display()), e);
+        let file = std::fs::File::options().write(true).open(&arrived).map_err(failed)?;
+        file.sync_all().map_err(failed)?;
+        keep_permissions(&file, local).map_err(failed)?;
+        drop(file);
+        is_expected(local)?;
+        place(&arrived, local, Existing::Replace).map(drop)
+    };
+    replace().inspect_err(|_| {
+        let _ = std::fs::remove_file(&arrived);
+    })?;
+    Ok(metadata)
+}
+
 /// Checked again at the end. This is to not find out only then.
 fn check_free(local: &Path, existing: Existing) -> Result<()> {
     if existing == Existing::Fail && local.symlink_metadata().is_ok() {

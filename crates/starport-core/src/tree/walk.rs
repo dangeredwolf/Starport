@@ -14,7 +14,9 @@ use super::{
     names::identity,
     stops_everything,
 };
-use crate::{BulkRemote, Entry, EntryKind, Error, ErrorKind, RemotePath, Result, Session, transfer::retry};
+use crate::{
+    BulkRemote, Entry, EntryKind, Error, ErrorKind, RemotePath, Result, Session, transfer::retry,
+};
 
 /// Browsing uses the same connections if there is no bulk worker, and only waits for one listing.
 const DIR_CONCURRENCY: usize = 2;
@@ -24,6 +26,9 @@ pub enum Visit {
     Listed(RemotePath, Vec<Entry>),
     /// Others are still looked into.
     Missed(RemotePath, Error),
+    /// There may be more in this folder than was said, as nobody went to look: it is a link after all, or
+    /// seems to lead in circles.
+    Unseen(RemotePath),
 }
 
 /// Lists `folders` and all folders below them that `enters` agrees to, those closest first. Links are not
@@ -69,7 +74,7 @@ pub async fn walk(
                 && let Some(bulk) = bulk
                 && retry(session, || bulk.stat(&dir)).await?.kind == EntryKind::Symlink
             {
-                return Ok(Vec::new());
+                return Ok(None);
             }
             let mut entries = match bulk {
                 Some(bulk) => retry(session, || list(bulk, &dir)).await?,
@@ -77,23 +82,24 @@ pub async fn walk(
             };
             let mut seen = HashSet::new();
             entries.retain(|entry| seen.insert(identity(entry, is_object_storage)));
-            Ok(entries)
+            Ok(Some(entries))
         };
-        let mut entries = match listed.await {
+        let entries = match listed.await {
             Ok(entries) => entries,
             Err(error) => return (dir, above, Err(error)),
         };
-        if above.is_some() && is_made_up(&dir, &entries) {
-            entries.clear();
-        }
+        let is_unseen = |entries: &Vec<Entry>| above.is_some() && is_made_up(&dir, entries);
+        let Some(entries) = entries.filter(|entries| !is_unseen(entries)) else {
+            return (dir, above, Ok((None, false)));
+        };
         let above = above.unwrap_or_default();
         if !hides_links {
-            return (dir, Some(above), Ok((entries, true)));
+            return (dir, Some(above), Ok((Some(entries), true)));
         }
         let looks = entries.iter().map(look_of).fold(0u64, u64::wrapping_add);
         let goes_on = above.iter().filter(|other| **other == looks).count() < LOOKALIKES;
         let above = above.iter().copied().chain([looks]).collect();
-        (dir, Some(above), Ok((entries, goes_on)))
+        (dir, Some(above), Ok((Some(entries), goes_on)))
     };
 
     let mut pending: VecDeque<_> = folders.into_iter().map(|folder| (folder, None)).collect();
@@ -107,12 +113,20 @@ pub async fn walk(
         }
         let Some((dir, above, result)) = active.next().await else { return Ok(()) };
         match result {
-            Ok((entries, goes_on)) => {
-                let inner = entries.iter().filter(|entry| {
-                    goes_on && entry.metadata.kind == EntryKind::Directory && enters(entry)
-                });
-                pending.extend(inner.map(|entry| (dir.join(&entry.name), above.clone())));
+            Ok((None, _)) => {
+                visit(Visit::Listed(dir.clone(), Vec::new()));
+                visit(Visit::Unseen(dir));
+            }
+            Ok((Some(entries), goes_on)) => {
+                let inner = entries
+                    .iter()
+                    .filter(|entry| entry.metadata.kind == EntryKind::Directory && enters(entry));
+                let inner: Vec<_> = inner.map(|entry| dir.join(&entry.name)).collect();
                 visit(Visit::Listed(dir, entries));
+                match goes_on {
+                    true => pending.extend(inner.into_iter().map(|dir| (dir, above.clone()))),
+                    false => inner.into_iter().for_each(|dir| visit(Visit::Unseen(dir))),
+                }
             }
             Err(error) if stops_everything(&error) => return Err(error),
             Err(error) => visit(Visit::Missed(dir, error)),
@@ -160,16 +174,23 @@ mod tests {
     async fn listed(session: &Session, folders: &[&str], stop_at: Option<&str>) -> Vec<String> {
         let folders = folders.iter().map(|folder| RemotePath::from(*folder)).collect();
         let stop = CancellationToken::new();
-        let mut listed = Vec::new();
+        let (mut listed, mut unseen) = (Vec::new(), Vec::new());
         let enters = |entry: &Entry| !entry.name.starts_with(b".");
         let visit = |visit| {
-            let Visit::Listed(folder, _) = visit else { panic!("missed something") };
+            let folder = match visit {
+                Visit::Listed(folder, _) => folder,
+                Visit::Unseen(folder) => return unseen.push(folder.to_string()),
+                Visit::Missed(..) => panic!("missed something"),
+            };
             if stop_at.is_some_and(|name| folder == name.into()) {
                 stop.cancel();
             }
             listed.push(folder.to_string());
         };
         walk(session, folders, enters, &stop, visit).await.unwrap();
+        // Linux made that one up.
+        assert!(unseen.iter().all(|folder| folder == "/proc"), "{unseen:?}");
+        assert_eq!(unseen.len(), usize::from(listed.contains(&"/a/x/deep".into())));
         listed
     }
 

@@ -1,5 +1,7 @@
 //! Drives starport-core from a terminal. A test bench for the core, not a product.
 
+mod sync;
+
 use std::{
     io::{IsTerminal, Write},
     path::PathBuf,
@@ -14,7 +16,7 @@ use percent_encoding::percent_decode_str;
 use starport_core::{
     CopyLedger, Entry, EntryKind, Error, ErrorKind, Existing, Forward, ForwardKind, Interaction,
     JumpHost, Ledger, Origin, Problem, RemotePath, Result, Route, Secret, SecretRequest, Session,
-    Tally, TrustDecision, TrustQuestion, Tunnel, TunnelStatus, copy_entry, download_tree,
+    Site, Tally, TrustDecision, TrustQuestion, Tunnel, TunnelStatus, copy_entry, download_tree,
     ftp::{FtpConnector, FtpTarget, Security},
     local_name, move_entry,
     nfs::{NfsConnector, NfsTarget},
@@ -102,6 +104,14 @@ enum Command {
         #[arg(long)]
         r#move: bool,
     },
+    /// Bring two folders in line, at least one of which is on a server
+    ///
+    /// Unless told otherwise, changes go both ways: whatever was added, changed, or deleted on either side
+    /// since the last time also is on the other. The first time, nothing is deleted.
+    ///
+    /// Shows what is going to happen, and asks before anything does. Links are left alone, and
+    /// permissions stay as they are.
+    Sync(sync::Arguments),
     /// Create a folder
     Mkdir { location: String },
     /// Create a folder with a Cryptomator vault in it
@@ -169,13 +179,14 @@ async fn main() -> ExitCode {
 async fn run(arguments: Arguments) -> Result<()> {
     let transfers = matches!(
         arguments.command,
-        Command::Get { .. } | Command::Put { .. } | Command::Cp { .. }
+        Command::Get { .. } | Command::Put { .. } | Command::Cp { .. } | Command::Sync(_)
     );
     // Neither server should get to see the password of the other.
     let is_password_for_all = match &arguments.command {
         Command::Cp { location, folder, .. } => {
             parse_location(location)?.is_same_server(&parse_location(folder)?)
         }
+        Command::Sync(arguments) => arguments.is_one_server()?,
         _ => true,
     };
     let options = arguments.options;
@@ -241,6 +252,14 @@ async fn run(arguments: Arguments) -> Result<()> {
             let (stored, problems) = metered(ledger.tally(), transfer).await?;
             println!("stored {stored}");
             report(&problems)?;
+        }
+        Command::Sync(arguments) => {
+            let site = async |place: &str| match sync::is_remote(place) {
+                true => open(place).await.map(|(session, path)| Site::There(session, path)),
+                false => sync::local(place).map(Site::Here),
+            };
+            let sites = [site(&arguments.first).await?, site(&arguments.second).await?];
+            sync::run(arguments, sites, options.jump.as_deref()).await?;
         }
         Command::Mkdir { location } => {
             let (session, path) = open(&location).await?;
@@ -525,7 +544,10 @@ fn parse(
         let (host, user) = (host.clone(), user.clone());
         let folder = path.as_ref().map_or_else(String::new, ToString::to_string);
         let target = WebdavTarget { host, port, user, folder, encrypted };
-        Ok::<_, Error>(Session::new(WebdavConnector::through(route(), target, terminal.clone())?, 6))
+        Ok::<_, Error>(Session::new(
+            WebdavConnector::through(route(), target, terminal.clone())?,
+            6,
+        ))
     };
     let session = match scheme.as_str() {
         "sftp" => {
@@ -741,9 +763,11 @@ impl Interaction for Terminal {
 }
 
 async fn answer() -> String {
-    let answer = tokio::task::spawn_blocking(|| {
+    // A thread of its own: nobody waits for that one if somebody presses Ctrl+C instead.
+    let (reply, answer) = tokio::sync::oneshot::channel();
+    std::thread::spawn(move || {
         let mut line = String::new();
-        std::io::stdin().read_line(&mut line).map(|_| line)
+        let _ = reply.send(std::io::stdin().read_line(&mut line).map(|_| line));
     });
     answer.await.ok().and_then(Result::ok).unwrap_or_default().trim().to_lowercase()
 }
@@ -935,7 +959,10 @@ mod tests {
         assert_eq!((server.user.as_deref(), server.port), (Some("you"), Some(23)));
         assert_eq!(server.key.as_deref(), Some("key"));
         let [one, two] = &server.jumps[..] else { panic!("{:?}", server.jumps) };
-        assert_eq!((one.user.as_deref(), one.host.as_str(), one.port), (Some("me"), "one", Some(2222)));
+        assert_eq!(
+            (one.user.as_deref(), one.host.as_str(), one.port),
+            (Some("me"), "one", Some(2222))
+        );
         assert_eq!((two.host.as_str(), &two.key), ("two", &None));
         assert!(options.server("one,two").is_err());
     }

@@ -18,7 +18,7 @@ use starport_text::text;
 use uuid::Uuid;
 
 use crate::{
-    Ui, apps, bookmarks, connect, drives, files, icons, page::Page, questions, transfers,
+    Ui, apps, bookmarks, connect, drives, files, icons, page::Page, questions, sync, transfers,
     transfers::TransferList, tunnels, tunnels::TunnelList,
 };
 
@@ -48,6 +48,8 @@ pub struct Window {
     /// The user has already agreed to it.
     may_close: Cell<bool>,
 }
+
+type Syncables = ((Arc<Connection>, RemotePath), Vec<(Arc<Connection>, RemotePath)>);
 
 /// What is dragged to rearrange the servers. Nobody else knows what to do with it.
 #[derive(Clone, glib::Boxed)]
@@ -162,6 +164,7 @@ impl Window {
                 (&text!("Upload F_olders…"), "win.upload-folders"),
                 (&text!("_Paste"), "win.paste"),
             ],
+            &[(&text!("S_ynchronize…"), "win.sync")],
             &[(&text!("D_elete…"), "win.delete")],
         ]);
         let copy_menu = gio::Menu::new();
@@ -304,6 +307,7 @@ impl Window {
             &[
                 (&text!("Upload _Files…"), "win.upload"),
                 (&text!("Upload F_olders…"), "win.upload-folders"),
+                (&text!("S_ynchronize…"), "win.sync"),
             ],
             &[
                 (&text!("New _Folder…"), "win.new-folder"),
@@ -1039,6 +1043,31 @@ impl Window {
         self.ui.app.connection(page.server()?.id)
     }
 
+    /// The folder that a page shows. Not as root: files would then belong to somebody else.
+    fn syncable(&self, page: &Page) -> Option<(Arc<Connection>, RemotePath)> {
+        let connection =
+            self.connection(page).filter(|_| page.is_ready() && !page.is_elevated())?;
+        let folder = page.folder().filter(|folder| !connection.is_top_list(folder))?;
+        Some((connection, folder))
+    }
+
+    /// The folder in front, and others that it could be synchronized with.
+    pub fn syncables(&self) -> Option<Syncables> {
+        let shown = self.syncable(&*self.selected()?)?;
+        let is_same = |one: &(Arc<Connection>, RemotePath), other: &(Arc<Connection>, _)| {
+            Arc::ptr_eq(&one.0, &other.0) && one.1 == other.1
+        };
+        let mut others = Vec::new();
+        for window in self.ui.windows.borrow().iter() {
+            for found in window.pages().iter().filter_map(|page| window.syncable(page)) {
+                if !is_same(&found, &shown) && !others.iter().any(|other| is_same(other, &found)) {
+                    others.push(found);
+                }
+            }
+        }
+        Some((shown, others))
+    }
+
     fn is_transferring(&self, connection: &Arc<Connection>) -> bool {
         self.ui
             .app
@@ -1217,6 +1246,7 @@ impl Window {
         self.action("download-to", Self::choose_download_folder);
         self.action("go-to-folder", Self::go_to_folder);
         self.action("paste", Self::paste);
+        self.action("sync", sync::present);
         self.action("disconnect", |window| {
             let page = window.selected();
             if let Some(connection) = page.and_then(|page| window.connection(&page)) {
@@ -1449,6 +1479,8 @@ impl Window {
             ("upload", can_add),
             ("upload-folders", can_add),
             ("paste", can_add),
+            // Whatever is in here may be sent elsewhere, even if nothing can be added.
+            ("sync", self.syncable(page).is_some()),
         ] {
             if let Some(action) = self.simple_action(name) {
                 action.set_enabled(is_possible);

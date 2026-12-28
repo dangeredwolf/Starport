@@ -31,7 +31,7 @@ Starport prompts for a password when needed. To run it unattended, set `STARPORT
 
 - It is offered once to the server in the command. If it is rejected, Starport prompts.
 - It is never offered to jump hosts.
-- `cp` ignores it unless both locations have the same scheme, user, host, and port, so that neither
+- `cp` and `sync` ignore it unless both locations have the same scheme, user, host, and port, so that neither
   server receives the other’s password. Starport prompts for each one instead.
 - It is removed from the environment of `ssh` and of any `ProxyCommand`.
 
@@ -74,6 +74,32 @@ starport link --hours 24 s3://ACCESSKEY@s3.amazonaws.com/bucket/www/page.html
 
 Add `--move` to `cp` to remove the original after a successful copy.
 Anyone with the signed S3 link can download the file until the link expires.
+
+## Synchronize folders
+
+```sh
+starport sync ~/site sftp://user@example.com/var/www
+starport sync ~/site sftp://user@example.com/var/www --mirror --exclude '*.log' --exclude cache/
+starport sync sftp://user@example.com/var/www davs://user@cloud.example.com/backup --update --dry-run
+```
+
+Each side is a folder on this computer or a location on a server, and at least one has to be on a server.
+Without an option, changes go both ways. `--update` sends what is new or newer from the first to the second.
+`--mirror` makes the second the same as the first and deletes everything else there. The
+[guide](guide.md#synchronize-folders) explains what is left alone.
+
+`sync` prints every change and asks before it goes ahead.
+
+| Option | What it does |
+| --- | --- |
+| `--dry-run` | Only prints the changes. |
+| `--yes` | Does not ask, for scripts. Fails if that would delete most files on one side, unless you add `--delete-many`. |
+| `--conflicts` | Which file to keep if both were changed: `newer`, `first`, or `second`. With `skip`, the default, neither is touched. |
+| `--exclude` | Leaves out names such as `*.log`, or paths such as `build/*.o`. A `/` at the end stands for folders only. |
+| `--size-only` | Takes files of the same size for the same instead of reading them. |
+| `--state` | Where to keep track of what both sides had. Without it, the app’s data folder is used. |
+
+It exits with an error if anything was left out, could not be read, or is still in conflict.
 
 ## Server addresses
 

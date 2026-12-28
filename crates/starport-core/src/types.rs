@@ -81,6 +81,42 @@ pub struct Fingerprint {
     pub revision: Option<u64>,
 }
 
+impl Fingerprint {
+    /// Whether this and `other`, which may have come from different requests, are of the same version of
+    /// a file. `None` if they do not say.
+    pub fn is_same_version(&self, other: &Self) -> Option<bool> {
+        if self.size.zip(other.size).is_some_and(|(a, b)| a != b) {
+            return Some(false);
+        }
+        if let Some((a, b)) = self.revision.zip(other.revision) {
+            return Some(a == b);
+        }
+        let (a, b) = self.modified.zip(other.modified)?;
+        if self.modified_rounded != other.modified_rounded {
+            return None;
+        }
+        // Some requests are answered in whole seconds, and others more precisely.
+        let seconds = |time: SystemTime| match time.duration_since(SystemTime::UNIX_EPOCH) {
+            Ok(after) => (i128::from(after.as_secs()), after.subsec_nanos()),
+            Err(before) => (-(before.duration().as_nanos().div_ceil(1_000_000_000) as i128), 1),
+        };
+        let ((a_seconds, a_rest), (b_seconds, b_rest)) = (seconds(a), seconds(b));
+        Some(a == b || (a_seconds == b_seconds && (a_rest == 0 || b_rest == 0)))
+    }
+
+    /// Whether any change after `now` would show. Times are often in whole seconds, so a file that was
+    /// only just changed can change again without a trace.
+    pub fn is_settled(&self, now: SystemTime) -> bool {
+        let margin = match self.modified_rounded {
+            // Minutes, and in the time zone of the server.
+            true => Duration::from_secs(48 * 3600),
+            false => Duration::from_secs(2),
+        };
+        let is_old = |time| now.duration_since(time).is_ok_and(|age| age > margin);
+        self.revision.is_some() || self.modified.is_some_and(is_old)
+    }
+}
+
 /// For keeping it somewhere, to be read back with `parse`.
 impl fmt::Display for Fingerprint {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

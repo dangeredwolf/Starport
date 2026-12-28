@@ -1,0 +1,565 @@
+//! Single files between two folders, at least one of which is on a server. Whoever uses this knows which
+//! files to send or delete, and which versions of them. If anything is different by then, it is left alone.
+
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, atomic::AtomicU64, atomic::Ordering::Relaxed},
+    time::{Duration, SystemTime},
+};
+
+use sha2::{Digest, Sha256};
+use starport_text::text;
+use tokio::sync::Semaphore;
+
+use super::{
+    Existing,
+    bulk::{LOCAL_DISK_CONCURRENCY, SMALL_MEM_BUDGET_KIB, budget_kib, follow, retry_bulk},
+    place::{make_local_dir, make_remote_dir, remove_probe, store_small_pinned, version_here},
+    tally::{Begun, local_version},
+    upload::read_whole,
+};
+use crate::{
+    BulkRemote, EntryKind, Error, ErrorKind, Expect, Fingerprint, Metadata, Progress, RemotePath,
+    Result, Session,
+    remote::temporary_name,
+    transfer::{copy, digest, download_known, download_over, retry, save_small_file, upload},
+};
+
+/// A file or folder, on this computer or on a server.
+#[derive(Clone)]
+pub enum Site {
+    Here(PathBuf),
+    There(Session, RemotePath),
+}
+
+impl std::fmt::Display for Site {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Here(path) => path.display().fmt(f),
+            Self::There(_, path) => path.fmt(f),
+        }
+    }
+}
+
+impl Site {
+    /// Something in this folder. `names` lead there, with slashes in between. On systems where names are
+    /// text, anything else about them is lost, see [`local_name`](crate::local_name).
+    pub fn join(&self, names: &[u8]) -> Self {
+        match self {
+            _ if names.is_empty() => self.clone(),
+            Self::There(session, path) => Self::There(session.clone(), path.join(names)),
+            Self::Here(path) => {
+                let names = names.split(|b| *b == b'/');
+                Self::Here(names.fold(path.clone(), |path, name| path.join(os_name(name))))
+            }
+        }
+    }
+
+    /// Whether any change after `now` to a file in here that is of this version would show.
+    pub fn is_settled(&self, version: &Fingerprint, now: SystemTime) -> bool {
+        // Unlike with servers, there is only one clock, and no protocol that rounds. If there is a fraction
+        // of a second, then the file system keeps time precisely enough.
+        let is_precise = matches!(self, Self::Here(_))
+            && version.modified.is_some_and(|time| {
+                let after = time.duration_since(SystemTime::UNIX_EPOCH);
+                after.is_ok_and(|after| after.subsec_nanos() != 0)
+                    && now.duration_since(time).is_ok_and(|age| age > Duration::from_millis(50))
+            });
+        is_precise || version.is_settled(now)
+    }
+
+    async fn stat(&self) -> Result<Metadata> {
+        match self {
+            Self::There(session, path) => retry(session, || session.stat(path)).await,
+            Self::Here(path) => {
+                let found = tokio::fs::symlink_metadata(path).await.map_err(|error| match error
+                    .kind()
+                {
+                    std::io::ErrorKind::NotFound => Error::not_found(path.display()),
+                    _ => Error::local(text!("cannot read {local}", local = path.display()), error),
+                })?;
+                Ok(described(&found))
+            }
+        }
+    }
+
+    /// The names that lead here from the top.
+    async fn names(&self) -> Vec<Vec<Vec<u8>>> {
+        let split = |path: &[u8]| -> Vec<Vec<u8>> {
+            let names = path.split(|b| *b == b'/' || (cfg!(windows) && *b == b'\\'));
+            names.filter(|name| !matches!(*name, b"" | b".")).map(<[u8]>::to_vec).collect()
+        };
+        match self {
+            Self::There(session, path) => {
+                let resolved = session.resolve(path).await.ok();
+                let paths = std::iter::once(path.clone()).chain(resolved);
+                paths.map(|path| split(path.as_bytes())).collect()
+            }
+            Self::Here(path) => {
+                let resolved = tokio::fs::canonicalize(path).await.ok();
+                let paths = std::iter::once(path.clone()).chain(resolved);
+                paths.map(|path| split(path.as_os_str().as_encoded_bytes())).collect()
+            }
+        }
+    }
+}
+
+#[cfg(unix)]
+fn os_name(name: &[u8]) -> &std::ffi::OsStr {
+    std::os::unix::ffi::OsStrExt::from_bytes(name)
+}
+
+#[cfg(not(unix))]
+fn os_name(name: &[u8]) -> String {
+    super::local_name(name)
+}
+
+fn described(found: &std::fs::Metadata) -> Metadata {
+    let version = local_version(found);
+    let kind = match found.file_type() {
+        kind if kind.is_symlink() => EntryKind::Symlink,
+        kind if kind.is_dir() => EntryKind::Directory,
+        kind if kind.is_file() => EntryKind::File,
+        _ => EntryKind::Other,
+    };
+    Metadata { size: version.size, modified: version.modified, ..Metadata::new(kind) }
+}
+
+/// What was sent, and what came of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Sent {
+    pub source: Fingerprint,
+    pub stored: Fingerprint,
+    /// Whether any later change to the original would show, see [`Site::is_settled`].
+    pub is_settled: bool,
+}
+
+/// Fails unless `found` is still the version of the file that somebody has decided about.
+fn check(site: &Site, found: Option<&Metadata>, expected: &Fingerprint) -> Result<()> {
+    let is_same = found.is_some_and(|found| {
+        found.kind == EntryKind::File
+            // If one is rounded, or there are no dates, then at least the size is the same.
+            && found.fingerprint().is_same_version(expected).unwrap_or(true)
+    });
+    if is_same {
+        return Ok(());
+    }
+    Err(Error::new(ErrorKind::RemoteChanged, text!("{site} was changed in the meantime")))
+}
+
+fn check_here(path: &Path, expected: &Fingerprint) -> Result<()> {
+    let found = path.symlink_metadata().ok().map(|found| described(&found));
+    check(&Site::Here(path.into()), found.as_ref(), expected)
+}
+
+/// One of the two sides.
+struct Dock {
+    session: Option<Session>,
+    bulk: Mutex<Option<Arc<dyn BulkRemote>>>,
+}
+
+impl Dock {
+    async fn open(site: &Site) -> Result<Self> {
+        let Site::There(session, path) = site else {
+            return Ok(Self { session: None, bulk: Mutex::default() });
+        };
+        session.enter(path).await?;
+        let bulk = match session.open_bulk().await? {
+            Some(bulk) if !bulk.is_crowded().await => Some(bulk),
+            _ => None,
+        };
+        Ok(Self { session: Some(session.clone()), bulk: Mutex::new(bulk) })
+    }
+
+    fn bulk(&self) -> Option<Arc<dyn BulkRemote>> {
+        self.bulk.lock().unwrap().clone()
+    }
+
+    /// To be called before anything else uses a connection of its own, which there may be no room for.
+    async fn make_room(&self) {
+        if let Some(bulk) = self.bulk()
+            && bulk.is_crowded().await
+        {
+            self.bulk.lock().unwrap().take();
+        }
+    }
+}
+
+/// Between two folders. Many of these steps can be taken at once.
+pub struct Exchange {
+    docks: [Dock; 2],
+    memory: Semaphore,
+    disk: Semaphore,
+    begun: Begun<RemotePath>,
+    /// Counts up with every file, so that trying again goes on for as long as there is any progress.
+    sent: AtomicU64,
+}
+
+impl Exchange {
+    pub async fn open(sites: [&Site; 2]) -> Result<Self> {
+        if let [Site::Here(_), Site::Here(_)] = sites {
+            return Err(Error::new(
+                ErrorKind::InvalidInput,
+                text!("at least one of the folders has to be on a server"),
+            ));
+        }
+        let docks = [Dock::open(sites[0]).await?, Dock::open(sites[1]).await?];
+        Ok(Self {
+            docks,
+            memory: Semaphore::new(SMALL_MEM_BUDGET_KIB),
+            disk: Semaphore::new(LOCAL_DISK_CONCURRENCY),
+            begun: Begun::default(),
+            sent: AtomicU64::new(0),
+        })
+    }
+
+    /// How many files to send at the same time.
+    pub fn concurrency(&self) -> usize {
+        let limits = self.docks.iter().filter_map(|dock| {
+            let session = dock.session.as_ref()?;
+            Some(dock.bulk().map_or(session.transfers_at_once(), |bulk| bulk.concurrency()))
+        });
+        limits.min().unwrap_or(1).max(1)
+    }
+
+    /// Sends a file to side `to`, which is 0 or 1. `known` is what a listing said about it. With `replaces`,
+    /// it takes the place of that version, and otherwise of nothing.
+    pub async fn send(
+        &self,
+        to: usize,
+        from: &Site,
+        target: &Site,
+        known: &Metadata,
+        replaces: Option<&Fingerprint>,
+        progress: impl Fn(Progress) + Send + Sync,
+    ) -> Result<Sent> {
+        let started = SystemTime::now();
+        if replaces.is_none()
+            && let Some((source, stored)) = self.send_small(to, from, target, known).await?
+        {
+            let size = source.size;
+            progress(Progress { transferred: size.unwrap_or(0), total: size });
+            self.sent.fetch_add(1, Relaxed);
+            return Ok(Sent { source, stored, is_settled: from.is_settled(&source, started) });
+        }
+        for dock in &self.docks {
+            dock.make_room().await;
+        }
+        let expect = match (replaces, target) {
+            (None, _) => Expect::Absent,
+            (Some(expected), Site::There(..)) => {
+                // Listings may be more or less precise than this, which is what counts for the upload.
+                let found = target.stat().await.map(Some).or_else(|error| match error.kind {
+                    ErrorKind::NotFound => Ok(None),
+                    _ => Err(error),
+                })?;
+                check(target, found.as_ref(), expected)?;
+                Expect::Unchanged(found.map(|found| found.fingerprint()).unwrap_or(*expected))
+            }
+            (Some(expected), Site::Here(_)) => Expect::Unchanged(*expected),
+        };
+        // The listing may be from a while ago. It still describes the version if nothing has changed, and
+        // so will the next one, while other answers can be more or less precise.
+        let found = match from {
+            Site::Here(_) => known.clone(),
+            Site::There(..) => from.stat().await?,
+        };
+        if found.kind != EntryKind::File {
+            return Err(Error::new(
+                ErrorKind::RemoteChanged,
+                text!("{from} was changed in the meantime"),
+            ));
+        }
+        let listed = known.fingerprint();
+        let version = match found.fingerprint().is_same_version(&listed) {
+            Some(false) => found.fingerprint(),
+            _ => listed,
+        };
+        let (source, stored) = match (from, target) {
+            (Site::Here(local), Site::There(session, path)) => {
+                // If it changes before that is over, the upload fails.
+                let version = version_here(local).await.unwrap_or(version);
+                let stored = upload(session, local, path, expect, progress).await?;
+                (version, stored.fingerprint())
+            }
+            (Site::There(from, path), Site::There(to, target)) => {
+                let stored = copy(from, path, Some(found), to, target, expect, None, progress);
+                (version, stored.await?.fingerprint())
+            }
+            (Site::There(session, path), Site::Here(local)) => {
+                let known = Some(found).filter(|found| found.size.is_some());
+                let source = match expect {
+                    Expect::Unchanged(expected) => {
+                        let check = |path: &Path| check_here(path, &expected);
+                        download_over(session, path, local, known, check, progress).await?
+                    }
+                    _ => {
+                        let existing = Existing::Fail;
+                        download_known(
+                            session, path, local, existing, None, known, false, None, progress,
+                        )
+                        .await?
+                        .1
+                    }
+                };
+                let source = match source.fingerprint().is_same_version(&version) {
+                    Some(false) => source.fingerprint(),
+                    _ => version,
+                };
+                (source, self.stored_here(local).await?)
+            }
+            (Site::Here(_), Site::Here(_)) => unreachable!("one side is a server"),
+        };
+        self.sent.fetch_add(1, Relaxed);
+        Ok(Sent { source, stored, is_settled: from.is_settled(&source, started) })
+    }
+
+    async fn stored_here(&self, local: &Path) -> Result<Fingerprint> {
+        version_here(local).await.ok_or_else(|| Error::not_found(local.display()))
+    }
+
+    /// Many small files go over the same connections at once, if both sides can do that. `None` if this
+    /// file takes more care.
+    async fn send_small(
+        &self,
+        to: usize,
+        from: &Site,
+        target: &Site,
+        known: &Metadata,
+    ) -> Result<Option<(Fingerprint, Fingerprint)>> {
+        let (reader, writer) = (self.docks[1 - to].bulk(), self.docks[to].bulk());
+        let limit = |site: &Site, bulk: &Option<Arc<dyn BulkRemote>>| match (site, bulk) {
+            (Site::Here(_), _) => u64::MAX,
+            (_, Some(bulk)) => bulk.small_file_limit(),
+            _ => 0,
+        };
+        let limit = limit(from, &reader).min(limit(target, &writer));
+        let Some(size) = known.size.filter(|size| limit > 0 && *size <= limit) else {
+            return Ok(None);
+        };
+        let _memory = self.memory.acquire_many(budget_kib(size)).await.expect("never closed");
+        let (data, source) = match (from, &reader) {
+            (Site::Here(local), _) => {
+                let _disk = self.disk.acquire().await.expect("never closed");
+                let path = local.clone();
+                let read = tokio::task::spawn_blocking(move || read_whole(&path, size)).await;
+                let read = read.map_err(|e| Error::new(ErrorKind::LocalIo, e.to_string()))?;
+                match read.map_err(|e| {
+                    Error::local(text!("cannot read {source}", source = local.display()), e)
+                })? {
+                    Some(read) => read,
+                    None => return Ok(None),
+                }
+            }
+            (Site::There(session, path), Some(bulk)) => {
+                let read = || bulk.read_small(path, Some(size));
+                match retry_bulk(session, &self.sent, read).await {
+                    Ok(data) => (data, known.fingerprint()),
+                    Err(error)
+                        if matches!(error.kind, ErrorKind::TooLarge | ErrorKind::RemoteChanged) =>
+                    {
+                        return Ok(None);
+                    }
+                    Err(error) => return Err(error),
+                }
+            }
+            _ => return Ok(None),
+        };
+        match (target, &writer) {
+            (Site::Here(local), _) => {
+                let _disk = self.disk.acquire().await.expect("never closed");
+                let (path, modified) = (local.clone(), known.modified);
+                let save = move || save_small_file(&path, &data, modified, Existing::Fail, false);
+                let saved = tokio::task::spawn_blocking(save).await;
+                saved.map_err(|e| Error::new(ErrorKind::LocalIo, e.to_string()))??;
+                Ok(Some((source, self.stored_here(local).await?)))
+            }
+            (Site::There(session, path), Some(bulk)) => {
+                let (existing, begun) = (Existing::Fail, &self.begun);
+                let left = store_small_pinned(
+                    session, &**bulk, path, &data, existing, false, None, begun, &self.sent,
+                );
+                if left.await?.is_some() {
+                    // Something is in the way.
+                    return Ok(None);
+                }
+                let stored = follow(session, Some(&**bulk), path).await?;
+                Ok(Some((source, stored.fingerprint())))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    /// Whether two files have the same contents. Both are read to the end, if they are of the same size.
+    pub async fn have_same_contents(
+        &self,
+        files: [&Site; 2],
+        progress: impl Fn(u64) + Send + Sync,
+    ) -> Result<bool> {
+        for dock in &self.docks {
+            dock.make_room().await;
+        }
+        let progress = &progress;
+        let read = |site: Site| async move {
+            match site {
+                Site::There(session, path) => digest(&session, &path, progress).await,
+                Site::Here(path) => {
+                    let _disk = self.disk.acquire().await.expect("never closed");
+                    let shown = text!("cannot read {local}", local = path.display());
+                    let read = move || {
+                        let mut hash = Sha256::new();
+                        std::io::copy(&mut std::fs::File::open(path)?, &mut hash)?;
+                        Ok(hash.finalize().into())
+                    };
+                    let read = tokio::task::spawn_blocking(read).await;
+                    read.map_err(|e| Error::new(ErrorKind::LocalIo, e.to_string()))?
+                        .map_err(|error| Error::local(shown, error))
+                }
+            }
+        };
+        // Not at the same time: with one connection for both, each would wait for the other.
+        let first = read(files[0].clone()).await?;
+        Ok(first == read(files[1].clone()).await?)
+    }
+
+    /// Creates a folder on a side. Fails if there is something by that name.
+    pub async fn make_folder(&self, on: usize, folder: &Site) -> Result<()> {
+        match folder {
+            Site::Here(path) => make_local_dir(path, Existing::Fail, false).map(drop),
+            Site::There(session, path) => {
+                let name = path.file_name().ok_or_else(|| {
+                    Error::new(ErrorKind::InvalidInput, text!("{path} is not a file name"))
+                })?;
+                let (bulk, parent) = (self.docks[on].bulk(), path.parent());
+                let fail = Existing::Fail;
+                make_remote_dir(session, bulk.as_deref(), &parent, name, fail, &self.begun)
+                    .await
+                    .map(drop)
+            }
+        }
+    }
+
+    /// Deletes a file for good, if it is still `expected`.
+    pub async fn remove_file(&self, on: usize, file: &Site, expected: &Fingerprint) -> Result<()> {
+        let bulk = self.docks[on].bulk();
+        let remove = async {
+            match file {
+                Site::Here(path) => {
+                    check(file, Some(&file.stat().await?), expected)?;
+                    std::fs::remove_file(path).map_err(|error| match error.kind() {
+                        std::io::ErrorKind::NotFound => Error::not_found(path.display()),
+                        _ => Error::local(
+                            text!("cannot delete {path}", path = path.display()),
+                            error,
+                        ),
+                    })
+                }
+                Site::There(session, path) => {
+                    retry(session, || async {
+                        let found = match &bulk {
+                            Some(bulk) => bulk.stat(path).await?,
+                            None => session.stat(path).await?,
+                        };
+                        check(file, Some(&found), expected)?;
+                        match &bulk {
+                            Some(bulk) => bulk.remove_file(path).await,
+                            None => session.remove_quietly(path).await,
+                        }
+                    })
+                    .await
+                }
+            }
+        };
+        gone_already(remove.await)
+    }
+
+    /// Deletes a folder, unless there is still something in it.
+    pub async fn remove_folder(&self, folder: &Site) -> Result<()> {
+        gone_already(match folder {
+            Site::Here(path) => std::fs::remove_dir(path).map_err(|error| match error.kind() {
+                std::io::ErrorKind::NotFound => Error::not_found(path.display()),
+                std::io::ErrorKind::DirectoryNotEmpty => Error::not_empty(path.display()),
+                _ => Error::local(text!("cannot delete {path}", path = path.display()), error),
+            }),
+            Site::There(session, path) => session.remove_dir(path).await,
+        })
+    }
+}
+
+/// Which is just as good.
+fn gone_already(result: Result<()>) -> Result<()> {
+    match result {
+        Err(error) if error.kind == ErrorKind::NotFound => Ok(()),
+        result => result,
+    }
+}
+
+/// Fails if one of two folders is in the other, or if they are the same. Different connections may lead to
+/// the same files, so this goes by whether an empty folder that is made in one for a moment shows up in the
+/// other. If `may_be_denied`, that is not possible in the one with this number, and nothing to worry about.
+pub async fn check_apart(sites: [&Site; 2], may_be_denied: Option<usize>) -> Result<()> {
+    for (at, (inner, outer)) in [(sites[0], sites[1]), (sites[1], sites[0])].into_iter().enumerate()
+    {
+        let (inner, outer) = (inner.clone(), outer.clone());
+        // On its own, so that it is cleaned up even if nobody wants to know any more.
+        let look = tokio::spawn(async move { is_within(&inner, &outer).await });
+        let look = look
+            .await
+            .map_err(|error| Error::new(ErrorKind::Server, text!("internal error: {error}")))?;
+        match look {
+            Ok(false) => {}
+            Ok(true) => {
+                return Err(Error::new(
+                    ErrorKind::InvalidInput,
+                    text!("both folders have the same files, or one is inside the other"),
+                ));
+            }
+            Err(error)
+                if may_be_denied == Some(at)
+                    && matches!(error.kind, ErrorKind::PermissionDenied | ErrorKind::LocalIo) => {}
+            Err(error) => {
+                return Err(
+                    error.context(text!("couldn't check whether both folders are the same"))
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+async fn is_within(inner: &Site, outer: &Site) -> Result<bool> {
+    let name = temporary_name(&"starport".into(), "probe");
+    let probe = inner.join(&name);
+    let paths = inner.names().await;
+    match &probe {
+        Site::Here(path) => std::fs::create_dir(path)
+            .map_err(|e| Error::local(text!("cannot create {path}", path = path.display()), e))?,
+        Site::There(session, path) => session.make_dir(path).await?,
+    }
+    let look = async {
+        let mut seen = std::collections::HashSet::new();
+        for path in &paths {
+            for at in (0..=path.len()).rev() {
+                let place = [&path[at..], std::slice::from_ref(&name)].concat().join(&b'/');
+                if !seen.insert(place.clone()) {
+                    continue;
+                }
+                match outer.join(&place).stat().await {
+                    Ok(_) => return Ok(true),
+                    Err(error) if error.is_transient() => return Err(error),
+                    // The others are only guesses, and need not even be possible.
+                    Err(_) => {}
+                }
+            }
+        }
+        Ok(false)
+    };
+    let result = look.await;
+    match &probe {
+        Site::Here(path) => {
+            let _ = std::fs::remove_dir(path);
+        }
+        Site::There(session, path) => remove_probe(session, path).await,
+    }
+    result
+}

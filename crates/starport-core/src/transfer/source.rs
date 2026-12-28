@@ -2,13 +2,14 @@
 
 use std::{io, path::Path, time::SystemTime};
 
+use sha2::{Digest, Sha256};
 use starport_text::{text, text_later};
 use tokio::{
     fs::File,
     io::{AsyncReadExt, AsyncSeekExt},
 };
 
-use super::{FINISH, STEP, StallTimer, look_up};
+use super::{Activity, CHUNK, FINISH, Patience, STEP, StallTimer, look_up};
 use crate::{
     EntryKind, Error, ErrorKind, Fingerprint, Metadata, RemotePath, RemoteReader, Result, Session,
     Staged,
@@ -325,6 +326,47 @@ impl ServerSource<'_> {
                 self.left = left - read as u64;
                 Ok(read)
             }
+        }
+    }
+}
+
+/// Reads a file on a server to its end, and returns the SHA-256 hash of it. None of it is kept.
+pub(crate) async fn digest(
+    session: &Session,
+    path: &RemotePath,
+    progress: impl Fn(u64) + Send + Sync,
+) -> Result<[u8; 32]> {
+    session.enter(path).await?;
+    let mut source = Source::Server(ServerSource::new(session, path, None));
+    let mut patience = Patience::new(session);
+    let mut hash = Sha256::new();
+    let mut position = 0;
+    let mut buffer = vec![0; CHUNK];
+    let activity = Activity::default();
+    loop {
+        let attempt = async {
+            let Source::Server(server) = &mut source else { unreachable!() };
+            server.lease = Some(session.transfer_lease().await?);
+            if !source.prepare().await? {
+                (hash, position) = (Sha256::new(), 0);
+            }
+            source.open(position).await?;
+            let mut stall = StallTimer::new(&activity);
+            loop {
+                let read = source.read(&mut buffer, &mut stall).await?;
+                if read == 0 {
+                    return Ok(());
+                }
+                hash.update(&buffer[..read]);
+                position += read as u64;
+                progress(position);
+            }
+        };
+        let result = attempt.await;
+        source.disconnect();
+        match result {
+            Ok(()) => return Ok(hash.finalize().into()),
+            Err(error) => patience.after(error, position).await?,
         }
     }
 }
