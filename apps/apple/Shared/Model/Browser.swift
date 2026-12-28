@@ -281,6 +281,9 @@ final class Browser {
         task?.cancel()
         isLoading = false
         connection = nil
+        location = nil
+        back = []
+        forward = []
         state = .empty
         onChange()
     }

@@ -73,6 +73,9 @@ public sealed class Browser : IDisposable
         loading.Cancel();
         IsLoading = false;
         Connection = null;
+        Location = null;
+        back.Clear();
+        forward.Clear();
         SetState(new BrowserState.Empty());
     }
 

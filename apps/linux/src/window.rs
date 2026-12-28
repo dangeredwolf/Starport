@@ -1689,5 +1689,20 @@ pub(crate) fn test_window_behaviors(ui: &Rc<Ui>) {
     assert!(window.move_server(server.id, 0));
     assert_eq!(ui.app.servers()[0].id, server.id);
 
+    // Disconnecting leaves no path or history that could reopen the server.
+    let tab = window.new_tab(true);
+    tab.record_for_test(elsewhere.clone(), "/");
+    tab.record_for_test(elsewhere.clone(), "/srv");
+    tab.open(elsewhere.clone(), Some("/srv/www".into()));
+    tab.go_back();
+    assert!(tab.can_go_back() && tab.can_go_forward());
+    ui.app.close(&other);
+    tab.heard(&Change::Closed(other));
+    assert!(tab.is_empty() && tab.server().is_none() && tab.folder().is_none());
+    assert!(!tab.can_go_back() && !tab.can_go_forward() && !tab.can_go_up());
+    tab.go_back();
+    tab.go_forward();
+    assert!(ui.app.connection(elsewhere.id).is_none());
+
     window.close_for_test();
 }

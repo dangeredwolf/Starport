@@ -548,13 +548,31 @@ extension AppTests {
 
         @Test func disconnectingEmptiesTheWindow() async throws {
             let server = try await TestServer()
+            try server.add("one/two/x")
             let app = try TestApp(server)
             try await app.open()
-            app.controller.disconnect(nil)
-            #expect(app.context.connections.all.isEmpty)
-            #expect(app.window.text.contains("No Server Selected"))
-            app.browser.goHome()
+            try await app.open("one")
+            try await app.open("one/two")
+            app.controller.goBack(nil)
             try await app.ready()
+            let bar = try #require(app.window.all(PathBar.self).first)
+            #expect(!bar.isHidden)
+            #expect(app.browser.canGoBack && app.browser.canGoForward)
+
+            app.controller.disconnect(nil)
+            #expect(app.window.text.contains("No Server Selected"))
+            #expect(bar.isHidden)
+            #expect(app.browser.location == nil)
+            #expect(!app.browser.canGoBack && !app.browser.canGoForward && !app.browser.canGoUp)
+            app.controller.goBack(nil)
+            app.controller.goForward(nil)
+            app.controller.goHome(nil)
+            app.controller.refresh(nil)
+            #expect(app.context.connections.all.isEmpty)
+
+            try await app.open()
+            #expect(!bar.isHidden)
+            #expect(!app.browser.canGoBack && !app.browser.canGoForward)
         }
 
         @Test func passwordsAreAskedForAndSaved() async throws {

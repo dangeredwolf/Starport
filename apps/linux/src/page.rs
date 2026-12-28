@@ -641,6 +641,7 @@ impl Page {
                 if let Some(old) = self.connection.take() {
                     old.end_sudo();
                 }
+                self.history.replace(History::default());
                 self.files.clear();
                 self.state.replace(State::Empty);
                 self.changed();

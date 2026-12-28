@@ -103,13 +103,34 @@ public sealed class ConnectingTests
     [TestMethod]
     public Task Disconnecting_empties_the_tab() => MainThread.Run(async () =>
     {
-        using var app = await TestApp.With("a.txt");
+        using var app = await TestApp.With("one/two/x");
+        app.Browser.Open("one");
+        await app.Ready();
+        app.Browser.Open("two");
+        await app.Ready();
+        app.Browser.GoBack();
+        await app.Ready();
+        Assert.IsTrue(app.Browser.CanGoBack);
+        Assert.IsTrue(app.Browser.CanGoForward);
+
         app.Context.Connections.Close(app.Browser.Connection!);
-        Assert.IsEmpty(app.Context.Connections.All);
         Assert.IsEmpty(app.Rows);
         Assert.AreEqual("No server selected", Message.For(app.Browser, hasServers: true)!.Title);
+        Assert.IsNull(app.Browser.Location);
+        Assert.IsFalse(app.Browser.CanGoBack);
+        Assert.IsFalse(app.Browser.CanGoForward);
+        Assert.IsFalse(app.Browser.CanGoUp);
+        app.Browser.GoBack();
+        app.Browser.GoForward();
+        app.Browser.GoUp();
         app.Browser.GoHome();
+        app.Browser.Reload();
+        Assert.IsEmpty(app.Context.Connections.All);
+
+        app.Browser.Open(app.Saved);
         await app.Ready();
+        Assert.IsFalse(app.Browser.CanGoBack);
+        Assert.IsFalse(app.Browser.CanGoForward);
     });
 
     // When to look for them, when to ask and when to save is up to the core, which has its own tests.
