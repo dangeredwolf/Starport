@@ -535,9 +535,13 @@ extension AppTests {
                 changed.contains { $0.0 === source && $0.1 == from } && changed.contains { $0.0 === target && $0.1 == to }
             }
 
-            // Without either of them, it cannot go on.
-            let last = app.context.transfers.copy(try await files(), from: source, to: to, on: target)
+            // Disconnect before releasing the queue so a fast copy cannot race the disconnect.
+            let remaining = try await files()
+            let center = app.context.transfers
+            let last = center.begin(.copy, from: source, connection: target, place: to.displayName)
+            for (path, item) in remaining { last.copy(path, item, from: source, to: to) }
             app.context.connections.close(source)
+            center.ready(last)
             try await eventually("it waits") { last.phase == .waitingForConnection }
             #expect(!last.isActive && !last.isOver && last.problems.isEmpty)
             last.cancel()

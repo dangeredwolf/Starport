@@ -118,6 +118,12 @@ The SFTP tests start their own OpenSSH server. macOS includes it. On Ubuntu, ins
 The [server suite](../tests/servers) uses Docker for FTP, S3, SMB, WebDAV, NFS, and password logins.
 Some NFS tests use privileged containers and require kernel support for NFSv3, v4.0, and v4.1.
 The [Cryptomator compatibility test](../tests/cryptomator) uses Docker or Podman.
+To run both container suites with one Cargo build, use `tests/servers/run.sh --with-vaults`.
+
+CI [caches Rust builds](../.github/actions/rust-cache/action.yml) in two layers. A Cargo cache hit
+restores dependencies. For Starport’s own crates, check the sccache statistics at the end of each
+job. Compare runs on the same platform and toolchain. Linking test binaries still runs locally on
+the runner, even when the libraries are cache hits.
 
 ### Apple platforms
 

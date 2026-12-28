@@ -579,6 +579,7 @@ async fn things_can_be_moved_and_deleted_while_they_are_on_their_way() {
     let pace = Pace { closed: Duration::from_secs(2), ..PACE };
     let setup = Setup::slow(Some(2_000_000), pace, |files| {
         fs::create_dir(files.join("a")).unwrap();
+        fs::create_dir(files.join("scratch")).unwrap();
         fs::write(files.join("a/before"), "x").unwrap();
     })
     .await;
@@ -594,11 +595,14 @@ async fn things_can_be_moved_and_deleted_while_they_are_on_their_way() {
     assert_eq!(system.read_all(&file).await, b"moved");
 
     let content = noise(6_000_000);
-    system.save(root, "large", &content).await;
+    let scratch = system.at("scratch").await;
+    system.save(&scratch, "large", &content).await;
     let is_uploading = || setup.drive.report().files.iter().any(|file| file.is_uploading);
     until("it is being uploaded", || is_uploading() && setup.drive.report().bytes_done > 100_000)
         .await;
-    assert_eq!(system.remove(root, "large").await, 0);
+    assert_eq!(system.remove(&scratch, "large").await, 0);
+    // Like rm -r, remove the parent immediately, even if the upload was interrupted.
+    assert_eq!(system.remove_folder(root, "scratch").await, 0);
     setup.arrives("file", b"moved").await;
     setup.arrives("after", b"xy").await;
     setup.settles().await;

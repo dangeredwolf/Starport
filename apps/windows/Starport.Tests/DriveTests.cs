@@ -4,7 +4,8 @@ using StarportCore;
 namespace Starport.Tests;
 
 /// <summary>Servers in File Explorer. They are really there for a moment, and get letters.</summary>
-[TestClass]
+// Remounting must get the same letter. Another test can claim it between mounts.
+[TestClass, DoNotParallelize]
 public sealed class DriveTests
 {
     /// <summary>Waits until nothing is mounted any more, whatever happens. The files of the server are deleted after this.</summary>
