@@ -111,12 +111,9 @@ fn strings(texts: &[String]) -> gtk::StringList {
     gtk::StringList::new(&texts.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
+/// With the whole path, as others may go by the same name.
 fn described((connection, folder): &Place) -> String {
-    text!(
-        "“{folder}” on {server}",
-        folder = display_name(folder),
-        server = connection.server().title()
-    )
+    text!("“{folder}” on {server}", folder = folder, server = connection.server().title())
 }
 
 impl SyncDialog {
@@ -253,17 +250,23 @@ impl SyncDialog {
         }
     }
 
-    /// What the sides are called. Servers may be the same.
+    /// What the sides are called, which is as much as it takes to tell them apart.
     fn names(&self) -> [String; 2] {
-        let title = |connection: &Connection| connection.server().title().to_owned();
-        let first = title(&self.place.0);
-        match self.other_side() {
-            Some(Side::There(connection, folder)) if title(&connection) == first => {
-                [display_name(&self.place.1), display_name(&folder)].map(|name| text!("“{name}”"))
-            }
-            Some(Side::There(connection, _)) => [first, title(&connection)],
-            _ => [first, text!("this computer")],
-        }
+        let title = |place: &Place| place.0.server().title().to_owned();
+        let Some(Side::There(connection, folder)) = self.other_side() else {
+            return [title(&self.place), text!("this computer")];
+        };
+        let other = (connection, folder);
+        let ways: [&dyn Fn(&Place) -> String; 4] = [
+            &title,
+            &|place| text!("“{name}”", name = display_name(&place.1)),
+            &|place| text!("“{name}”", name = place.1),
+            &|place| place.0.server().address().text_for(&place.1),
+        ];
+        let mut names = ways.iter().map(|name| [name(&self.place), name(&other)]);
+        names
+            .find(|names| names[0] != names[1])
+            .unwrap_or_else(|| [&self.place, &other].map(described))
     }
 
     fn mode(&self) -> SyncMode {
@@ -473,7 +476,7 @@ impl SyncDialog {
 
     async fn compared(self: &Rc<Self>, sides: [Side; 2], plan: Plan) {
         self.review.set(plan.clone(), self.names());
-        if plan.steps().is_empty() {
+        if plan.steps().is_empty() && plan.is_empty() {
             // There may still be something to remember for the next time.
             self.carry_out(sides, plan).await;
             return;
@@ -541,7 +544,9 @@ impl SyncDialog {
             Ok(report) if report.problems.is_empty() => {
                 let title = match self.review.has_conflicts() {
                     true => text!("Synchronized, Except for Conflicts"),
-                    false if report.copied + report.removed > 0 => text!("Synchronized"),
+                    false if report.copied + report.created + report.removed > 0 => {
+                        text!("Synchronized")
+                    }
                     false => text!("Nothing Had to Be Done"),
                 };
                 ("object-select-symbolic", title, summary(report))
@@ -591,6 +596,15 @@ fn summary(report: &SyncReport) -> String {
             report.copied,
             "{count} file copied",
             "{count} files copied",
+            count = count
+        ));
+    }
+    if report.created > 0 {
+        let count = number(report.created as u64);
+        said.push(plural!(
+            report.created,
+            "{count} folder created",
+            "{count} folders created",
             count = count
         ));
     }
@@ -694,6 +708,7 @@ fn left_alone(why: &Why) -> String {
         Why::Unseen => text!("it seems to lead back to a folder that it is in"),
         Why::OtherKind => text!("it is a file on one side and a folder on the other"),
         Why::ImpossibleName => text!("such a name is not possible on this computer"),
+        Why::Own => text!("Starport keeps track of both sides in it"),
     };
     text!("Left alone: {why}")
 }
@@ -922,6 +937,15 @@ impl Review {
                     size = bytes(size)
                 ));
             }
+            let folders = plan.folders(end);
+            if folders > 0 {
+                said.push(plural!(
+                    folders,
+                    "{count} new folder on {place}",
+                    "{count} new folders on {place}",
+                    count = number(folders as u64)
+                ));
+            }
             if removed > 0 {
                 said.push(plural!(
                     removed,
@@ -953,7 +977,8 @@ pub(crate) fn test_dialog(ui: &Rc<crate::Ui>, dir: &std::path::Path) {
         starport_app::SavedServer { host: "sync.example.org".into(), ..Default::default() };
     let connection = ui.app.open(&server).unwrap();
     let place = |folder: &str| (connection.clone(), RemotePath::from(folder));
-    let sync = SyncDialog::new(&ui.app, place("/srv/www"), vec![place("/srv/backup")]);
+    let others = vec![place("/srv/backup"), place("/srv/backup/www")];
+    let sync = SyncDialog::new(&ui.app, place("/srv/www"), others);
     assert!(!sync.next.is_sensitive(), "there is no folder yet");
     sync.folder.replace(Some(dir.into()));
     sync.other_changed();
@@ -964,6 +989,9 @@ pub(crate) fn test_dialog(ui: &Rc<crate::Ui>, dir: &std::path::Path) {
     sync.other.set_selected(1);
     assert!(!sync.local.is_visible());
     assert_eq!(sync.names(), ["“www”", "“backup”"]);
+    sync.other.set_selected(2);
+    assert_eq!(sync.names(), ["“/srv/www”", "“/srv/backup/www”"]);
+    sync.other.set_selected(1);
     sync.mode.set_selected(3);
     assert!(sync.mode() == SyncMode::Mirror { to: End::Second });
     assert!(!sync.conflicts.is_visible());

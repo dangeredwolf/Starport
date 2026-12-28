@@ -26,9 +26,12 @@ pub async fn compare(
     // Also makes sure that there is a server, and asks for passwords before anything else.
     let exchange = Exchange::open(sites.each_ref()).await?;
     let known = pair.load()?;
+    let own = pair.files();
     let started = SystemTime::now();
-    let (first, second) =
-        tokio::try_join!(scan(&sites[0], &filter, meter), scan(&sites[1], &filter, meter))?;
+    let (first, second) = tokio::try_join!(
+        scan(&sites[0], &filter, &own, meter),
+        scan(&sites[1], &filter, &own, meter)
+    )?;
     let snapshots = [first, second];
     let comparison = Comparison { sites, snapshots, known: &known, options, started };
     comparison.check()?;
@@ -46,7 +49,8 @@ pub async fn compare(
                 let share = meter.share(items[0].metadata.size.unwrap_or(0));
                 // Both are read, one after the other.
                 let progress = |done| share.update(done);
-                let same = exchange.have_same_contents(files.each_ref(), progress).await;
+                let known = items.each_ref().map(|item| &item.metadata);
+                let same = exchange.have_same_contents(files.each_ref(), known, progress).await;
                 share.finish();
                 match same {
                     Err(error) if stops_everything(&error) => Err(error),

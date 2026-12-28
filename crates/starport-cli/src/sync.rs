@@ -10,7 +10,7 @@ use std::{
 use starport_core::{Error, ErrorKind, Result, Site};
 use starport_sync::{
     Action, Conflicts, End, Memory, Meter, Mode, Options, Plan, Reading, Reason, Step, Why, apply,
-    compare,
+    compare, local_identity,
 };
 
 use crate::{answer, invalid, parse_location, report};
@@ -92,13 +92,19 @@ impl Arguments {
 
 /// What tells a folder apart from any other, wherever that is.
 fn name(place: &str, site: &Site, jump: Option<&str>) -> Result<String> {
-    let Site::There(_, path) = site else { return Ok(format!("file:{site}")) };
+    let path = match site {
+        Site::Here(path) => return Ok(local_identity(path)),
+        Site::There(_, path) => path,
+    };
     let server = parse_location(place)?;
     let user = server.user.map(|user| format!("{user}@")).unwrap_or_default();
     let port = server.port.map(|port| format!(":{port}")).unwrap_or_default();
     // The same address may be another computer in there.
     let jump = jump.map(|jump| format!(" through {jump}")).unwrap_or_default();
-    let host = server.host.to_lowercase();
+    let host = match server.host.to_lowercase() {
+        host if host.contains(':') => format!("[{host}]"),
+        host => host,
+    };
     Ok(format!("{}://{user}{host}{port} {path}{jump}", server.scheme))
 }
 
@@ -126,6 +132,15 @@ pub async fn run(arguments: Arguments, sites: [Site; 2], jump: Option<&str>) -> 
     let names =
         [name(&arguments.first, &sites[0], jump)?, name(&arguments.second, &sites[1], jump)?];
     let state = arguments.state.clone().map_or_else(state_file, Ok)?;
+    for site in &sites {
+        // Or else keeping track in there would create it, and it would seem to be empty.
+        if let Site::Here(folder) = site
+            && local(&state.to_string_lossy())?.starts_with(folder)
+            && !folder.exists()
+        {
+            return Err(Error::new(ErrorKind::NotFound, format!("{site}: no such folder")));
+        }
+    }
     let pair = Memory::open(&state)?.pair(&names[0], &names[1]);
     let options = Options {
         mode: arguments.mode(),
@@ -140,7 +155,12 @@ pub async fn run(arguments: Arguments, sites: [Site; 2], jump: Option<&str>) -> 
     };
 
     let meter = Arc::new(Meter::default());
-    let plan = shown(&meter, compared, compare(sites, &pair, &options, &meter)).await?;
+    let plan = shown(&meter, compared, compare(sites.clone(), &pair, &options, &meter)).await?;
+    for (end, site) in [End::First, End::Second].into_iter().zip(&sites) {
+        if plan.is_missing(end) {
+            println!("{} create {site}", arrow(end));
+        }
+    }
     for step in plan.steps() {
         println!("{}", described(step));
     }
@@ -150,7 +170,7 @@ pub async fn run(arguments: Arguments, sites: [Site; 2], jump: Option<&str>) -> 
     }
     println!("{}", summary(&plan));
     if arguments.dry_run {
-        return Ok(());
+        return unresolved(&plan);
     }
     let is_drastic = plan
         .is_drastic()
@@ -173,12 +193,22 @@ pub async fn run(arguments: Arguments, sites: [Site; 2], jump: Option<&str>) -> 
     let meter = Meter::default();
     let done = shown(&meter, sent, apply(&plan, &pair, &meter)).await?;
     if !plan.is_empty() {
-        println!("copied {} files, deleted {} files and folders", done.copied, done.removed);
+        println!(
+            "copied {} files, created {} folders, deleted {} files and folders",
+            done.copied, done.created, done.removed
+        );
     }
     report(&done.problems)?;
-    match (plan.conflicts(), unreadable(&plan)) {
+    unresolved(&plan)
+}
+
+/// Fails if both sides are not the same even once everything was done, except for what is never synchronized.
+fn unresolved(plan: &Plan) -> Result<()> {
+    let is_fine = |why: &Why| matches!(why, Why::Link | Why::NotAFile | Why::Own);
+    let left = plan.notes.iter().filter(|note| !is_fine(&note.why)).count();
+    match (plan.conflicts(), left) {
         (0, 0) => Ok(()),
-        (0, count) => Err(Error::new(ErrorKind::Server, format!("{count} could not be read"))),
+        (0, count) => Err(Error::new(ErrorKind::Server, format!("{count} had to be left alone"))),
         (count, _) => {
             let message = format!("{count} files were changed on both sides. See --conflicts");
             Err(Error::new(ErrorKind::RemoteChanged, message))
@@ -186,12 +216,11 @@ pub async fn run(arguments: Arguments, sites: [Site; 2], jump: Option<&str>) -> 
     }
 }
 
-fn unreadable(plan: &Plan) -> usize {
-    plan.notes.iter().filter(|note| matches!(note.why, Why::Unreadable(_))).count()
+fn arrow(to: End) -> &'static str {
+    if to == End::Second { "->" } else { "<-" }
 }
 
 fn described(step: &Step) -> String {
-    let arrow = |to| if to == End::Second { "->" } else { "<-" };
     let slash = if step.is_folder { "/" } else { "" };
     let (sign, what) = match step.action {
         Action::MakeFolder { on } => (arrow(on), "create"),
@@ -217,6 +246,7 @@ fn explained(why: &Why) -> String {
         Why::Unseen => "seems to lead back to a folder that it is in".into(),
         Why::OtherKind => "a file on one side, and a folder on the other".into(),
         Why::ImpossibleName => "this computer does not allow such a name".into(),
+        Why::Own => "this is where Starport keeps track of what both sides had".into(),
     }
 }
 
@@ -226,6 +256,9 @@ fn summary(plan: &Plan) -> String {
         let ((files, bytes), removed) = (plan.copies(end), plan.removals(end));
         if files > 0 {
             said.push(format!("{files} files ({} KiB) to the {name}", bytes.div_ceil(1024)));
+        }
+        if plan.folders(end) > 0 {
+            said.push(format!("{} new folders in the {name}", plan.folders(end)));
         }
         if removed > 0 {
             said.push(format!("{removed} deleted from the {name}"));
@@ -296,6 +329,25 @@ mod tests {
         assert_eq!(mode(&["a", "sftp://host/b", "--update"]), Mode::Update { to: End::Second });
         assert!(parsed(&["a", "sftp://host/b", "--update", "--mirror"]).is_err());
         assert!(parsed(&["a", "sftp://host/b", "--delete-many"]).is_err());
+    }
+
+    #[test]
+    fn servers_are_told_apart() {
+        let name = |place: &str| {
+            let connector = starport_core::ftp::FtpConnector::new(
+                starport_core::ftp::FtpTarget {
+                    host: "localhost".into(),
+                    port: None,
+                    user: None,
+                    security: starport_core::ftp::Security::None,
+                },
+                std::sync::Arc::new(crate::Terminal::default()),
+            );
+            let session = starport_core::Session::new(connector.unwrap(), 1);
+            super::name(place, &Site::There(session, "/data".into()), None).unwrap()
+        };
+        assert_ne!(name("sftp://[2001:db8::1]:2222/data"), name("sftp://[2001:db8::1:2222]/data"));
+        assert_eq!(name("sftp://HOST/data"), name("sftp://host/data"));
     }
 
     #[test]

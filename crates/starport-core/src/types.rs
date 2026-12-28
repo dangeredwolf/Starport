@@ -104,6 +104,25 @@ impl Fingerprint {
         Some(a == b || (a_seconds == b_seconds && (a_rest == 0 || b_rest == 0)))
     }
 
+    /// For when [`is_same_version`](Self::is_same_version) does not say, because a listing is less precise than
+    /// other answers: whether both may be about the same version. Listings leave out the seconds or even the
+    /// time of day, and are in whichever time zone the server is.
+    pub fn may_be_same_version(&self, other: &Self) -> bool {
+        if let Some(is_same) = self.is_same_version(other) {
+            return is_same;
+        }
+        let Some((a, b)) = self.modified.zip(other.modified) else { return true };
+        let apart = a.duration_since(b).unwrap_or_else(|error| error.duration()).as_secs();
+        let rounded = if self.modified_rounded { a } else { b };
+        let since = rounded.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
+        if since.is_multiple_of(24 * 3600) {
+            return apart <= 48 * 3600;
+        }
+        // Time zones are whole quarters of an hour apart.
+        let rest = apart % (15 * 60);
+        apart <= 26 * 3600 && (rest <= 60 || rest >= 14 * 60)
+    }
+
     /// Whether any change after `now` would show. Times are often in whole seconds, so a file that was
     /// only just changed can change again without a trace.
     pub fn is_settled(&self, now: SystemTime) -> bool {
@@ -181,6 +200,36 @@ impl FromStr for Fingerprint {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn imprecise_dates_still_tell_most_changes() {
+        let at = |seconds, modified_rounded| Fingerprint {
+            size: Some(1),
+            modified: Some(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)),
+            modified_rounded,
+            revision: None,
+        };
+        let day: u64 = 24 * 3600;
+        let listed = at(100 * day + 3600, true);
+        let hours = |hours: u64| 100 * day + hours * 3600;
+        for (seconds, may_be) in [
+            (hours(1) + 42, true),
+            // Two hours east, and then a quarter of an hour off.
+            (hours(3) + 42, true),
+            (hours(3) + 15 * 60, true),
+            (hours(3) + 7 * 60, false),
+            (hours(40), false),
+        ] {
+            assert_eq!(at(seconds, false).may_be_same_version(&listed), may_be, "{seconds}");
+            assert_eq!(listed.may_be_same_version(&at(seconds, false)), may_be, "{seconds}");
+        }
+        // Older ones only have a day.
+        let listed = at(100 * day, true);
+        assert!(listed.may_be_same_version(&at(100 * day + 12_345, false)));
+        assert!(!listed.may_be_same_version(&at(103 * day, false)));
+        let larger = Fingerprint { size: Some(2), ..at(100 * day, false) };
+        assert!(!listed.may_be_same_version(&larger));
+    }
 
     #[test]
     fn fingerprints_survive_being_written_down() {

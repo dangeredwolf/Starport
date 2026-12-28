@@ -39,6 +39,11 @@ async fn sync(sites: &[Site; 2], pair: &Pair) -> Vec<(String, Action)> {
 
 /// `top` is a folder that things can be put in.
 async fn exercise(session: Session, top: &str) {
+    exercise_with(session, top, true).await;
+}
+
+/// Without precise dates, what was only just sent there may have changed since, for all that anybody knows.
+async fn exercise_with(session: Session, top: &str, is_precise: bool) {
     // The containers may have only just started.
     for _ in 0..50 {
         match session.connect().await {
@@ -92,13 +97,32 @@ async fn exercise(session: Session, top: &str) {
     assert_eq!(
         sync(&sites, &pair).await,
         [
-            ("in/gone".to_owned(), Action::Remove { from: End::Second }),
+            (
+                "in/gone".to_owned(),
+                match is_precise {
+                    true => Action::Remove { from: End::Second },
+                    false => Action::Copy { to: End::First },
+                }
+            ),
             ("in/gone there".to_owned(), Action::Remove { from: End::First }),
             ("in/new".to_owned(), Action::Copy { to: End::First }),
-            ("in/some/small".to_owned(), Action::Copy { to: End::Second }),
+            (
+                "in/some/small".to_owned(),
+                match is_precise {
+                    true => Action::Copy { to: End::Second },
+                    false => Action::Conflict,
+                }
+            ),
             ("large".to_owned(), Action::Copy { to: End::First }),
         ]
     );
+    if !is_precise {
+        let mut plan = planned(&sites, &pair).await;
+        assert_eq!(plan.conflicts(), 1);
+        plan.resolve(0, Some(End::First));
+        let report = apply(&plan, &pair, &Meter::default()).await.unwrap();
+        assert_eq!((report.copied, report.problems.len()), (1, 0), "{report:?}");
+    }
     assert_eq!(fs::read(here.join("large")).unwrap(), b"not any more");
     assert_eq!(fs::read(here.join("in/new")).unwrap(), b"new");
     assert_eq!(sync(&sites, &pair).await, []);
@@ -162,7 +186,9 @@ async fn ftp() {
     {
         let target =
             FtpTarget { host: HOST.into(), port: Some(port), user: Some("alice".into()), security };
-        exercise(Session::batch(FtpConnector::new(target, willing()).unwrap(), 4), "").await;
+        let session = Session::batch(FtpConnector::new(target, willing()).unwrap(), 4);
+        // vsftpd only says in which minute files were changed.
+        exercise_with(session, "", port == 2122).await;
     }
 }
 

@@ -7,6 +7,9 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+#[cfg(unix)]
+use std::os::unix::ffi::OsStringExt;
+
 use rusqlite::{Connection, OptionalExtension, params};
 use starport_core::{Error, ErrorKind, Fingerprint, Result, Site};
 use starport_text::text;
@@ -19,7 +22,27 @@ const LOCAL: &str = "file:";
 
 /// Tells a folder on this computer apart from any other.
 pub fn local_identity(folder: &Path) -> String {
-    format!("{LOCAL}{}", folder.display())
+    let mut name = LOCAL.to_owned();
+    for chunk in folder.as_os_str().as_encoded_bytes().utf8_chunks() {
+        name += &chunk.valid().replace('%', "%25");
+        // Not every name is text. Taking one for another would mix up what is known about them.
+        chunk.invalid().iter().for_each(|byte| name += &format!("%{byte:02X}"));
+    }
+    name
+}
+
+/// The folder that [`local_identity`] was about.
+fn local_folder(name: &str) -> Option<PathBuf> {
+    let mut parts = name.strip_prefix(LOCAL)?.split('%');
+    let mut path = parts.next()?.as_bytes().to_vec();
+    for part in parts {
+        path.push(u8::from_str_radix(part.get(..2)?, 16).ok()?);
+        path.extend_from_slice(&part.as_bytes()[2..]);
+    }
+    #[cfg(unix)]
+    return Some(std::ffi::OsString::from_vec(path).into());
+    #[cfg(not(unix))]
+    return String::from_utf8(path).ok().map(PathBuf::from);
 }
 
 /// How something was described on each side when it was the same.
@@ -141,7 +164,7 @@ impl Memory {
     /// The folder on this computer that `place` was last synchronized with.
     pub fn local_partner(&self, place: &str) -> Result<Option<PathBuf>> {
         let found = self.partner(place, LOCAL)?;
-        Ok(found.and_then(|name| Some(name.strip_prefix(LOCAL)?.into())))
+        Ok(found.and_then(|name| local_folder(&name)))
     }
 }
 
@@ -154,6 +177,18 @@ pub struct Pair {
 }
 
 impl Pair {
+    /// Where all of this is kept, which must not be synchronized while it is in use.
+    pub(crate) fn files(&self) -> Vec<PathBuf> {
+        let file = self.memory.db().path().filter(|path| !path.is_empty()).map(PathBuf::from);
+        let Some(file) = file.and_then(|file| file.canonicalize().ok()) else { return Vec::new() };
+        let with = |ending| {
+            let mut name = file.clone().into_os_string();
+            name.push(ending);
+            name.into()
+        };
+        ["", "-wal", "-shm", "-journal"].map(with).into()
+    }
+
     fn oriented<T>(&self, mut both: [T; 2]) -> [T; 2] {
         if self.is_flipped {
             both.reverse();
@@ -197,7 +232,7 @@ impl Pair {
             let pair: i64 = tx.query_row(
                 "INSERT INTO pairs (first, second, used) VALUES (?1, ?2, ?3)
                  ON CONFLICT DO UPDATE SET used = excluded.used RETURNING id",
-                params![self.names[0], self.names[1], now.map_or(0, |now| now.as_secs() as i64)],
+                params![self.names[0], self.names[1], now.map_or(0, |now| now.as_nanos() as i64)],
                 |row| row.get(0),
             )?;
             {
@@ -261,6 +296,27 @@ mod tests {
         assert_eq!(memory.partner("a", "x").unwrap(), None);
         memory.pair("a", "b").note(&[(name, None)]).unwrap();
         assert!(memory.pair("b", "a").load().unwrap().is_empty());
+    }
+
+    #[test]
+    fn folders_are_told_apart_whatever_they_are_called() {
+        let mut folders = vec![PathBuf::from("/a%FF b"), "/caf\u{e9}".into(), "/a".into()];
+        #[cfg(unix)]
+        folders.extend(
+            [b"/a\xff b".to_vec(), b"/a\xfe b".to_vec()]
+                .map(|name| PathBuf::from(std::ffi::OsString::from_vec(name))),
+        );
+        let names: std::collections::HashSet<_> =
+            folders.iter().map(|folder| local_identity(folder)).collect();
+        assert_eq!(names.len(), folders.len());
+        let memory = Memory::volatile().unwrap();
+        for folder in folders {
+            memory.pair("there", &local_identity(&folder)).note(&[]).unwrap();
+            // The one that was used last, even if that was just now.
+            assert_eq!(memory.local_partner("there").unwrap(), Some(folder));
+        }
+        memory.pair("there", &local_identity(Path::new("/a"))).note(&[]).unwrap();
+        assert_eq!(memory.local_partner("there").unwrap(), Some("/a".into()));
     }
 
     #[test]

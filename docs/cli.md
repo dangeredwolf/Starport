@@ -31,8 +31,8 @@ Starport prompts for a password when needed. To run it unattended, set `STARPORT
 
 - It is offered once to the server in the command. If it is rejected, Starport prompts.
 - It is never offered to jump hosts.
-- `cp` and `sync` ignore it unless both locations have the same scheme, user, host, and port, so that neither
-  server receives the other’s password. Starport prompts for each one instead.
+- Between two servers, `cp` and `sync` ignore it unless both locations have the same scheme, user, host, and port,
+  so that neither server receives the other’s password. Starport prompts for each one instead.
 - It is removed from the environment of `ssh` and of any `ProxyCommand`.
 
 Passwords in locations, `-J`, or the server of `tunnel`, such as `sftp://user:password@example.com`,
@@ -92,14 +92,15 @@ Without an option, changes go both ways. `--update` sends what is new or newer f
 
 | Option | What it does |
 | --- | --- |
-| `--dry-run` | Only prints the changes. |
+| `--dry-run` | Only prints the changes. The exit status is the same as below. |
 | `--yes` | Does not ask, for scripts. Fails if that would delete most files on one side, unless you add `--delete-many`. |
 | `--conflicts` | Which file to keep if both were changed: `newer`, `first`, or `second`. With `skip`, the default, neither is touched. |
 | `--exclude` | Leaves out names such as `*.log`, or paths such as `build/*.o`. A `/` at the end stands for folders only. |
-| `--size-only` | Takes files of the same size for the same instead of reading them. |
+| `--size-only` | Takes files of the same size for the same instead of reading them. Without it, they are read the next time. |
 | `--state` | Where to keep track of what both sides had. Without it, the app’s data folder is used. |
 
-It exits with an error if anything was left out, could not be read, or is still in conflict.
+It exits with an error if anything was left out, could not be read, or is still in conflict, but not because of
+links and special files.
 
 ## Server addresses
 

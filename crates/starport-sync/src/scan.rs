@@ -2,7 +2,7 @@
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, atomic::Ordering::Relaxed},
 };
 
@@ -47,6 +47,8 @@ pub enum Why {
     OtherKind,
     /// The other system does not allow such a name.
     ImpossibleName,
+    /// This is where we keep track of what both sides had.
+    Own,
 }
 
 #[derive(Debug, Clone)]
@@ -179,6 +181,8 @@ const LITTER: [&[u8]; 3] = [b".DS_Store", b"Thumbs.db", b"desktop.ini"];
 struct Survey<'a> {
     filter: &'a Filter,
     meter: &'a Meter,
+    /// Files of ours in there.
+    own: HashSet<Vec<u8>>,
     snapshot: Snapshot,
 }
 
@@ -193,12 +197,18 @@ impl Survey<'_> {
             let key = joined(folder_key, &remote_name(&name));
             let names = joined(folder_names, &name);
             let is_folder = metadata.kind == EntryKind::Directory;
-            if !is_folder && LITTER.iter().any(|litter| litter.eq_ignore_ascii_case(&name)) {
+            if is_temporary_name(&name) || self.filter.excludes(&key, is_folder) {
+                self.snapshot.kept.insert(folder_key.clone());
+                continue;
+            }
+            if metadata.kind == EntryKind::File
+                && LITTER.iter().any(|litter| litter.eq_ignore_ascii_case(&name))
+            {
                 self.snapshot.litter.entry(folder_key.clone()).or_default().push(names);
                 continue;
             }
-            if is_temporary_name(&name) || self.filter.excludes(&key, is_folder) {
-                self.snapshot.kept.insert(folder_key.clone());
+            if self.own.contains(&names) {
+                self.snapshot.closed.insert(key, Why::Own);
                 continue;
             }
             if !seen.insert(key.clone()) {
@@ -247,14 +257,21 @@ impl Survey<'_> {
     }
 }
 
-pub(crate) async fn scan(site: &Site, filter: &Filter, meter: &Arc<Meter>) -> Result<Snapshot> {
+/// `own` are files of ours, which may be anywhere on this computer.
+pub(crate) async fn scan(
+    site: &Site,
+    filter: &Filter,
+    own: &[PathBuf],
+    meter: &Arc<Meter>,
+) -> Result<Snapshot> {
     match site {
         Site::There(session, path) => scan_there(session, path, filter, meter).await,
         Site::Here(path) => {
             let stop = CancellationToken::new();
             let _stop = stop.clone().drop_guard();
             let (path, filter, meter) = (path.clone(), filter.clone(), meter.clone());
-            let look = move || scan_here(path, &filter, &meter, &stop);
+            let own = own.to_vec();
+            let look = move || scan_here(path, &filter, &own, &meter, &stop);
             tokio::task::spawn_blocking(look)
                 .await
                 .map_err(|error| Error::new(ErrorKind::LocalIo, error.to_string()))?
@@ -268,7 +285,7 @@ async fn scan_there(
     filter: &Filter,
     meter: &Meter,
 ) -> Result<Snapshot> {
-    let mut survey = Survey { filter, meter, snapshot: Snapshot::default() };
+    let mut survey = Survey { filter, meter, own: HashSet::new(), snapshot: Snapshot::default() };
     // By where they are, as that is what we are told.
     let mut folders = HashMap::from([(top.clone(), (Key::new(), Vec::new()))]);
     let mut failure = None;
@@ -307,13 +324,26 @@ async fn scan_there(
     }
 }
 
+/// The names of those in `top`, below that.
+fn names_in(top: &Path, files: &[PathBuf]) -> HashSet<Vec<u8>> {
+    let Ok(top) = top.canonicalize() else { return HashSet::new() };
+    let below = files.iter().filter_map(|file| {
+        let names = file.strip_prefix(&top).ok()?.components();
+        let names: Vec<_> = names.map(|name| name.as_os_str().as_encoded_bytes()).collect();
+        Some(names.join(&b'/'))
+    });
+    below.collect()
+}
+
 fn scan_here(
     top: PathBuf,
     filter: &Filter,
+    own: &[PathBuf],
     meter: &Meter,
     stop: &CancellationToken,
 ) -> Result<Snapshot> {
-    let mut survey = Survey { filter, meter, snapshot: Snapshot::default() };
+    let own = names_in(&top, own);
+    let mut survey = Survey { filter, meter, own, snapshot: Snapshot::default() };
     let site = Site::Here(top);
     let mut folders = vec![(Key::new(), Vec::new())];
     while let Some(folder) = folders.pop() {
@@ -337,7 +367,7 @@ fn scan_here(
 }
 
 /// All or nothing: one that cannot be described must not look as if it was deleted.
-fn list_here(path: &std::path::Path) -> std::io::Result<Vec<Entry>> {
+fn list_here(path: &Path) -> std::io::Result<Vec<Entry>> {
     let mut entries = Vec::new();
     for entry in std::fs::read_dir(path)? {
         let entry = entry?;
@@ -392,7 +422,12 @@ mod tests {
     #[test]
     fn what_is_closed_takes_everything_below_along() {
         let (filter, meter) = (Filter::default(), Meter::default());
-        let mut survey = Survey { filter: &filter, meter: &meter, snapshot: Snapshot::default() };
+        let mut survey = Survey {
+            filter: &filter,
+            meter: &meter,
+            own: HashSet::new(),
+            snapshot: Snapshot::default(),
+        };
         let entry = |name: &str, kind| Entry { name: name.into(), metadata: Metadata::new(kind) };
         let top = (Key::new(), Vec::new());
         let inner = survey.listed(

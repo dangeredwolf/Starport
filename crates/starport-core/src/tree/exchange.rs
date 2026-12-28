@@ -68,6 +68,15 @@ impl Site {
         is_precise || version.is_settled(now)
     }
 
+    /// Whether two versions of a file in here are the same. `None` if they do not say.
+    pub fn is_same_version(&self, one: &Fingerprint, other: &Fingerprint) -> Option<bool> {
+        match self {
+            // There is only one way to ask, so even the smallest difference is one.
+            Self::Here(_) => Some(one.size == other.size && one.modified == other.modified),
+            Self::There(..) => one.is_same_version(other),
+        }
+    }
+
     async fn stat(&self) -> Result<Metadata> {
         match self {
             Self::There(session, path) => retry(session, || session.stat(path)).await,
@@ -85,8 +94,9 @@ impl Site {
 
     /// The names that lead here from the top.
     async fn names(&self) -> Vec<Vec<Vec<u8>>> {
+        let is_windows = cfg!(windows) && matches!(self, Self::Here(_));
         let split = |path: &[u8]| -> Vec<Vec<u8>> {
-            let names = path.split(|b| *b == b'/' || (cfg!(windows) && *b == b'\\'));
+            let names = path.split(|b| *b == b'/' || (is_windows && *b == b'\\'));
             names.filter(|name| !matches!(*name, b"" | b".")).map(<[u8]>::to_vec).collect()
         };
         match self {
@@ -137,9 +147,11 @@ pub struct Sent {
 /// Fails unless `found` is still the version of the file that somebody has decided about.
 fn check(site: &Site, found: Option<&Metadata>, expected: &Fingerprint) -> Result<()> {
     let is_same = found.is_some_and(|found| {
+        let version = found.fingerprint();
         found.kind == EntryKind::File
-            // If one is rounded, or there are no dates, then at least the size is the same.
-            && found.fingerprint().is_same_version(expected).unwrap_or(true)
+            && site
+                .is_same_version(&version, expected)
+                .unwrap_or_else(|| version.may_be_same_version(expected))
     });
     if is_same {
         return Ok(());
@@ -155,20 +167,22 @@ fn check_here(path: &Path, expected: &Fingerprint) -> Result<()> {
 /// One of the two sides.
 struct Dock {
     session: Option<Session>,
+    /// What was begun here. The other side may have the same paths.
+    begun: Begun<RemotePath>,
     bulk: Mutex<Option<Arc<dyn BulkRemote>>>,
 }
 
 impl Dock {
     async fn open(site: &Site) -> Result<Self> {
         let Site::There(session, path) = site else {
-            return Ok(Self { session: None, bulk: Mutex::default() });
+            return Ok(Self { session: None, begun: Begun::default(), bulk: Mutex::default() });
         };
         session.enter(path).await?;
         let bulk = match session.open_bulk().await? {
             Some(bulk) if !bulk.is_crowded().await => Some(bulk),
             _ => None,
         };
-        Ok(Self { session: Some(session.clone()), bulk: Mutex::new(bulk) })
+        Ok(Self { session: Some(session.clone()), begun: Begun::default(), bulk: Mutex::new(bulk) })
     }
 
     fn bulk(&self) -> Option<Arc<dyn BulkRemote>> {
@@ -190,7 +204,6 @@ pub struct Exchange {
     docks: [Dock; 2],
     memory: Semaphore,
     disk: Semaphore,
-    begun: Begun<RemotePath>,
     /// Counts up with every file, so that trying again goes on for as long as there is any progress.
     sent: AtomicU64,
 }
@@ -208,7 +221,6 @@ impl Exchange {
             docks,
             memory: Semaphore::new(SMALL_MEM_BUDGET_KIB),
             disk: Semaphore::new(LOCAL_DISK_CONCURRENCY),
-            begun: Begun::default(),
             sent: AtomicU64::new(0),
         })
     }
@@ -222,8 +234,9 @@ impl Exchange {
         limits.min().unwrap_or(1).max(1)
     }
 
-    /// Sends a file to side `to`, which is 0 or 1. `known` is what a listing said about it. With `replaces`,
-    /// it takes the place of that version, and otherwise of nothing.
+    /// Sends a file to side `to`, which is 0 or 1. `known` is what a listing said about it, and this fails if
+    /// it is not that version any more. With `replaces`, it takes the place of that version, and otherwise of
+    /// nothing.
     pub async fn send(
         &self,
         to: usize,
@@ -258,27 +271,14 @@ impl Exchange {
             }
             (Some(expected), Site::Here(_)) => Expect::Unchanged(*expected),
         };
-        // The listing may be from a while ago. It still describes the version if nothing has changed, and
-        // so will the next one, while other answers can be more or less precise.
-        let found = match from {
-            Site::Here(_) => known.clone(),
-            Site::There(..) => from.stat().await?,
-        };
-        if found.kind != EntryKind::File {
-            return Err(Error::new(
-                ErrorKind::RemoteChanged,
-                text!("{from} was changed in the meantime"),
-            ));
-        }
-        let listed = known.fingerprint();
-        let version = match found.fingerprint().is_same_version(&listed) {
-            Some(false) => found.fingerprint(),
-            _ => listed,
-        };
+        // The listing may be from a while ago. It describes the version if nothing has changed, and so will
+        // the next one, while other answers can be more or less precise.
+        let version = known.fingerprint();
+        let found = from.stat().await?;
+        check(from, Some(&found), &version)?;
         let (source, stored) = match (from, target) {
             (Site::Here(local), Site::There(session, path)) => {
                 // If it changes before that is over, the upload fails.
-                let version = version_here(local).await.unwrap_or(version);
                 let stored = upload(session, local, path, expect, progress).await?;
                 (version, stored.fingerprint())
             }
@@ -290,8 +290,19 @@ impl Exchange {
                 let known = Some(found).filter(|found| found.size.is_some());
                 let source = match expect {
                     Expect::Unchanged(expected) => {
-                        let check = |path: &Path| check_here(path, &expected);
-                        download_over(session, path, local, known, check, progress).await?
+                        let check_target = |path: &Path| check_here(path, &expected);
+                        // It may have changed while it was on the way.
+                        let check_source = |found: &Metadata| check(from, Some(found), &version);
+                        download_over(
+                            session,
+                            path,
+                            local,
+                            known,
+                            check_target,
+                            check_source,
+                            progress,
+                        )
+                        .await?
                     }
                     _ => {
                         let existing = Existing::Fail;
@@ -338,7 +349,8 @@ impl Exchange {
             return Ok(None);
         };
         let _memory = self.memory.acquire_many(budget_kib(size)).await.expect("never closed");
-        let (data, source) = match (from, &reader) {
+        let version = known.fingerprint();
+        let data = match (from, &reader) {
             (Site::Here(local), _) => {
                 let _disk = self.disk.acquire().await.expect("never closed");
                 let path = local.clone();
@@ -347,14 +359,21 @@ impl Exchange {
                 match read.map_err(|e| {
                     Error::local(text!("cannot read {source}", source = local.display()), e)
                 })? {
-                    Some(read) => read,
-                    None => return Ok(None),
+                    Some((data, read)) if from.is_same_version(&read, &version) == Some(true) => {
+                        data
+                    }
+                    _ => return Ok(None),
                 }
             }
             (Site::There(session, path), Some(bulk)) => {
                 let read = || bulk.read_small(path, Some(size));
                 match retry_bulk(session, &self.sent, read).await {
-                    Ok(data) => (data, known.fingerprint()),
+                    Ok(data) => {
+                        // Nothing else says which version that was.
+                        let found = self.find(1 - to, from).await?;
+                        check(from, found.as_ref(), &version)?;
+                        data
+                    }
                     Err(error)
                         if matches!(error.kind, ErrorKind::TooLarge | ErrorKind::RemoteChanged) =>
                     {
@@ -372,10 +391,10 @@ impl Exchange {
                 let save = move || save_small_file(&path, &data, modified, Existing::Fail, false);
                 let saved = tokio::task::spawn_blocking(save).await;
                 saved.map_err(|e| Error::new(ErrorKind::LocalIo, e.to_string()))??;
-                Ok(Some((source, self.stored_here(local).await?)))
+                Ok(Some((version, self.stored_here(local).await?)))
             }
             (Site::There(session, path), Some(bulk)) => {
-                let (existing, begun) = (Existing::Fail, &self.begun);
+                let (existing, begun) = (Existing::Fail, &self.docks[to].begun);
                 let left = store_small_pinned(
                     session, &**bulk, path, &data, existing, false, None, begun, &self.sent,
                 );
@@ -384,16 +403,18 @@ impl Exchange {
                     return Ok(None);
                 }
                 let stored = follow(session, Some(&**bulk), path).await?;
-                Ok(Some((source, stored.fingerprint())))
+                Ok(Some((version, stored.fingerprint())))
             }
             _ => Ok(None),
         }
     }
 
-    /// Whether two files have the same contents. Both are read to the end, if they are of the same size.
+    /// Whether two files have the same contents. Both are read to the end. Fails if they are not what the
+    /// listings said, as nobody would know then which versions are the same.
     pub async fn have_same_contents(
         &self,
         files: [&Site; 2],
+        known: [&Metadata; 2],
         progress: impl Fn(u64) + Send + Sync,
     ) -> Result<bool> {
         for dock in &self.docks {
@@ -418,8 +439,11 @@ impl Exchange {
             }
         };
         // Not at the same time: with one connection for both, each would wait for the other.
-        let first = read(files[0].clone()).await?;
-        Ok(first == read(files[1].clone()).await?)
+        let contents = [read(files[0].clone()).await?, read(files[1].clone()).await?];
+        for (file, known) in files.into_iter().zip(known) {
+            check(file, Some(&file.stat().await?), &known.fingerprint())?;
+        }
+        Ok(contents[0] == contents[1])
     }
 
     /// Creates a folder on a side. Fails if there is something by that name.
@@ -432,10 +456,31 @@ impl Exchange {
                 })?;
                 let (bulk, parent) = (self.docks[on].bulk(), path.parent());
                 let fail = Existing::Fail;
-                make_remote_dir(session, bulk.as_deref(), &parent, name, fail, &self.begun)
-                    .await
-                    .map(drop)
+                make_remote_dir(
+                    session,
+                    bulk.as_deref(),
+                    &parent,
+                    name,
+                    fail,
+                    &self.docks[on].begun,
+                )
+                .await
+                .map(drop)
             }
+        }
+    }
+
+    /// What is there on a side, if anything is.
+    pub async fn find(&self, on: usize, place: &Site) -> Result<Option<Metadata>> {
+        let found = match (place, self.docks[on].bulk()) {
+            (Site::There(session, path), Some(bulk)) => {
+                retry(session, || async { bulk.stat(path).await }).await
+            }
+            _ => place.stat().await,
+        };
+        match found {
+            Err(error) if error.kind == ErrorKind::NotFound => Ok(None),
+            found => found.map(Some),
         }
     }
 

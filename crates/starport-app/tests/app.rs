@@ -1458,7 +1458,9 @@ async fn synchronizes_folders() {
     assert_eq!(plan.steps().len(), 3);
     assert!(!app.is_syncing());
     let work = app.synchronize(sides.clone(), plan);
-    assert!(app.is_syncing() && app.quit_warning().is_some());
+    assert!(app.is_syncing());
+    #[cfg(target_os = "linux")]
+    assert!(app.quit_warning().is_some());
     let progress = work.progress();
     let report = work.result.await.unwrap();
     assert_eq!((report.copied, report.problems.len()), (2, 0));

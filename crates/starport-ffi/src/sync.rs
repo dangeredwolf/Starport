@@ -7,9 +7,8 @@ use std::{
 };
 
 use starport_client::{Client, lock};
-use starport_core::{Error, ErrorKind, Site};
+use starport_core::Site;
 use starport_sync::{Action, Conflicts, End, Memory, Meter, Mode, Pair, Reason, Why};
-use starport_text::text;
 
 use crate::{Cancellation, Problem, RemotePath, Result, Session, explained, lossy_text, run};
 
@@ -211,6 +210,8 @@ pub enum SyncObstacle {
     OtherKind,
     /// The other system does not allow such a name.
     ImpossibleName,
+    /// This is where we keep track of what both sides had.
+    Own,
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -230,6 +231,7 @@ impl From<&starport_sync::Note> for SyncNote {
             Why::Unseen => SyncObstacle::Unseen,
             Why::OtherKind => SyncObstacle::OtherKind,
             Why::ImpossibleName => SyncObstacle::ImpossibleName,
+            Why::Own => SyncObstacle::Own,
         };
         Self { name: note.name(), obstacle }
     }
@@ -241,6 +243,8 @@ pub struct SyncChanges {
     /// Files that go there.
     pub files: u64,
     pub bytes: u64,
+    /// Folders that are created there, which may include the one that is synchronized.
+    pub folders: u64,
     /// Files and folders that are deleted there.
     pub removals: u64,
 }
@@ -293,22 +297,11 @@ impl From<&Meter> for SyncProgress {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct SyncReport {
     pub copied: u64,
+    /// Folders that were created.
+    pub created: u64,
     pub removed: u64,
     /// What was left out, and why. The next time, it is tried again.
     pub problems: Vec<Problem>,
-}
-
-/// Something that tells a folder on a server apart from any other.
-async fn identity(
-    client: &Client,
-    folder: &starport_core::RemotePath,
-) -> starport_core::Result<String> {
-    if let Some(identity) = client.folder_identity(folder) {
-        return Ok(identity);
-    }
-    // If there is no way to the server, this says why.
-    client.home().await?;
-    Err(Error::new(ErrorKind::Unsupported, text!("folders cannot be synchronized in sudo mode")))
 }
 
 #[derive(Clone)]
@@ -337,7 +330,7 @@ impl Place {
     async fn identity(&self) -> starport_core::Result<String> {
         match self {
             Self::Here(path) => Ok(starport_sync::local_identity(path)),
-            Self::There(client, folder) => identity(client, folder).await,
+            Self::There(client, folder) => client.identify(folder).await,
         }
     }
 }
@@ -434,7 +427,12 @@ impl SyncPlan {
         let plan = lock(&self.plan);
         let changes = |end| {
             let (files, bytes) = plan.copies(end);
-            SyncChanges { files: files as u64, bytes, removals: plan.removals(end) as u64 }
+            SyncChanges {
+                files: files as u64,
+                bytes,
+                folders: plan.folders(end) as u64,
+                removals: plan.removals(end) as u64,
+            }
         };
         SyncSummary {
             first: changes(End::First),
@@ -464,6 +462,17 @@ impl SyncPlan {
         }
     }
 
+    /// The folders on a server whose contents are going to change, for whoever shows them. Nothing for one that is
+    /// on this computer.
+    pub fn touched(&self, on: SyncEnd) -> Vec<RemotePath> {
+        let sites = lock(&self.plan).touched(on.into());
+        let folder = |site| match site {
+            Site::There(_, folder) => Some(folder.into()),
+            Site::Here(_) => None,
+        };
+        sites.into_iter().filter_map(folder).collect()
+    }
+
     /// Carries out the plan as it is now. Whatever has changed since the comparison is left alone and is among
     /// the problems. If this is cancelled, what was done until then is remembered. Compare again afterwards.
     pub async fn apply(&self, cancellation: &Cancellation) -> Result<SyncReport> {
@@ -484,6 +493,7 @@ impl SyncPlan {
             let report = starport_sync::apply(&plan, &pair, &meter).await?;
             Ok(SyncReport {
                 copied: report.copied as u64,
+                created: report.created as u64,
                 removed: report.removed as u64,
                 problems: explained(report.problems),
             })
@@ -574,6 +584,9 @@ mod tests {
         plan.resolve(99, None);
         let summary = plan.summary();
         assert_eq!((summary.first.files, summary.second.files, summary.conflicts), (1, 1, 1));
+
+        assert_eq!(plan.touched(SyncEnd::Second)[0].bytes, folder.bytes);
+        assert!(plan.touched(SyncEnd::First).is_empty());
 
         // Whoever shows the folder has to look again.
         session.contents(folder.clone(), true, &cancellation).await.unwrap();

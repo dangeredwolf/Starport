@@ -5,12 +5,14 @@ use std::{
 };
 
 use futures_util::{TryStreamExt, stream};
-use starport_core::{Exchange, Problem, Progress, Result, Site, check_apart};
+use starport_core::{Error, ErrorKind, Exchange, Problem, Progress, Result, Site, check_apart};
+use starport_text::text;
 
 use crate::{
     Action, End, Meter, Mode, Pair, Plan, Step,
     compare::stops_everything,
     memory::Known,
+    plan::folded,
     scan::{Key, ancestors},
 };
 
@@ -23,6 +25,8 @@ const SAVE_AFTER: Duration = Duration::from_secs(2);
 #[derive(Debug, Clone, Default)]
 pub struct Report {
     pub copied: usize,
+    /// Folders that were created.
+    pub created: usize,
     pub removed: usize,
     /// What was left out, and why. The next time, it is tried again.
     pub problems: Vec<Problem>,
@@ -75,6 +79,8 @@ struct Work<'a> {
     report: Mutex<Report>,
     /// Folders that could not be created. What belongs in there is not even tried.
     failed: Mutex<HashSet<Key>>,
+    /// What could not be put on a side, see [`Work::is_blocked`].
+    blocked: Mutex<HashSet<(End, String)>>,
 }
 
 /// Carries out those steps of a plan that are on. If it fails or is dropped half way through, what was done
@@ -95,13 +101,16 @@ pub async fn apply(plan: &Plan, pair: &Pair, meter: &Meter) -> Result<Report> {
         meter,
         report: Mutex::default(),
         failed: Mutex::default(),
+        blocked: Mutex::default(),
     };
     for end in [End::First, End::Second] {
         if plan.is_missing[end.index()] {
             work.exchange.make_folder(end.index(), plan.site(end)).await?;
+            work.report.lock().unwrap().created += 1;
         }
     }
-    if !plan.is_known && !plan.is_empty() {
+    // Each time, as links on a server may lead elsewhere by now.
+    if !plan.is_empty() {
         // Nothing is written to the side that is only read, so it is fine if that is not possible.
         let source = match plan.mode {
             Mode::Both => None,
@@ -195,8 +204,10 @@ impl Work<'_> {
         let made = self.exchange.make_folder(on.index(), &self.place(step, on)).await;
         if self.tolerate(step, made)?.is_none() {
             self.failed.lock().unwrap().insert(step.key.clone());
+            self.block(step, on);
             return Ok(());
         }
+        self.report.lock().unwrap().created += 1;
         let item = step.items[on.other().index()].as_ref().expect("one side has it");
         self.notes.add(&step.key, Some(Known::folder([item, item])))
     }
@@ -223,7 +234,10 @@ impl Work<'_> {
             .await;
         let sent = self.tolerate(step, sent)?;
         share.finish();
-        let Some(sent) = sent else { return Ok(()) };
+        let Some(sent) = sent else {
+            self.block(step, to);
+            return Ok(());
+        };
         self.report.lock().unwrap().copied += 1;
         let mut known = Known {
             is_folder: false,
@@ -237,20 +251,60 @@ impl Work<'_> {
         self.notes.add(&step.key, Some(known))
     }
 
+    /// Something could not be put on a side.
+    fn block(&self, step: &Step, on: End) {
+        self.blocked.lock().unwrap().insert((on, folded(&step.key)));
+    }
+
+    /// Whether this may be what is in the way of something that could not be put there, as its name only
+    /// differs in case. Without it, there would be neither. That was reported already.
+    fn is_blocked(&self, key: &[u8], on: End) -> bool {
+        let blocked = self.blocked.lock().unwrap();
+        !blocked.is_empty()
+            && std::iter::once(key)
+                .chain(ancestors(key))
+                .any(|key| blocked.contains(&(on, folded(key))))
+    }
+
+    /// Fails if a side has something by now that is to be deleted on the other because it was gone.
+    async fn check_gone(&self, step: &Step, end: End) -> Result<()> {
+        let place = self.place(step, end);
+        let Some(found) = self.exchange.find(end.index(), &place).await? else { return Ok(()) };
+        // Or it is something else that answers to that name as well.
+        let is_twin = step.twin.as_ref().is_some_and(|twin| {
+            let versions = [found.fingerprint(), twin.fingerprint()];
+            found.kind == twin.kind
+                && (step.is_folder
+                    || self.plan.site(end).is_same_version(&versions[0], &versions[1])
+                        == Some(true))
+        });
+        if is_twin {
+            return Ok(());
+        }
+        Err(Error::new(ErrorKind::RemoteChanged, text!("{place} is there again")))
+    }
+
     async fn remove(&self, step: &Step) -> Result<()> {
         let Action::Remove { from } = step.action else { return Ok(()) };
+        if self.is_blocked(&step.key, from) {
+            self.meter.share(0).finish();
+            return Ok(());
+        }
         self.meter.begin(step.name());
         let place = self.place(step, from);
-        let removed = match step.version(from) {
-            Some(version) if !step.is_folder => {
-                self.exchange.remove_file(from.index(), &place, &version).await
-            }
-            _ => {
-                self.remove_litter(step, from).await;
-                self.exchange.remove_folder(&place).await
+        let remove = async {
+            self.check_gone(step, from.other()).await?;
+            match step.version(from) {
+                Some(version) if !step.is_folder => {
+                    self.exchange.remove_file(from.index(), &place, &version).await
+                }
+                _ => {
+                    self.remove_litter(step, from).await;
+                    self.exchange.remove_folder(&place).await
+                }
             }
         };
-        let removed = self.tolerate(step, removed)?;
+        let removed = self.tolerate(step, remove.await)?;
         self.meter.share(0).finish();
         if removed.is_some() {
             self.report.lock().unwrap().removed += 1;

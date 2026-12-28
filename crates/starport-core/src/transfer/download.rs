@@ -113,13 +113,14 @@ pub(crate) async fn download_known(
 }
 
 /// Like [`download`], but only takes the place of a file that `is_expected` still agrees to once
-/// everything has arrived.
+/// everything has arrived, and if `is_source` agrees to what that was.
 pub(crate) async fn download_over(
     session: &Session,
     remote: &RemotePath,
     local: &Path,
     known: Option<Metadata>,
     is_expected: impl Fn(&Path) -> Result<()>,
+    is_source: impl Fn(&Metadata) -> Result<()>,
     progress: impl Fn(Progress) + Send + Sync,
 ) -> Result<Metadata> {
     is_expected(local)?;
@@ -145,6 +146,7 @@ pub(crate) async fn download_over(
         file.sync_all().map_err(failed)?;
         keep_permissions(&file, local).map_err(failed)?;
         drop(file);
+        is_source(&metadata)?;
         is_expected(local)?;
         place(&arrived, local, Existing::Replace).map(drop)
     };

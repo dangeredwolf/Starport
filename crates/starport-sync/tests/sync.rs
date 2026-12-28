@@ -365,3 +365,119 @@ async fn accents_are_the_same_either_way() {
     assert_eq!(all(&two), ["\u{e9}t\u{e9}", "\u{e9}t\u{e9}/a", "\u{e9}t\u{e9}/b"]);
     setup.assert_done().await;
 }
+
+#[tokio::test]
+async fn a_source_that_has_changed_since_somebody_looked_is_not_sent() {
+    for (is_remote_only, large) in [(false, false), (false, true), (true, false), (true, true)] {
+        let setup = Setup { is_remote_only, ..Setup::new(Mode::Mirror { to: End::Second }).await };
+        let (one, two) = (setup.one(), setup.two());
+        let contents = |letter: &str| letter.repeat(if large { 3_000_000 } else { 3 });
+        put(&one, "new", &contents("a"), 100);
+        put(&one, "replaced", &contents("a"), 100);
+        put(&two, "replaced", "old", 900);
+        let plan = setup.compare().await.unwrap();
+        // Of the same size.
+        put(&one, "new", &contents("b"), 50);
+        put(&one, "replaced", &contents("b"), 50);
+        let report = setup.apply(&plan).await.unwrap();
+        assert_eq!((report.problems.len(), report.copied), (2, 0), "{report:?}");
+        assert_eq!(all(&two), ["replaced"]);
+        assert_eq!(fs::read(two.join("replaced")).unwrap(), b"old");
+        setup.sync().await;
+        setup.assert_same(&["new", "replaced"]);
+    }
+}
+
+#[tokio::test]
+async fn what_is_back_is_not_deleted() {
+    for mode in [Mode::Both, Mode::Mirror { to: End::Second }] {
+        let setup = Setup::new(Mode::Both).await;
+        let (one, two) = (setup.one(), setup.two());
+        put(&one, "a", "a", 100);
+        put(&one, "b", "b", 100);
+        setup.sync().await;
+        let setup = Setup { options: Options::new(mode), ..setup };
+        fs::remove_file(one.join("a")).unwrap();
+        fs::remove_file(one.join("b")).unwrap();
+        let plan = setup.compare().await.unwrap();
+        assert_eq!(plan.removals(End::Second), 2);
+        put(&one, "a", "again", 10);
+        let report = setup.apply(&plan).await.unwrap();
+        assert_eq!((report.problems.len(), report.removed), (1, 1), "{report:?}");
+        assert_eq!(all(&two), ["a"]);
+        setup.sync().await;
+        setup.assert_same(&["a"]);
+    }
+}
+
+/// As on a disk that does not tell the case of names, where the other name is in the way.
+#[tokio::test]
+async fn what_is_in_the_way_of_another_name_is_not_deleted() {
+    let setup = Setup::new(Mode::Mirror { to: End::Second }).await;
+    let (one, two) = (setup.one(), setup.two());
+    put(&one, "Readme", "new", 100);
+    put(&one, "Docs/a", "a", 100);
+    put(&two, "README", "old", 900);
+    put(&two, "docs/a", "a", 100);
+    let plan = setup.compare().await.unwrap();
+    fs::write(two.join("Readme"), "").unwrap();
+    fs::create_dir(two.join("Docs")).unwrap();
+    let report = setup.apply(&plan).await.unwrap();
+    assert_eq!((report.problems.len(), report.removed), (2, 0), "{report:?}");
+    assert!(two.join("README").exists() && two.join("docs/a").exists());
+
+    // Where it makes a difference, nothing is in the way.
+    fs::remove_file(two.join("Readme")).unwrap();
+    fs::remove_dir(two.join("Docs")).unwrap();
+    setup.sync().await;
+    setup.assert_same(&["Docs", "Docs/a", "Readme"]);
+}
+
+#[tokio::test]
+async fn our_own_files_are_left_alone() {
+    let setup = Setup::new(Mode::Mirror { to: End::Second }).await;
+    let one = setup.one();
+    put(&one, "a", "a", 100);
+    let pair = Memory::open(&one.join("data/Syncs.db")).unwrap().pair("one", "two");
+    let setup = Setup { pair, ..setup };
+    let plan = setup.sync().await;
+    assert!(plan.notes.iter().any(|note| matches!(note.why, Why::Own)));
+    assert_eq!(all(&setup.two()), ["a", "data"]);
+}
+
+#[tokio::test]
+async fn litter_that_is_excluded_or_a_link_stays() {
+    let mut setup = Setup::new(Mode::Mirror { to: End::Second }).await;
+    setup.options.excludes = vec!["*.ini".into()];
+    let two = setup.two();
+    put(&setup.one(), "a", "a", 100);
+    put(&two, "x/desktop.ini", "", 100);
+    fs::create_dir(two.join("y")).unwrap();
+    symlink("/", two.join("y/.DS_Store")).unwrap();
+    setup.sync().await;
+    assert!(two.join("x/desktop.ini").exists());
+    assert!(fs::symlink_metadata(two.join("y/.DS_Store")).is_ok());
+}
+
+/// The first time all was well, but a link on the server leads elsewhere by now.
+#[tokio::test]
+async fn folders_have_to_be_apart_each_time() {
+    let setup = Setup::new(Mode::Both).await;
+    let one = setup.one();
+    let alias = setup.server.files().join("alias");
+    symlink(setup.two(), &alias).unwrap();
+    put(&one, "inner/b", "b", 100);
+    let sites = [Site::Here(one.clone()), Site::There(setup.session.clone(), remote(&alias))];
+    let compared = async || {
+        let meter = Arc::new(Meter::default());
+        compare(sites.clone(), &setup.pair, &setup.options, &meter).await.unwrap()
+    };
+    let report = setup.apply(&compared().await).await.unwrap();
+    assert_eq!((report.copied, report.created), (1, 1));
+    fs::remove_file(&alias).unwrap();
+    symlink(one.join("inner"), &alias).unwrap();
+    let plan = compared().await;
+    assert!(!plan.is_empty());
+    assert!(setup.apply(&plan).await.is_err());
+    assert_eq!(all(&one), ["inner", "inner/b"]);
+}

@@ -5,7 +5,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use starport_core::{Error, ErrorKind, Fingerprint, Result, Site, local_name};
+use starport_core::{Error, ErrorKind, Fingerprint, Metadata, Result, Site, local_name};
 use starport_text::text;
 
 use crate::{
@@ -109,6 +109,14 @@ pub struct Step {
     pub is_folder: bool,
     /// Whether to do it, see [`Plan::set`].
     pub is_on: bool,
+    /// For something that is to be deleted, what the other side has by a name that only differs in case. Where
+    /// that makes no difference, it answers to this one too.
+    pub(crate) twin: Option<Metadata>,
+}
+
+/// The same for names that only differ in case.
+pub(crate) fn folded(key: &[u8]) -> String {
+    String::from_utf8_lossy(key).to_lowercase()
 }
 
 impl Step {
@@ -149,8 +157,6 @@ pub struct Plan {
     pub(crate) litter: [HashMap<Key, Vec<Vec<u8>>>; 2],
     /// The names of folders that have others than their key says.
     spelled: [HashMap<Key, Vec<u8>>; 2],
-    /// Whether the two were compared before.
-    pub(crate) is_known: bool,
 }
 
 /// Whether two files are the same, as far as anybody can tell without reading them.
@@ -159,14 +165,11 @@ fn look_same(first: &Fingerprint, second: &Fingerprint) -> Option<bool> {
     if one != other {
         return Some(false);
     }
-    // Downloads get the date of the original. That and the size are all that anybody goes by.
-    let has_same_date = !first.modified_rounded
-        && !second.modified_rounded
-        && first.modified.zip(second.modified).is_some_and(|(first, second)| {
-            let apart = first.duration_since(second).unwrap_or_else(|error| error.duration());
-            apart.as_secs() < 2
-        });
-    has_same_date.then_some(true)
+    // Downloads get the date of the original. That and the size are all that anybody goes by. Revisions mean
+    // nothing elsewhere.
+    let [first, second] = [first, second].map(|file| Fingerprint { revision: None, ..*file });
+    let is_rounded = first.modified_rounded || second.modified_rounded;
+    (!is_rounded && first.is_same_version(&second) == Some(true)).then_some(true)
 }
 
 /// The side with the newer file, if the dates tell.
@@ -182,22 +185,29 @@ fn newer(files: [&Fingerprint; 2]) -> Option<End> {
 }
 
 /// Which side has changed since the last time. `None` if that does not show.
-fn changes(files: [&Fingerprint; 2], known: &Known) -> [Option<bool>; 2] {
-    [0, 1].map(|at| match known.versions[at].is_same_version(files[at]) {
+fn changes(sites: &[Site; 2], files: [&Fingerprint; 2], known: &Known) -> [Option<bool>; 2] {
+    [0, 1].map(|at| match sites[at].is_same_version(&known.versions[at], files[at]) {
         Some(true) if !known.is_settled[at] => None,
         is_same => is_same.map(|is_same| !is_same),
     })
 }
 
 /// Whether both have to be read to find out whether they are the same.
-fn takes_reading(files: [&Fingerprint; 2], known: Option<&Known>, options: &Options) -> bool {
+fn takes_reading(
+    sites: &[Site; 2],
+    files: [&Fingerprint; 2],
+    known: Option<&Known>,
+    options: &Options,
+) -> bool {
     if options.trusts_size && files[0].size.is_some() && files[0].size == files[1].size {
         return false;
     }
     if let Some(known) = known {
         // The same date means little if the file was changed again right after it was sent.
-        let is_known = !changes(files, known).contains(&None);
-        return !is_known && look_same(files[0], files[1]) != Some(false);
+        // Two changes at about the same time need not be the same one.
+        let changes = changes(sites, files, known);
+        let is_clear = !changes.contains(&None) && changes != [Some(true); 2];
+        return !is_clear && look_same(files[0], files[1]) != Some(false);
     }
     look_same(files[0], files[1]).is_none()
 }
@@ -251,7 +261,12 @@ impl Comparison<'_> {
             .filter(|(key, items)| {
                 let versions = items.map(|item| item.metadata.fingerprint());
                 self.is_open(key)
-                    && takes_reading(versions.each_ref(), self.known_file(key), self.options)
+                    && takes_reading(
+                        &self.sites,
+                        versions.each_ref(),
+                        self.known_file(key),
+                        self.options,
+                    )
             })
             .map(|(key, items)| (key.clone(), items.map(Clone::clone)))
             .collect()
@@ -290,7 +305,9 @@ impl Comparison<'_> {
                 Site::There(..) => true,
                 Site::Here(_) => {
                     let name = key.rsplit(|b| *b == b'/').next().unwrap_or_default();
-                    local_name(name).as_bytes() == name
+                    // Names are any bytes on Unix, except for Android.
+                    let is_any = cfg!(unix) && !cfg!(target_os = "android");
+                    is_any || local_name(name).as_bytes() == name
                 }
             };
             let lacks = |at: usize| !self.snapshots[at].items.contains_key(key);
@@ -318,7 +335,6 @@ impl Comparison<'_> {
                 let others = items.filter(|(key, item)| item.is_folder() && item.names != **key);
                 others.map(|(key, item)| (key.clone(), item.names.clone())).collect()
             }),
-            is_known: !self.known.is_empty(),
         };
         for key in &keys {
             if !self.is_open(key) {
@@ -348,13 +364,15 @@ impl Comparison<'_> {
                         None => {
                             plan.same += 1;
                             let is_known = known.is_some_and(|known| {
-                                changes(files.each_ref(), known) == [Some(false); 2]
+                                changes(&self.sites, files.each_ref(), known) == [Some(false); 2]
                             });
                             if !is_known {
-                                plan.learned.push((
-                                    key.clone(),
-                                    Known::file(&self.sites, files, self.started),
-                                ));
+                                let mut known = Known::file(&self.sites, files, self.started);
+                                if read.is_none() && look_same(&files[0], &files[1]) != Some(true) {
+                                    // Only the size says so, which not everybody may trust the next time.
+                                    known.is_settled = [false; 2];
+                                }
+                                plan.learned.push((key.clone(), known));
                             }
                             None
                         }
@@ -372,10 +390,12 @@ impl Comparison<'_> {
                     reason,
                     is_folder: items.into_iter().flatten().any(Item::is_folder),
                     is_on: action != Action::Conflict,
+                    twin: None,
                 });
             }
         }
         self.arrange_folders(&mut plan);
+        self.find_twins(&mut plan);
         plan.forgotten = self
             .known
             .keys()
@@ -405,16 +425,8 @@ impl Comparison<'_> {
                 false => Some([true; 2]),
             };
         };
-        match changes(files, known) {
+        match changes(&self.sites, files, known) {
             [Some(false), Some(false)] => None,
-            changes
-                if read.is_none()
-                    && changes != [Some(true), Some(false)]
-                    && changes != [Some(false), Some(true)]
-                    && look_same(files[0], files[1]) == Some(true) =>
-            {
-                None
-            }
             // Those that are in doubt did, as something is different.
             changes => Some(changes.map(|changed| changed != Some(false))),
         }
@@ -477,15 +489,33 @@ impl Comparison<'_> {
                 None => (create, Reason::New),
                 Some(known) => {
                     let version = item.metadata.fingerprint();
-                    let is_same = known.versions[end.index()].is_same_version(&version);
-                    if item.is_folder() || (known.is_settled[end.index()] && is_same == Some(true))
-                    {
+                    let at = end.index();
+                    let is_same = self.sites[at].is_same_version(&known.versions[at], &version);
+                    let is_settled = known.is_settled[at] || self.options.trusts_size;
+                    if item.is_folder() || (is_settled && is_same == Some(true)) {
                         (Action::Remove { from: end }, Reason::Gone)
                     } else {
                         (create, Reason::ChangedAndDeleted)
                     }
                 }
             }),
+        }
+    }
+
+    fn find_twins(&self, plan: &mut Plan) {
+        let is_removal = |step: &Step| matches!(step.action, Action::Remove { .. });
+        if !plan.steps.iter().any(is_removal) {
+            return;
+        }
+        let names = self.snapshots.each_ref().map(|snapshot| {
+            let items = snapshot.items.iter();
+            items.map(|(key, item)| (folded(key), item)).collect::<HashMap<_, _>>()
+        });
+        for step in &mut plan.steps {
+            if let Action::Remove { from } = step.action {
+                let twin = names[from.other().index()].get(&folded(&step.key));
+                step.twin = twin.map(|item| item.metadata.clone());
+            }
         }
     }
 
@@ -580,7 +610,18 @@ impl Plan {
 
     /// Whether there is anything to do.
     pub fn is_empty(&self) -> bool {
-        self.going_on().next().is_none()
+        self.going_on().next().is_none() && self.is_missing == [false; 2]
+    }
+
+    /// Whether the folder itself has to be created on a side.
+    pub fn is_missing(&self, on: End) -> bool {
+        self.is_missing[on.index()]
+    }
+
+    /// How many folders are created on a side.
+    pub fn folders(&self, on: End) -> usize {
+        let folders = self.going_on().filter(|step| step.action == Action::MakeFolder { on });
+        folders.count() + usize::from(self.is_missing(on))
     }
 
     /// How many files go to a side, and how large they are.
@@ -645,7 +686,7 @@ impl Plan {
 
 #[cfg(test)]
 mod tests {
-    use starport_core::{EntryKind, Metadata};
+    use starport_core::EntryKind;
 
     use super::*;
 
@@ -774,7 +815,7 @@ mod tests {
         let sides = || {
             [
                 snapshot(&[("dates", file(1, 0)), ("same", file(1, 0)), ("other", file(1, 9))]),
-                snapshot(&[("dates", file(1, 1)), ("same", file(1, 500)), ("other", file(1, 500))]),
+                snapshot(&[("dates", file(1, 0)), ("same", file(1, 500)), ("other", file(1, 500))]),
             ]
         };
         let none = HashMap::new();
@@ -785,7 +826,22 @@ mod tests {
         assert_eq!(result.learned.len(), 2);
         // Those who do not want that can say so.
         let options = Options { trusts_size: true, ..options };
-        assert!(plan(&options, sides(), &none, &[]).steps.is_empty());
+        let result = plan(&options, sides(), &none, &[]);
+        assert!(result.steps.is_empty());
+        // But they may think otherwise the next time.
+        let trusted: HashMap<_, _> = result.learned.into_iter().collect();
+        assert_eq!(trusted[&b"dates"[..]].is_settled, [true; 2]);
+        let gone = || [snapshot(&[]), snapshot(&[("other", file(1, 500))])];
+        expect(&plan(&options, gone(), &trusted, &[]), &[("other", FROM_SECOND)]);
+        let options = Options::new(Mode::Both);
+        expect(&plan(&options, gone(), &trusted, &[]), &[("other", TO_FIRST)]);
+        expect(&plan(&options, sides(), &trusted, &read), &[("other", Action::Conflict)]);
+
+        // A date that is off by a second is another one, and two changes are not the same because of one.
+        let near = || [snapshot(&[("a", file(1, 0))]), snapshot(&[("a", file(1, 1))])];
+        expect(&plan(&options, near(), &none, &[("a", false)]), &[("a", Action::Conflict)]);
+        let before = known(&[("a", [file(1, 700), file(1, 800)])]);
+        expect(&plan(&options, near(), &before, &[("a", false)]), &[("a", Action::Conflict)]);
 
         // A file that was changed right after it was sent looks the same.
         let mut known = known(&[("a", [file(1, 0), file(1, 500)])]);

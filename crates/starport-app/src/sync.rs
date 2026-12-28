@@ -27,14 +27,12 @@ impl Side {
         }
     }
 
-    /// Follows from where the server is, so it does not matter whether that is saved.
-    fn name(&self, app: &App) -> Result<String> {
-        Ok(match self {
-            Self::Here(path) => local_identity(path),
-            Self::There(connection, path) => {
-                connection.server().address().routed(&app.known_servers())?.folder_identity(path)
-            }
-        })
+    /// Follows from where the connection leads. What is saved about the server may have changed since.
+    async fn name(&self) -> Result<String> {
+        match self {
+            Self::Here(path) => Ok(local_identity(path)),
+            Self::There(connection, path) => connection.client().identify(path).await,
+        }
     }
 }
 
@@ -61,6 +59,7 @@ struct Busy {
 impl Drop for Busy {
     fn drop(&mut self) {
         for (connection, folder) in self.touched.drain(..) {
+            connection.client().changed(&folder);
             connection.changed(folder);
         }
         if let Some(app) = self.app.get() {
@@ -75,8 +74,9 @@ impl App {
         Memory::open(&self.0.folder.join("Syncs.db"))
     }
 
-    fn sync_pair(&self, sides: &[Side; 2]) -> Result<Pair> {
-        Ok(self.sync_memory()?.pair(&sides[0].name(self)?, &sides[1].name(self)?))
+    async fn sync_pair(&self, sides: &[Side; 2]) -> Result<Pair> {
+        let names = [sides[0].name().await?, sides[1].name().await?];
+        Ok(self.sync_memory()?.pair(&names[0], &names[1]))
     }
 
     /// The folder on this computer that a folder on a server was last synchronized with.
@@ -85,7 +85,7 @@ impl App {
         connection: &Arc<Connection>,
         folder: &RemotePath,
     ) -> Option<PathBuf> {
-        let name = Side::There(connection.clone(), folder.clone()).name(self).ok()?;
+        let name = connection.client().folder_identity(folder)?;
         self.sync_memory().ok()?.local_partner(&name).ok()?
     }
 
@@ -94,7 +94,7 @@ impl App {
         let (app, meter) = (self.clone(), Arc::new(Meter::default()));
         let shown = meter.clone();
         let result = run(async move {
-            let pair = app.sync_pair(&sides)?;
+            let pair = app.sync_pair(&sides).await?;
             starport_sync::compare(sides.each_ref().map(Side::site), &pair, &options, &meter).await
         });
         Syncing { result, meter: shown }
@@ -119,7 +119,7 @@ impl App {
         let app = self.clone();
         let result = run(async move {
             let _busy = busy;
-            starport_sync::apply(&plan, &app.sync_pair(&sides)?, &meter).await
+            starport_sync::apply(&plan, &app.sync_pair(&sides).await?, &meter).await
         });
         Syncing { result, meter: shown }
     }

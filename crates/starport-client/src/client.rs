@@ -111,6 +111,19 @@ impl Client {
         Some(self.address.as_ref()?.folder_identity(path))
     }
 
+    /// The same, but fails with the reason if there is none.
+    pub async fn identify(&self, path: &RemotePath) -> Result<String> {
+        if let Some(identity) = self.folder_identity(path) {
+            return Ok(identity);
+        }
+        // If there is no way to the server, this says why.
+        self.home().await?;
+        Err(Error::new(
+            ErrorKind::Unsupported,
+            text!("folders cannot be synchronized in sudo mode"),
+        ))
+    }
+
     /// For an address that is [routed](Address::routed).
     pub fn new(address: &Address, ssh: SshSetup, prompter: Arc<dyn Prompter>) -> Result<Self> {
         Self::to(address, hops(&address.jumps, &[])?, ssh, prompter)
