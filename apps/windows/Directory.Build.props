@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>Starport</Product>
     <Copyright>Free software under the GNU General Public License, version 3.</Copyright>
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>

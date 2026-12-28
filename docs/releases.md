@@ -17,7 +17,7 @@ apps/windows/Scripts/make-installer.ps1 -Platform ARM64
 Installers appear in `apps/windows/build/installers`. They are unsigned, so SmartScreen may warn.
 The [installer](../apps/windows/Installer/Starport.iss) offers a per-user install or a system-wide
 install with administrator rights. For a silent install, use
-`Starport-1.0.0-x64-setup.exe /VERYSILENT /CURRENTUSER` or substitute `/ALLUSERS`.
+`Starport-1.1.0-x64-setup.exe /VERYSILENT /CURRENTUSER` or substitute `/ALLUSERS`.
 
 Updates preserve that choice. The installer registers Starport for server URLs. Change existing
 associations under **Settings → Apps → Default apps**. Uninstalling leaves saved servers, settings,

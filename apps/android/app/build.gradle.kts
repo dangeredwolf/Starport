@@ -21,8 +21,8 @@ android {
         applicationId = "com.dangeredwolf.starport"
         minSdk = minimum
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         // JNA has more, but without the core that is of no use.
         ndk.abiFilters += listOf("arm64-v8a", "x86_64")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

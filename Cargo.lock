@@ -3612,7 +3612,7 @@ dependencies = [
 
 [[package]]
 name = "starport-app"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "fuser",
@@ -3636,7 +3636,7 @@ dependencies = [
 
 [[package]]
 name = "starport-bindgen"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "anyhow",
  "camino",
@@ -3646,7 +3646,7 @@ dependencies = [
 
 [[package]]
 name = "starport-cli"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "clap",
@@ -3662,7 +3662,7 @@ dependencies = [
 
 [[package]]
 name = "starport-client"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "percent-encoding",
@@ -3686,7 +3686,7 @@ dependencies = [
 
 [[package]]
 name = "starport-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "aes-kw",
  "aes-siv",
@@ -3730,7 +3730,7 @@ dependencies = [
 
 [[package]]
 name = "starport-drive"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "fuser",
@@ -3752,7 +3752,7 @@ dependencies = [
 
 [[package]]
 name = "starport-ffi"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "jni",
@@ -3771,7 +3771,7 @@ dependencies = [
 
 [[package]]
 name = "starport-gtk"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "futures-util",
@@ -3788,7 +3788,7 @@ dependencies = [
 
 [[package]]
 name = "starport-mirror"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "async-trait",
  "futures-util",
@@ -3802,7 +3802,7 @@ dependencies = [
 
 [[package]]
 name = "starport-text"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "proc-macro2",
  "starport-text-macros",
@@ -3811,7 +3811,7 @@ dependencies = [
 
 [[package]]
 name = "starport-text-macros"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "proc-macro2",
  "quote",

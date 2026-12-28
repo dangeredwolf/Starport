@@ -16,7 +16,7 @@ ENABLE_STRICT_OBJC_MSGSEND = YES
 // The script that builds the core needs the whole repository.
 ENABLE_USER_SCRIPT_SANDBOXING = NO
 
-MARKETING_VERSION = 1.0.0
+MARKETING_VERSION = 1.1.0
 // Decides what is an update, so it has to go up with each release. This way, nobody can forget to.
 CURRENT_PROJECT_VERSION = $(MARKETING_VERSION)
 STARPORT_BUNDLE_IDENTIFIER = com.dangeredwolf.starport
