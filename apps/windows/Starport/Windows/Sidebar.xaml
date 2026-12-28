@@ -27,7 +27,7 @@
           <Grid
               ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="{x:Bind Indentation}"
               ToolTipService.ToolTip="{x:Bind ToolTip}">
-            <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" />
+            <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" Style="{x:Bind IconStyle}" />
             <TextBlock Grid.Column="1" Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             <Button
                 Grid.Column="2" Style="{StaticResource QuietButton}" Width="28" Height="28" Visibility="{x:Bind DisconnectVisibility}"

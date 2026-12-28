@@ -117,13 +117,13 @@ fun ActionButton(
 @Composable
 fun MenuEntry(
     text: String, @DrawableRes icon: Int? = null, enabled: Boolean = true, isDestructive: Boolean = false,
-    trailingIcon: (@Composable () -> Unit)? = null, onClick: () -> Unit,
+    iconTint: Color? = null, trailingIcon: (@Composable () -> Unit)? = null, onClick: () -> Unit,
 ) {
     val color = MaterialTheme.colorScheme.error
     DropdownMenuItem(
         text = { Text(text) },
         onClick = onClick,
-        leadingIcon = icon?.let { { Symbol(it) } },
+        leadingIcon = icon?.let { { Symbol(it, tint = iconTint ?: LocalContentColor.current) } },
         trailingIcon = trailingIcon,
         enabled = enabled,
         colors = if (isDestructive) MenuDefaults.itemColors(textColor = color, leadingIconColor = color)
@@ -441,11 +441,12 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) = Text(
 @Composable
 fun GroupRow(
     index: Int, count: Int, title: String, modifier: Modifier = Modifier, detail: String? = null,
-    @DrawableRes icon: Int? = null, trailing: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null,
+    @DrawableRes icon: Int? = null, iconTint: Color? = null, trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
 ) {
     val shapes = ListItemDefaults.segmentedShapes(index, count)
     val gap = modifier.segmentGap(index, count)
-    val leading: (@Composable () -> Unit)? = icon?.let { { Symbol(it) } }
+    val leading: (@Composable () -> Unit)? = icon?.let { { Symbol(it, tint = iconTint ?: LocalContentColor.current) } }
     val supporting: (@Composable () -> Unit)? = detail?.let { { Text(it) } }
     if (onClick == null) SegmentedListItem(shapes, gap, true, leading, trailing, null, supporting, colors = rowColors()) { Text(title) }
     else SegmentedListItem(onClick, shapes, gap, true, leading, trailing, null, supporting, colors = rowColors()) { Text(title) }

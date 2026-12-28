@@ -66,3 +66,40 @@ menubutton.attention > button {
 .navigation-sidebar > row.drop-below {
   box-shadow: 0 2px @accent_bg_color;
 }
+
+/* The icons of servers. Darker on a light background, and the other way around. */
+.server-red {
+  color: mix(#e01b24, @window_fg_color, 0.2);
+}
+
+.server-orange {
+  color: mix(#e66100, @window_fg_color, 0.2);
+}
+
+.server-yellow {
+  color: mix(#e5a50a, @window_fg_color, 0.2);
+}
+
+.server-green {
+  color: mix(#26a269, @window_fg_color, 0.2);
+}
+
+.server-teal {
+  color: mix(#2190a4, @window_fg_color, 0.2);
+}
+
+.server-blue {
+  color: mix(#3584e4, @window_fg_color, 0.2);
+}
+
+.server-purple {
+  color: mix(#9141ac, @window_fg_color, 0.2);
+}
+
+.server-pink {
+  color: mix(#d56199, @window_fg_color, 0.2);
+}
+
+.server-gray {
+  color: mix(#77767b, @window_fg_color, 0.2);
+}

@@ -149,15 +149,18 @@ extension AppTests {
             sheet.onDone = { server, _ in try? app.context.servers.save(server) }
             #expect(sheet.icon.title == "Automatic")
             sheet.choose("Database", in: sheet.icon)
+            #expect(sheet.iconColor.title == "Automatic")
+            sheet.choose("Teal", in: sheet.iconColor)
             #expect(window.text.contains("Icon:"))
             sheet.done.performClick(nil)
             #expect(app.context.servers[app.saved.id]?.chosenIcon == .database)
+            #expect(app.context.servers[app.saved.id]?.chosenColor == .teal)
             #expect(app.browser.connection?.server.chosenIcon == .database, "it stays connected")
 
             let saved = try #require(app.context.servers[app.saved.id])
             let again = ServerSheetController(editing: saved, in: app.context.servers)
             _ = again.view
-            #expect(again.icon.title == "Database")
+            #expect(again.icon.title == "Database" && again.iconColor.title == "Teal")
             for icon in ServerIcon.allCases {
                 #expect(NSImage(systemSymbolName: icon.symbol, accessibilityDescription: nil) != nil, "\(icon)")
             }

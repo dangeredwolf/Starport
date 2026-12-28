@@ -112,6 +112,7 @@ extension AppTests {
             var renamed = web
             renamed.name = "Website"
             renamed.chosenIcon = .globe
+            renamed.chosenColor = .green
             try phone.list.save(renamed)
             phone.list.unpin([RemotePath("/etc")], on: web.id)
             phone.synchronize()
@@ -147,6 +148,7 @@ extension AppTests {
             var moved = web
             moved.host = "example.org"
             moved.port = 2222
+            moved.chosenColor = .purple
             try phone.list.save(moved)
             try phone.list.pin([RemotePath("/d")], on: web)
 
@@ -154,6 +156,7 @@ extension AppTests {
             #expect(mac.list.servers == phone.list.servers)
             let server = try #require(mac.list.servers.first)
             #expect(server.name == "Website" && server.host == "example.org" && server.port == 2222)
+            #expect(server.chosenColor == .purple)
             #expect(mac.pins(web) == ["/b", "/c", "/d"] && phone.pins(web) == mac.pins(web))
         }
 
@@ -413,6 +416,29 @@ extension AppTests {
             #expect(mac.sync.pending().removals == [web.id])
             mac.restart()
             #expect(mac.list.servers.isEmpty && mac.sync.pending().removals == [web.id])
+        }
+
+        @Test func whatOlderVersionsLeftOutIsFetchedAgain() throws {
+            let cloud = FakeCloud()
+            var red = web
+            red.chosenColor = .red
+            let (mac, phone) = (try Device(cloud, [red]), try Device(cloud))
+            mac.synchronize()
+            phone.synchronize()
+            #expect(!phone.sync.state.isIncomplete)
+
+            // As a version without colors would have left it.
+            phone.sync.change { state in
+                state.format = nil
+                state.entries[web.id]?.known?.server.iconColor = nil
+            }
+            try phone.list.save(web)
+            phone.restart()
+            #expect(phone.sync.state.isIncomplete, "CloudSync starts over")
+            phone.fetchEverything()
+            phone.synchronize()
+            mac.synchronize()
+            #expect(phone.list.servers == [red] && mac.list.servers == [red])
         }
 
         @Test func removedServersCanBeSavedAgain() throws {

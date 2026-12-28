@@ -25,12 +25,19 @@ final class ServerSync {
         /// Whether we have seen all there is in iCloud. Before that, nothing may be sent, or servers that are on
         /// both would be there twice.
         var isMerged = false
-        /// Something is from a newer version of the app, so everything has to be looked at again.
+        /// Something is from a newer version of the app, or this one was just updated, so everything has to be
+        /// looked at again.
         var isIncomplete = false
+        /// What the version of the app that has got all of this knew about servers. Older ones do not say.
+        var format: Int? = State.latestFormat
         /// Whose iCloud it is.
         var account: String?
         /// Where `CloudSync` has left off.
         var engine: Data?
+
+        /// To be raised with everything new that is saved about a server. Older versions have left that out of
+        /// what they have got, and iCloud does not send it again on its own.
+        static let latestFormat = 1
     }
 
     /// Something that was added or changed elsewhere.
@@ -65,6 +72,12 @@ final class ServerSync {
 
     /// Before anything else. Brings back servers that got lost while we were not looking.
     func start() {
+        if state.format != State.latestFormat {
+            change {
+                $0.format = State.latestFormat
+                $0.isIncomplete = true
+            }
+        }
         if needsSaving {
             do {
                 try list.replace(list.servers, pins: [:])

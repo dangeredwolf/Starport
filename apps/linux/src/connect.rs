@@ -11,7 +11,7 @@ use starport_app::{App, Jump, Kind, SavedServer};
 use starport_text::{localize, text, text_later};
 
 use crate::{
-    icons::{self, ICONS, ServerIcon},
+    icons::{self, COLORS, ICONS, ServerColor, ServerIcon},
     through::JumpRows,
     window::Window,
 };
@@ -58,6 +58,7 @@ struct Form {
     app: App,
     name: adw::EntryRow,
     icon: adw::ComboRow,
+    icon_color: adw::ComboRow,
     keep: adw::SwitchRow,
     note: gtk::Label,
     done: gtk::Button,
@@ -122,6 +123,7 @@ impl Form {
             app: app.clone(),
             name: entry(),
             icon: icons::chooser(&text!("Icon")),
+            icon_color: icons::color_chooser(&text!("Icon Color")),
             keep: adw::SwitchRow::builder()
                 .title(text!("_Keep in Sidebar"))
                 .use_underline(true)
@@ -156,6 +158,7 @@ impl Form {
         let list = adw::PreferencesGroup::new();
         list.add(&self.name);
         list.add(&self.icon);
+        list.add(&self.icon_color);
         list.add(&self.keep);
         let note = adw::PreferencesGroup::new();
         note.add(&self.note);
@@ -325,6 +328,9 @@ impl Form {
         let icon = ServerIcon::of(&server).map(|icon| icon.id);
         let index = icon.and_then(|id| ICONS.iter().position(|icon| icon.id == id));
         self.icon.set_selected(index.map_or(0, |index| index as u32 + 1));
+        let color = ServerColor::of(&server).map(|color| color.id);
+        let index = color.and_then(|id| COLORS.iter().position(|color| color.id == id));
+        self.icon_color.set_selected(index.map_or(0, |index| index as u32 + 1));
         self.is_filling.set(false);
         self.kind_changed();
     }
@@ -467,6 +473,7 @@ impl Form {
             ssh_key: Some(text(&self.ssh_key)).filter(|key| kind == Kind::Sftp && !key.is_empty()),
             through: self.jumps(kind),
             icon: self.chosen_icon(),
+            icon_color: self.chosen_color(),
         }
     }
 
@@ -480,6 +487,16 @@ impl Form {
             }
         }
     }
+
+    fn chosen_color(&self) -> Option<String> {
+        match (self.icon_color.selected() as usize).checked_sub(1) {
+            Some(index) => COLORS.get(index).map(|color| color.id.into()),
+            None => {
+                let server = self.server.borrow();
+                server.icon_color.clone().filter(|_| ServerColor::of(&server).is_none())
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -488,6 +505,8 @@ pub(crate) fn test_icon(app: &App) {
     let form = Form::new(app, Some(server.clone()), |_, _, _| {});
     assert_eq!((form.icon.selected(), form.read().icon), (0, None));
     form.icon.set_selected(5);
+    assert_eq!((form.icon_color.selected(), form.read().icon_color), (0, None));
+    form.icon_color.set_selected(5);
     assert_eq!(form.read().icon.as_deref(), Some("database"));
     // A pasted address says nothing about it.
     let delegate = form.host.delegate().expect("EntryRow has a Text delegate");
@@ -495,13 +514,21 @@ pub(crate) fn test_icon(app: &App) {
     delegate.insert_text("sftp://me@example.org", &mut 0);
     assert_eq!(form.host.text(), "example.org");
     assert_eq!(form.read().icon.as_deref(), Some("database"));
+    assert_eq!(form.read().icon_color.as_deref(), Some("teal"));
     form.icon.set_selected(0);
-    assert_eq!(form.read().icon, None);
+    form.icon_color.set_selected(0);
+    assert_eq!((form.read().icon, form.read().icon_color), (None, None));
 
-    let newer = SavedServer { icon: Some("spaceship".into()), ..server };
+    let newer = SavedServer {
+        icon: Some("spaceship".into()),
+        icon_color: Some("ultraviolet".into()),
+        ..server
+    };
     let form = Form::new(app, Some(newer), |_, _, _| {});
     assert_eq!(form.icon.selected(), 0);
     assert_eq!(form.read().icon.as_deref(), Some("spaceship"));
+    assert_eq!(form.icon_color.selected(), 0);
+    assert_eq!(form.read().icon_color.as_deref(), Some("ultraviolet"));
 }
 
 #[cfg(test)]

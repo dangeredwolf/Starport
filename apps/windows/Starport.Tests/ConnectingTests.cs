@@ -344,11 +344,17 @@ public sealed class ConnectingTests
         var saved = new ServerList(folder.Path).Servers[0];
         Assert.AreEqual(("music", "\uEC4F"), (saved.Icon, saved.Glyph));
         Assert.AreEqual("music", saved.Pasted("sftp://me@example.org")!.Icon);
+        list.Save(usual with { IconColor = "teal" });
+        saved = new ServerList(folder.Path).Servers[0];
+        Assert.AreEqual(("teal", "ServerTeal"), (saved.IconColor, ServerColor.Of(saved).Style));
+        Assert.Contains("\"iconColor\"", File.ReadAllText(Path.Combine(folder.Path, "Servers.json")));
+        Assert.AreEqual("teal", saved.Pasted("sftp://me@example.org")!.IconColor);
 
         // From a newer version, or another app.
-        list.Save(usual with { Icon = "spaceship" });
+        list.Save(usual with { Icon = "spaceship", IconColor = "ultraviolet" });
         saved = new ServerList(folder.Path).Servers[0];
         Assert.AreEqual(("spaceship", usual.Glyph), (saved.Icon, saved.Glyph));
+        Assert.AreEqual(("ultraviolet", ServerColor.All[0]), (saved.IconColor, ServerColor.Of(saved)));
     }
 
     [TestMethod]

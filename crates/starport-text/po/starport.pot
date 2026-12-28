@@ -140,6 +140,10 @@ msgid "Icon"
 msgstr ""
 
 #: apps/linux/src/connect.rs
+msgid "Icon Color"
+msgstr ""
+
+#: apps/linux/src/connect.rs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 msgid "Implicit TLS (legacy)"
 msgstr ""
@@ -520,11 +524,17 @@ msgstr ""
 
 #: apps/linux/src/icons.rs
 #: apps/linux/src/settings.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
 #: apps/windows/Starport/Windows/SettingsWindow.cs
 msgid "Automatic"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Blue"
 msgstr ""
 
 #: apps/linux/src/icons.rs
@@ -573,6 +583,16 @@ msgid "Globe"
 msgstr ""
 
 #: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Gray"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Green"
+msgstr ""
+
+#: apps/linux/src/icons.rs
 msgid "Hard Drive"
 msgstr ""
 
@@ -612,6 +632,11 @@ msgid "Office"
 msgstr ""
 
 #: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Orange"
+msgstr ""
+
+#: apps/linux/src/icons.rs
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 msgid "Package"
 msgstr ""
@@ -622,8 +647,28 @@ msgid "Photos"
 msgstr ""
 
 #: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Pink"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Purple"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Red"
+msgstr ""
+
+#: apps/linux/src/icons.rs
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 msgid "Star"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Teal"
 msgstr ""
 
 #: apps/linux/src/icons.rs
@@ -631,6 +676,11 @@ msgstr ""
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 #: apps/windows/Starport/Windows/SettingsWindow.cs
 msgid "Terminal"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Yellow"
 msgstr ""
 
 #: apps/linux/src/kinds.rs
@@ -642,9 +692,7 @@ msgid "Document"
 msgstr ""
 
 #: apps/linux/src/kinds.rs
-#: apps/linux/src/sync.rs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "Folder"
 msgstr ""
 
@@ -704,7 +752,9 @@ msgid "In “{folder}” and all folders in it"
 msgstr ""
 
 #: apps/linux/src/page.rs
+#: apps/linux/src/sync.rs
 #: apps/windows/Starport.Model/Browser/Message.cs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "Loading…"
 msgstr ""
 
@@ -1161,11 +1211,25 @@ msgid "Changes"
 msgstr ""
 
 #: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Choose a folder or select a server above."
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Choose separate folders. Neither can contain the other."
+msgstr ""
+
+#: apps/linux/src/sync.rs
 msgid "Co_mpare"
 msgstr ""
 
 #: apps/linux/src/sync.rs
 msgid "Compare by Size Only"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "Compare folders, then review changes before synchronizing."
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1200,6 +1264,17 @@ msgstr ""
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 #, python-brace-format
 msgid "Delete most files on {place}?"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Destination"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Destination files"
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1264,6 +1339,10 @@ msgid "Nothing Had to Be Done"
 msgstr ""
 
 #: apps/linux/src/sync.rs
+msgid "Open a share or bucket to synchronize."
+msgstr ""
+
+#: apps/linux/src/sync.rs
 #: apps/windows/Starport.Model/Sync/FolderSync.cs
 #, python-brace-format
 msgid "Reading files that look alike: {done} of {all}"
@@ -1321,6 +1400,10 @@ msgid "This deletes all files in this folder, or most of them. Is the folder on 
 msgstr ""
 
 #: apps/linux/src/sync.rs
+msgid "Up One Level"
+msgstr ""
+
+#: apps/linux/src/sync.rs
 #, python-brace-format
 msgid "Update {place}"
 msgstr ""
@@ -1340,21 +1423,15 @@ msgid "What you add, change, or delete on either side is done on the other as we
 msgstr ""
 
 #: apps/linux/src/sync.rs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
-msgid "With"
-msgstr ""
-
-#: apps/linux/src/sync.rs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
-msgid "You will see what is going to happen before anything does."
-msgstr ""
-
-#: apps/linux/src/sync.rs
 msgid "_Back"
 msgstr ""
 
 #: apps/linux/src/sync.rs
 msgid "_Done"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "_Minimize to Transfers"
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1509,6 +1586,11 @@ msgstr ""
 msgid "“{name}”"
 msgstr ""
 
+#: apps/linux/src/sync/listing.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Empty folder"
+msgstr ""
+
 #: apps/linux/src/through.rs
 #: apps/windows/Starport/Dialogs/JumpFields.cs
 msgid "Separate several servers with commas. SSH aliases work as well."
@@ -1581,6 +1663,10 @@ msgstr ""
 
 #: apps/linux/src/transfers.rs
 msgid "Show Problems"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Show Synchronization"
 msgstr ""
 
 #: apps/linux/src/transfers.rs
@@ -1934,7 +2020,7 @@ msgid "Show in _Enclosing Folder"
 msgstr ""
 
 #: apps/linux/src/window.rs
-msgid "Transfers from and to this server are not finished. They go on the next time you connect to it."
+msgid "Transfers resume when you reconnect. If a folder sync stops, synchronize again to finish it."
 msgstr ""
 
 #: apps/linux/src/window.rs
@@ -2777,6 +2863,10 @@ msgstr ""
 
 #: apps/windows/Starport.Model/Sync/FolderSync.cs
 msgid "Nothing had to be done"
+msgstr ""
+
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Open a share or bucket to sync."
 msgstr ""
 
 #: apps/windows/Starport.Model/Sync/FolderSync.cs
@@ -3640,6 +3730,11 @@ msgid "Guest"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+msgid "Icon color"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 msgid "Jump host"
 msgstr ""
 
@@ -3710,6 +3805,10 @@ msgid "Delete them"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Disconnected"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "If both were changed"
 msgstr ""
 
@@ -3722,7 +3821,15 @@ msgid "Stop synchronizing before you close this window."
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Up"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "What to do"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "You will see what is going to happen before anything does."
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
@@ -3731,10 +3838,6 @@ msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
 msgid "Connect when Starport starts"
-msgstr ""
-
-#: apps/windows/Starport/Dialogs/TunnelDialog.cs
-msgid "Destination"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs

@@ -253,19 +253,23 @@ struct AddressTests {
         var draft = ServerDraft(SavedServer(kind: .s3, host: "example.com"))
         #expect(draft.server.icon == nil && draft.server.symbol == SavedServer.Kind.s3.symbol)
         draft.icon = .music
+        draft.iconColor = .teal
         draft.host = "sftp://me@example.com/srv"
-        #expect(draft.icon == .music, "a pasted address says nothing about it")
+        #expect(draft.icon == .music && draft.iconColor == .teal, "a pasted address says nothing about it")
         try list.save(draft.server)
         #expect(ServerList(folder: folder).servers.first?.symbol == ServerIcon.music.symbol)
         #expect(list.server(for: URL(string: "sftp://example.com/www")!)?.chosenIcon == .music)
+        #expect(ServerList(folder: folder).servers.first?.chosenColor == .teal)
 
         // From a newer version.
         var unknown = draft.server
         unknown.icon = "spaceship"
+        unknown.iconColor = "ultraviolet"
         try list.save(unknown)
         let loaded = try #require(ServerList(folder: folder).servers.first)
-        #expect(loaded.symbol == loaded.kind.symbol)
+        #expect(loaded.symbol == loaded.kind.symbol && loaded.chosenColor == nil)
         #expect(ServerDraft(loaded).server.icon == "spaceship")
+        #expect(ServerDraft(loaded).server.iconColor == "ultraviolet")
     }
 
     @Test func serversCanBeRearranged() throws {

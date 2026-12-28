@@ -29,6 +29,7 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
     let region = NSTextField()
     let name = NSTextField()
     let icon = NSPopUpButton()
+    let iconColor = NSPopUpButton()
     let keep = NSButton(checkboxWithTitle: String(localized: "Keep in sidebar"), target: nil, action: nil)
     let done = NSButton()
     private let note = NSTextField(wrappingLabelWithString: "")
@@ -76,6 +77,9 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
         ServerIcon.menuItems(selected: draft.icon).forEach { icon.menu?.addItem($0) }
         icon.target = self
         icon.action = #selector(iconChanged)
+        ServerColor.menuItems(selected: draft.iconColor).forEach { iconColor.menu?.addItem($0) }
+        iconColor.target = self
+        iconColor.action = #selector(iconColorChanged)
         keep.state = .on
         keep.isHidden = isEditing
         note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
@@ -107,6 +111,7 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
             [NSGridCell.emptyContentView, route],
             [label(String(localized: "Name:")), name],
             [label(String(localized: "Icon:")), icon],
+            [label(String(localized: "Icon color:")), iconColor],
             [NSGridCell.emptyContentView, keep],
             [NSGridCell.emptyContentView, note],
         ])
@@ -169,6 +174,7 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
         region.stringValue = draft.region
         name.stringValue = draft.name
         icon.selectItem(at: draft.icon.map { icon.indexOfItem(withRepresentedObject: $0) } ?? 0)
+        iconColor.selectItem(at: draft.iconColor.map { iconColor.indexOfItem(withRepresentedObject: $0) } ?? 0)
         kindChanged()
     }
 
@@ -250,6 +256,10 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
     }
 
     @objc private func iconChanged() { draft.icon = icon.selectedItem?.representedObject as? ServerIcon }
+
+    @objc private func iconColorChanged() {
+        draft.iconColor = iconColor.selectedItem?.representedObject as? ServerColor
+    }
 
     @objc private func chooseKey() {
         guard let window = view.window else { return }

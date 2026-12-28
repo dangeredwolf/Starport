@@ -7,8 +7,8 @@
 Choose **Connect to Server**, select a [protocol](servers.md), and enter the server address.
 You can paste a URL such as `sftp://user@example.com/var/www` to fill in the connection details.
 Save the server with a name and starting folder to return to it later.
-You can also choose an **Icon** when adding or editing a server. On macOS and Windows, it is in the
-server’s menu in the sidebar as well.
+You can also choose an **Icon** and its color when adding or editing a server. On macOS and Windows, both are
+in the server’s menu in the sidebar as well.
 On desktop, you can also [import bookmarks](servers.md#import-from-other-apps) from Cyberduck, Mountain Duck,
 FileZilla, Transmit, and WinSCP.
 

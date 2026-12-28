@@ -50,6 +50,8 @@ public sealed partial class ServerDialog : ContentDialog
         Title_.PlaceholderText = Say("Optional");
         Symbol.Header = Say("Icon");
         Symbol.ItemsSource = ServerIcon.All.ToList();
+        SymbolColor.Header = Say("Icon color");
+        SymbolColor.ItemsSource = ServerColor.All.ToList();
         Keep.Content = Say("Keep in sidebar");
         Keep.Visibility = isEditing ? Visibility.Collapsed : Visibility.Visible;
         Protocol.ItemsSource = protocols.Select(protocol => protocol.Title).ToList();
@@ -142,6 +144,7 @@ public sealed partial class ServerDialog : ContentDialog
         Region.Text = server.Region ?? "";
         Title_.Text = server.Name;
         Symbol.SelectedItem = ServerIcon.Of(server);
+        SymbolColor.SelectedItem = ServerColor.Of(server);
         KindChanged();
     }
 
@@ -265,6 +268,7 @@ public sealed partial class ServerDialog : ContentDialog
                 Through = SavedJumps.From(Kind.CanJump() ? through.Entered ?? [] : []),
                 // One that this version does not know stays, unless another was chosen.
                 Icon = Symbol.SelectedItem is ServerIcon icon && icon != ServerIcon.Of(server) ? icon.Id : server.Icon,
+                IconColor = SymbolColor.SelectedItem is ServerColor color && color != ServerColor.Of(server) ? color.Id : server.IconColor,
             };
         }
     }

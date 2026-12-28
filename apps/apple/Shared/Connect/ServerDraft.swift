@@ -45,6 +45,11 @@ struct ServerDraft: Equatable {
         get { original.chosenIcon }
         set { original.chosenIcon = newValue }
     }
+    /// `nil` for the usual one.
+    var iconColor: ServerColor? {
+        get { original.chosenColor }
+        set { original.chosenColor = newValue }
+    }
     /// The way there.
     var jumps: JumpDraft
 

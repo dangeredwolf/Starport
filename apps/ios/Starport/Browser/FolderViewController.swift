@@ -582,10 +582,12 @@ final class FolderViewController: UICollectionViewController, Commands {
 
     private var pathMenu: UIMenu {
         let above = (folder?.ancestry ?? []).dropLast().reversed()
+        let server = app.servers[self.server.id] ?? self.server
+        let icon = server.chosenColor?.image(server.symbol) ?? UIImage(systemName: server.symbol)
         let places = above.map { folder in
             UIAction(
                 title: folder == .root ? server.title : folder.displayName,
-                image: UIImage(systemName: folder == .root ? (app.servers[server.id] ?? server).symbol : "folder")
+                image: folder == .root ? icon : UIImage(systemName: "folder")
             ) { [weak self] _ in self?.go(to: folder) }
         }
         let copy = UIAction(

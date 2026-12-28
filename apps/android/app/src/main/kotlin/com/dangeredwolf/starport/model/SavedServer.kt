@@ -51,6 +51,8 @@ data class SavedServer(
     val through: List<SavedJump> = emptyList(),
     /** The `id` of the [ServerIcon] that the user has chosen, which this version may not know. */
     val icon: String? = null,
+    /** The `id` of the [ServerColor] of the icon, in the same way. */
+    val iconColor: String? = null,
 ) {
     @Serializable
     enum class Kind(val scheme: Scheme, @param:StringRes private val encryptionText: Int) {
