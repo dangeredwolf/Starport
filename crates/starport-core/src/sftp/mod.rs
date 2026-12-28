@@ -1260,6 +1260,7 @@ pub(super) fn metadata(attributes: &FileAttributes) -> Metadata {
             .mtime
             .map(|seconds| std::time::UNIX_EPOCH + Duration::from_secs(seconds.into())),
         modified_rounded: false,
+        listed: None,
         mode: attributes.permissions.map(|mode| mode & 0o7777),
         owner: attributes.uid.zip(attributes.gid),
         revision: None,

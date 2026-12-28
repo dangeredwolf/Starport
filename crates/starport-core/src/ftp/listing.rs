@@ -220,6 +220,7 @@ fn parse_posix_entry(line: &[u8]) -> Option<Entry> {
         size: (kind == EntryKind::File).then_some(size),
         modified: Some(modified),
         modified_rounded: true,
+        listed: None,
         mode: Some(mode),
         // Usually names here, and numbers would be the server's idea of them.
         owner: None,
@@ -341,6 +342,7 @@ fn parse_dos(line: &[u8]) -> Option<Entry> {
         size,
         modified: Some(modified),
         modified_rounded: true,
+        listed: None,
         mode: None,
         owner: None,
         revision: None,
@@ -424,6 +426,7 @@ mod tests {
                 size: Some(1234),
                 modified: at(1_603_120_770),
                 modified_rounded: false,
+                listed: None,
                 mode: Some(0o640),
                 owner: Some((1000, 33)),
                 revision: None,

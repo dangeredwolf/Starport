@@ -33,6 +33,9 @@ pub struct Metadata {
     /// Whether `modified` came from a listing that rounds times down to the minute (such as FTP
     /// `LIST`), rather than an exact timestamp.
     pub modified_rounded: bool,
+    /// What a listing says about `modified`, if that was asked for separately and is more precise. Listings
+    /// can be in another time zone, so they can only be compared with each other.
+    pub listed: Option<SystemTime>,
     /// Unix permission bits, without the file type.
     pub mode: Option<u32>,
     pub owner: Option<(u32, u32)>,
@@ -48,6 +51,7 @@ impl Metadata {
             size: None,
             modified: None,
             modified_rounded: false,
+            listed: None,
             mode: None,
             owner: None,
             revision: None,
@@ -61,6 +65,17 @@ impl Metadata {
             modified_rounded: self.modified.is_some() && self.modified_rounded,
             revision: self.revision,
         }
+    }
+
+    /// Whether this is about the `expected` version, which may be from a listing. Without dates only the size
+    /// tells, and if the dates cannot be compared it is not.
+    pub fn is_version(&self, expected: &Fingerprint) -> bool {
+        let mut found = self.fingerprint();
+        if expected.modified_rounded && self.listed.is_some() {
+            (found.modified, found.modified_rounded) = (self.listed, true);
+        }
+        let has_dates = found.modified.is_some() && expected.modified.is_some();
+        found.is_same_version(expected).unwrap_or(!has_dates)
     }
 }
 
@@ -102,25 +117,6 @@ impl Fingerprint {
         };
         let ((a_seconds, a_rest), (b_seconds, b_rest)) = (seconds(a), seconds(b));
         Some(a == b || (a_seconds == b_seconds && (a_rest == 0 || b_rest == 0)))
-    }
-
-    /// For when [`is_same_version`](Self::is_same_version) does not say, because a listing is less precise than
-    /// other answers: whether both may be about the same version. Listings leave out the seconds or even the
-    /// time of day, and are in whichever time zone the server is.
-    pub fn may_be_same_version(&self, other: &Self) -> bool {
-        if let Some(is_same) = self.is_same_version(other) {
-            return is_same;
-        }
-        let Some((a, b)) = self.modified.zip(other.modified) else { return true };
-        let apart = a.duration_since(b).unwrap_or_else(|error| error.duration()).as_secs();
-        let rounded = if self.modified_rounded { a } else { b };
-        let since = rounded.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
-        if since.is_multiple_of(24 * 3600) {
-            return apart <= 48 * 3600;
-        }
-        // Time zones are whole quarters of an hour apart.
-        let rest = apart % (15 * 60);
-        apart <= 26 * 3600 && (rest <= 60 || rest >= 14 * 60)
     }
 
     /// Whether any change after `now` would show. Times are often in whole seconds, so a file that was
@@ -202,33 +198,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn imprecise_dates_still_tell_most_changes() {
-        let at = |seconds, modified_rounded| Fingerprint {
+    fn rounded_dates_are_compared_with_each_other() {
+        let at = |minutes: u64| SystemTime::UNIX_EPOCH + Duration::from_secs(minutes * 60);
+        // The listing is in a time zone that nobody knows.
+        let listed = Metadata {
             size: Some(1),
-            modified: Some(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)),
-            modified_rounded,
-            revision: None,
+            modified: Some(at(180)),
+            modified_rounded: true,
+            ..Metadata::new(EntryKind::File)
         };
-        let day: u64 = 24 * 3600;
-        let listed = at(100 * day + 3600, true);
-        let hours = |hours: u64| 100 * day + hours * 3600;
-        for (seconds, may_be) in [
-            (hours(1) + 42, true),
-            // Two hours east, and then a quarter of an hour off.
-            (hours(3) + 42, true),
-            (hours(3) + 15 * 60, true),
-            (hours(3) + 7 * 60, false),
-            (hours(40), false),
-        ] {
-            assert_eq!(at(seconds, false).may_be_same_version(&listed), may_be, "{seconds}");
-            assert_eq!(listed.may_be_same_version(&at(seconds, false)), may_be, "{seconds}");
-        }
-        // Older ones only have a day.
-        let listed = at(100 * day, true);
-        assert!(listed.may_be_same_version(&at(100 * day + 12_345, false)));
-        assert!(!listed.may_be_same_version(&at(103 * day, false)));
-        let larger = Fingerprint { size: Some(2), ..at(100 * day, false) };
-        assert!(!listed.may_be_same_version(&larger));
+        let exact = Metadata {
+            modified: Some(at(60) + Duration::from_secs(42)),
+            modified_rounded: false,
+            listed: listed.modified,
+            ..listed.clone()
+        };
+        let known = listed.fingerprint();
+        assert!(listed.is_version(&known) && exact.is_version(&known));
+        assert!(exact.is_version(&exact.fingerprint()));
+        // Even if it looks like another time zone.
+        let later = Metadata { modified: Some(at(180)), listed: Some(at(300)), ..exact.clone() };
+        assert!(!later.is_version(&known) && !later.is_version(&exact.fingerprint()));
+        assert!(!Metadata { size: Some(2), ..exact.clone() }.is_version(&known));
+        // Nobody can tell.
+        assert!(!Metadata { listed: None, ..exact.clone() }.is_version(&known));
+        assert!(!listed.is_version(&exact.fingerprint()));
+        // Some servers have no dates at all, so there is only the size.
+        let undated = Metadata { modified: None, listed: None, ..exact };
+        assert!(undated.is_version(&undated.fingerprint()));
     }
 
     #[test]

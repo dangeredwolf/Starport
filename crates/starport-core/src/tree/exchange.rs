@@ -150,11 +150,11 @@ pub struct Sent {
 /// Fails unless `found` is still the version of the file that somebody has decided about.
 fn check(site: &Site, found: Option<&Metadata>, expected: &Fingerprint) -> Result<()> {
     let is_same = found.is_some_and(|found| {
-        let version = found.fingerprint();
         found.kind == EntryKind::File
-            && site
-                .is_same_version(&version, expected)
-                .unwrap_or_else(|| version.may_be_same_version(expected))
+            && match site {
+                Site::Here(_) => site.is_same_version(&found.fingerprint(), expected) == Some(true),
+                Site::There(..) => found.is_version(expected),
+            }
     });
     if is_same {
         return Ok(());
@@ -279,8 +279,10 @@ impl Exchange {
         let version = known.fingerprint();
         let found = from.stat().await?;
         check(from, Some(&found), &version)?;
-        // It may change while it is on the way, and trying again could find another version.
-        let check_source = |found: &Metadata| check(from, Some(found), &version);
+        // It may change while it is on the way, and trying again could find another version. This answer can be
+        // more precise than the listing.
+        let current = found.fingerprint();
+        let check_source = |found: &Metadata| check(from, Some(found), &current);
         let stored = match (from, target) {
             (Site::Here(local), Site::There(session, path)) => {
                 // If it changes before that is over, the upload fails.

@@ -620,7 +620,7 @@ impl Remote for FtpRemote {
             match self.ftp.mdtm(&self.argument(path)?).await {
                 Ok(response) => {
                     if let Some(modified) = listing::parse_time(text(&response).trim()) {
-                        metadata.modified = Some(modified);
+                        metadata.listed = metadata.modified.replace(modified);
                         metadata.modified_rounded = false;
                     }
                 }
