@@ -111,6 +111,14 @@ final class ServerList {
         changed()
     }
 
+    /// To the place that another server has now.
+    func move(_ id: SavedServer.ID, to index: Int) throws {
+        guard let server = self[id] else { return }
+        var updated = servers.filter { $0.id != id }
+        updated.insert(server, at: min(max(index, 0), updated.count))
+        if updated != servers { try write(updated) }
+    }
+
     // MARK: Pinned folders
 
     func pinned(on id: SavedServer.ID) -> [RemotePath] { pins.folders(server: id.uuidString) }

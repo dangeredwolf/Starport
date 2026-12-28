@@ -53,3 +53,16 @@ menubutton.attention > button {
   padding-top: 6px;
   padding-bottom: 6px;
 }
+
+/* There is a line where the server would go. */
+.side-lists:drop(active) {
+  box-shadow: none;
+}
+
+.navigation-sidebar > row.drop-above {
+  box-shadow: 0 -2px @accent_bg_color;
+}
+
+.navigation-sidebar > row.drop-below {
+  box-shadow: 0 2px @accent_bg_color;
+}

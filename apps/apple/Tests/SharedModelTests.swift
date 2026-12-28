@@ -268,6 +268,23 @@ struct AddressTests {
         #expect(ServerDraft(loaded).server.icon == "spaceship")
     }
 
+    @Test func serversCanBeRearranged() throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let list = ServerList(folder: folder)
+        let servers = ["a", "b", "c"].map { SavedServer(host: $0) }
+        try list.add(servers)
+        try list.pin([RemotePath("/srv")], on: servers[0])
+        for (index, expected) in [(1, "bac"), (2, "bca"), (0, "abc"), (9, "bca"), (-1, "abc")] {
+            try list.move(servers[0].id, to: index)
+            #expect(list.servers.map(\.host).joined() == expected)
+            #expect(ServerList(folder: folder).servers == list.servers)
+        }
+        #expect(list.pinned(on: servers[0].id) == [RemotePath("/srv")])
+        try list.move(UUID(), to: 0)
+        #expect(list.servers == servers, "one that is not saved has no place")
+    }
+
     @Test func serversRememberTheWayThere() throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

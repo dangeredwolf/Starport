@@ -70,6 +70,9 @@ final class ServersViewController: UICollectionViewController, Commands {
         source.supplementaryViewProvider = {
             $0.dequeueConfiguredReusableSupplementary(using: header, for: $2)
         }
+        collectionView.dragDelegate = self
+        collectionView.dropDelegate = self
+        collectionView.dragInteractionEnabled = true
 
         let add = UIAction(
             title: String(localized: "Connect to Server…"), image: UIImage(systemName: "plus")
@@ -378,6 +381,61 @@ final class ServersViewController: UICollectionViewController, Commands {
 
     private func showSettings() {
         topmost.present(UIHostingController(rootView: SettingsView(app: app)), animated: true)
+    }
+}
+
+// MARK: Rearranging
+
+extension ServersViewController: UICollectionViewDragDelegate, UICollectionViewDropDelegate {
+    /// Only what is saved has a place of its own, and pinned folders stay with their server.
+    func collectionView(
+        _ collectionView: UICollectionView, itemsForBeginning session: any UIDragSession, at indexPath: IndexPath
+    ) -> [UIDragItem] {
+        guard let row = source.itemIdentifier(for: indexPath), row.folder == nil, app.servers[row.server] != nil else {
+            return []
+        }
+        // There is nothing in it for other apps.
+        let item = UIDragItem(itemProvider: NSItemProvider())
+        item.localObject = row
+        return [item]
+    }
+
+    private func draggedServer(_ session: any UIDropSession) -> SavedServer.ID? {
+        (session.localDragSession?.items.first?.localObject as? Row).flatMap { app.servers[$0.server] }?.id
+    }
+
+    func collectionView(_ collectionView: UICollectionView, canHandle session: any UIDropSession) -> Bool {
+        draggedServer(session) != nil
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, dropSessionDidUpdate session: any UIDropSession,
+        withDestinationIndexPath destination: IndexPath?
+    ) -> UICollectionViewDropProposal {
+        guard draggedServer(session) != nil else { return UICollectionViewDropProposal(operation: .cancel) }
+        // Those that are not saved are in a section of their own.
+        guard destination?.section ?? 0 == 0 else { return UICollectionViewDropProposal(operation: .forbidden) }
+        return UICollectionViewDropProposal(operation: .move, intent: .insertAtDestinationIndexPath)
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, performDropWith coordinator: any UICollectionViewDropCoordinator
+    ) {
+        guard let id = draggedServer(coordinator.session) else { return }
+        move(id, to: coordinator.destinationIndexPath)
+        if let item = coordinator.items.first, let place = source.indexPath(for: Row(server: id)) {
+            coordinator.drop(item.dragItem, toItemAt: place)
+        }
+    }
+
+    /// Without a destination, to the end. Between a server and its folders is the same as below those.
+    func move(_ id: SavedServer.ID, to destination: IndexPath?) {
+        // The place is the one that the row has once it is no longer where it was.
+        let others = source.snapshot().itemIdentifiers(inSection: .saved).filter { $0 != Row(server: id) }
+        let above = others.prefix(destination?.item ?? others.count)
+        do { try app.servers.move(id, to: above.count { $0.folder == nil }) } catch {
+            show(error, String(localized: "Couldn't save the server"))
+        }
     }
 }
 

@@ -224,6 +224,23 @@ extension AppTests {
             #expect(phone.list.servers.first?.sshKey == "phone")
         }
 
+        @Test func eachDeviceHasItsOwnOrder() throws {
+            let cloud = FakeCloud()
+            let other = SavedServer(name: "Other", host: "example.org")
+            let (mac, phone) = (try Device(cloud, [web, other]), try Device(cloud))
+            mac.synchronize()
+            phone.synchronize()
+            try phone.list.move(web.id, to: 0)
+            try mac.list.move(web.id, to: 1)
+            #expect(mac.sync.pending().saves.isEmpty)
+            var renamed = web
+            renamed.name = "Website"
+            try phone.list.save(renamed)
+            phone.synchronize()
+            mac.synchronize()
+            #expect(mac.list.servers == [other, renamed] && phone.list.servers == [renamed, other])
+        }
+
         @Test func nothingIsSentBeforeLookingAtWhatIsThere() throws {
             let device = try Device(FakeCloud(), [web])
             #expect(device.sync.pending().saves.isEmpty)

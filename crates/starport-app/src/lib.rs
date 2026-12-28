@@ -203,6 +203,15 @@ impl App {
         Ok(())
     }
 
+    /// To the place in the sidebar that another server has now.
+    pub fn move_server(&self, id: uuid::Uuid, index: usize) -> std::io::Result<()> {
+        let is_moved = lock(&self.0.servers).move_to(id, index)?;
+        if is_moved {
+            self.servers_changed();
+        }
+        Ok(())
+    }
+
     /// The folders of a server that are in the sidebar.
     pub fn pinned(&self, id: uuid::Uuid) -> Vec<RemotePath> {
         lock(&self.0.servers).pinned(id)

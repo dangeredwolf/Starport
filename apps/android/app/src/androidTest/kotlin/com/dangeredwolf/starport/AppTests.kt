@@ -3,6 +3,7 @@ package com.dangeredwolf.starport
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -11,12 +12,14 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.content.FileProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
@@ -26,6 +29,7 @@ import com.dangeredwolf.starport.core.EntryKind
 import com.dangeredwolf.starport.core.parseMode
 import com.dangeredwolf.starport.documents.StarportDocuments
 import com.dangeredwolf.starport.model.FileItem
+import com.dangeredwolf.starport.model.SavedServer
 import com.dangeredwolf.starport.transfers.Staging
 import com.dangeredwolf.starport.ui.FileActions
 import com.dangeredwolf.starport.ui.MainActivity
@@ -75,6 +79,47 @@ class AppTests : ScreenTests {
         waitUntilGone("notes.txt")
         activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor("notes.txt")
+    }
+
+    @Test
+    fun serversCanBeRearranged() {
+        val servers = on.app.servers
+        val others = listOf("Second", "Third").map { SavedServer(name = it, host = "$it.example.com") }
+        // Any that were there before stay in front of these.
+        fun order() = servers.servers.value.map { it.title }.filter { it in listOf("Test Server", "Second", "Third") }
+        try {
+            others.forEach(servers::save)
+            servers.pin(on.server, on.folder.child("pinned"))
+            start(Intent(on.app.context, MainActivity::class.java))
+            waitFor("Third")
+            fun drag(name: String, onto: String, part: Float) {
+                val row = screen.onNodeWithText(name)
+                val target = screen.onNodeWithText(onto).fetchSemanticsNode().boundsInRoot
+                val distance = target.top + target.height * part - row.fetchSemanticsNode().boundsInRoot.center.y
+                row.performTouchInput {
+                    down(center)
+                    advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+                    repeat(20) { moveBy(Offset(0f, distance / 20)) }
+                    up()
+                }
+                screen.waitForIdle()
+                screen.onNodeWithText("Edit").assertDoesNotExist()
+            }
+            drag("Third", "Second", 0.1f)
+            assertEquals(listOf("Test Server", "Third", "Second"), order())
+            // Along with the folder below it.
+            drag("Test Server", "Second", 0.9f)
+            assertEquals(listOf("Third", "Second", "Test Server"), order())
+            val rows = listOf("Third", "Second", "Test Server", "pinned")
+                .map { screen.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
+            assertEquals(rows.sorted(), rows)
+
+            // Without moving, there is a menu as before.
+            screen.onNodeWithText("Second").performTouchInput { longClick() }
+            waitFor("Edit")
+        } finally {
+            others.forEach { servers.remove(it.id) }
+        }
     }
 
     @Test

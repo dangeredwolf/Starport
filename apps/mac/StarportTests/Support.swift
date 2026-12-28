@@ -249,7 +249,7 @@ final class Drag: NSObject, NSDraggingInfo {
     var draggingDestinationWindow: NSWindow? { nil }
     /// What is left of what the source allows by the keys that are held down.
     var draggingSourceOperationMask: NSDragOperation = [.copy, .move, .generic]
-    var draggingLocation: NSPoint { .zero }
+    var draggingLocation = NSPoint.zero
     var draggedImageLocation: NSPoint { .zero }
     var draggedImage: NSImage? { nil }
     var draggingSequenceNumber: Int { 1 }

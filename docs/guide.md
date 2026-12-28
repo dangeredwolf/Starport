@@ -24,6 +24,9 @@ Pinning also saves the server. Pins follow moves and renames made in Starport. I
 else moves the folder or you delete it, remove the old pin manually. Removing a saved server
 removes its pins.
 
+Drag saved servers in the sidebar or server list to rearrange them. On touch screens, hold a server first.
+Its pinned folders move along with it.
+
 On SFTP and NFS, choose **New Symbolic Link** and enter a name and a server path.
 A relative path such as `../photos` starts in the link’s folder. The target can be created
 later. **Show Original** reveals the target. On SFTP, FTP, and NFS you can also change Unix permissions.
@@ -36,7 +39,7 @@ changed the same detail, the last one to connect wins. Servers that are already 
 are matched by their address and starting folder.
 
 Passwords, SSH keys, and the choice of a key stay on each device, so enter or add them once per device.
-Tunnels, transfers, and other settings do not sync. Removing a server removes it from all devices
+Tunnels, transfers, the order of servers, and other settings do not sync. Removing a server removes it from all devices
 that sync. Turning the option off keeps the list as it is on that device. Servers that you remove while it
 is off come back when you turn it on again.
 
