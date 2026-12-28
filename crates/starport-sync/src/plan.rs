@@ -642,7 +642,7 @@ impl Plan {
         self.steps.iter().filter(|step| step.action == Action::Conflict).count()
     }
 
-    /// The side that loses all of its files, or most of them if there are many. More often than not, that is
+    /// The side that loses all of its files, or most of them if there are more than a few. More often than not, that is
     /// because a disk is not connected, or because somebody has picked the wrong folder.
     pub fn is_drastic(&self) -> Option<End> {
         [End::First, End::Second].into_iter().find(|end| {
@@ -650,7 +650,7 @@ impl Plan {
                 .going_on()
                 .filter(|step| !step.is_folder && step.action == Action::Remove { from: *end });
             let (removed, all) = (removed.count(), self.files[end.index()]);
-            removed > 0 && (removed == all || (removed >= 20 && removed * 2 > all))
+            removed > 0 && (removed == all || (removed >= 5 && removed * 2 > all))
         })
     }
 
@@ -942,6 +942,22 @@ mod tests {
         assert_eq!(plan.copies(End::First), (1, 2));
         plan.resolve(0, None);
         assert!(plan.is_empty());
+    }
+
+    #[test]
+    fn losing_most_files_is_drastic() {
+        // As if the server had other files all of a sudden.
+        for (all, left, is_drastic) in [(5, 1, false), (6, 1, true), (20, 1, true), (20, 10, false)]
+        {
+            let names: Vec<String> = (0..all).map(|name| name.to_string()).collect();
+            let files: Vec<_> = names.iter().map(|name| (name.as_str(), file(1, 0))).collect();
+            let known: Vec<_> =
+                names.iter().map(|name| (name.as_str(), [file(1, 0), file(1, 0)])).collect();
+            let sides = [snapshot(&files), snapshot(&files[..left])];
+            let plan = plan(&Options::new(Mode::Both), sides, &self::known(&known), &[]);
+            assert_eq!(plan.removals(End::First), all - left);
+            assert_eq!(plan.is_drastic(), is_drastic.then_some(End::First), "{left} of {all}");
+        }
     }
 
     #[test]

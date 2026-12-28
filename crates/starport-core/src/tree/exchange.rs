@@ -202,6 +202,15 @@ impl Dock {
     }
 }
 
+/// What became of a small file.
+enum Small {
+    /// The versions of the source and of what was stored.
+    Sent(Fingerprint, Fingerprint),
+    /// It takes more care, and may only take the place of this. That can be the beginning of the file, from a
+    /// try that was cut off.
+    Left(Expect),
+}
+
 /// Between two folders. Many of these steps can be taken at once.
 pub struct Exchange {
     docks: [Dock; 2],
@@ -250,19 +259,24 @@ impl Exchange {
         progress: impl Fn(Progress) + Send + Sync,
     ) -> Result<Sent> {
         let started = SystemTime::now();
-        if replaces.is_none()
-            && let Some((source, stored)) = self.send_small(to, from, target, known).await?
-        {
-            let size = source.size;
-            progress(Progress { transferred: size.unwrap_or(0), total: size });
-            self.sent.fetch_add(1, Relaxed);
-            return Ok(Sent { source, stored, is_settled: from.is_settled(&source, started) });
+        let mut absent = Expect::Absent;
+        if replaces.is_none() {
+            match self.send_small(to, from, target, known).await? {
+                Small::Sent(source, stored) => {
+                    let size = source.size;
+                    progress(Progress { transferred: size.unwrap_or(0), total: size });
+                    self.sent.fetch_add(1, Relaxed);
+                    let is_settled = from.is_settled(&source, started);
+                    return Ok(Sent { source, stored, is_settled });
+                }
+                Small::Left(expect) => absent = expect,
+            }
         }
         for dock in &self.docks {
             dock.make_room().await;
         }
         let expect = match (replaces, target) {
-            (None, _) => Expect::Absent,
+            (None, _) => absent,
             (Some(expected), Site::There(..)) => {
                 // Listings may be more or less precise than this, which is what counts for the upload.
                 let found = target.stat().await.map(Some).or_else(|error| match error.kind {
@@ -326,15 +340,15 @@ impl Exchange {
         version_here(local).await.ok_or_else(|| Error::not_found(local.display()))
     }
 
-    /// Many small files go over the same connections at once, if both sides can do that. `None` if this
-    /// file takes more care.
+    /// Many small files go over the same connections at once, if both sides can do that.
     async fn send_small(
         &self,
         to: usize,
         from: &Site,
         target: &Site,
         known: &Metadata,
-    ) -> Result<Option<(Fingerprint, Fingerprint)>> {
+    ) -> Result<Small> {
+        let left = Ok(Small::Left(Expect::Absent));
         let (reader, writer) = (self.docks[1 - to].bulk(), self.docks[to].bulk());
         let limit = |site: &Site, bulk: &Option<Arc<dyn BulkRemote>>| match (site, bulk) {
             (Site::Here(_), _) => u64::MAX,
@@ -343,7 +357,7 @@ impl Exchange {
         };
         let limit = limit(from, &reader).min(limit(target, &writer));
         let Some(size) = known.size.filter(|size| limit > 0 && *size <= limit) else {
-            return Ok(None);
+            return left;
         };
         let _memory = self.memory.acquire_many(budget_kib(size)).await.expect("never closed");
         let version = known.fingerprint();
@@ -359,7 +373,7 @@ impl Exchange {
                     Some((data, read)) if from.is_same_version(&read, &version) == Some(true) => {
                         data
                     }
-                    _ => return Ok(None),
+                    _ => return left,
                 }
             }
             (Site::There(session, path), Some(bulk)) => {
@@ -374,12 +388,12 @@ impl Exchange {
                     Err(error)
                         if matches!(error.kind, ErrorKind::TooLarge | ErrorKind::RemoteChanged) =>
                     {
-                        return Ok(None);
+                        return left;
                     }
                     Err(error) => return Err(error),
                 }
             }
-            _ => return Ok(None),
+            _ => return left,
         };
         match (target, &writer) {
             (Site::Here(local), _) => {
@@ -388,21 +402,21 @@ impl Exchange {
                 let save = move || save_small_file(&path, &data, modified, Existing::Fail, false);
                 let saved = tokio::task::spawn_blocking(save).await;
                 saved.map_err(|e| Error::new(ErrorKind::LocalIo, e.to_string()))??;
-                Ok(Some((version, self.stored_here(local).await?)))
+                Ok(Small::Sent(version, self.stored_here(local).await?))
             }
             (Site::There(session, path), Some(bulk)) => {
                 let (existing, begun) = (Existing::Fail, &self.docks[to].begun);
-                let left = store_small_pinned(
+                let stored = store_small_pinned(
                     session, &**bulk, path, &data, existing, false, None, begun, &self.sent,
                 );
-                if left.await?.is_some() {
+                if let Some(expect) = stored.await? {
                     // Something is in the way.
-                    return Ok(None);
+                    return Ok(Small::Left(expect));
                 }
                 let stored = follow(session, Some(&**bulk), path).await?;
-                Ok(Some((version, stored.fingerprint())))
+                Ok(Small::Sent(version, stored.fingerprint()))
             }
-            _ => Ok(None),
+            _ => left,
         }
     }
 
@@ -608,8 +622,98 @@ async fn is_within(inner: &Site, outer: &Site) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
+    use async_trait::async_trait;
+
     use super::*;
-    use crate::fake::Fake;
+    use crate::{Connector, Entry, Onto, Purpose, Remote, fake::Fake};
+
+    /// Loses the connection after the first small file was begun. If `has_other`, somebody else goes on with
+    /// that file as soon as anybody has looked at it.
+    #[derive(Clone)]
+    struct CutOff {
+        fake: Fake,
+        has_other: bool,
+    }
+
+    #[async_trait]
+    impl Connector for CutOff {
+        async fn open(&self, purpose: Purpose) -> Result<Box<dyn Remote>> {
+            self.fake.open(purpose).await
+        }
+        async fn open_bulk(&self) -> Result<Option<Arc<dyn BulkRemote>>> {
+            Ok(Some(Arc::new(self.clone())))
+        }
+    }
+
+    #[async_trait]
+    impl BulkRemote for CutOff {
+        fn concurrency(&self) -> usize {
+            4
+        }
+        fn small_file_limit(&self) -> u64 {
+            1024
+        }
+        async fn list_stream(
+            &self,
+            _: &RemotePath,
+            _: &mut (dyn FnMut(Vec<Entry>) + Send),
+        ) -> Result<()> {
+            unreachable!()
+        }
+        async fn stat(&self, path: &RemotePath) -> Result<Metadata> {
+            self.fake.clone().stat(path).await
+        }
+        async fn follow(&self, path: &RemotePath) -> Result<Metadata> {
+            self.stat(path).await
+        }
+        async fn read_small(&self, path: &RemotePath, _: Option<u64>) -> Result<Vec<u8>> {
+            let mut state = self.fake.state.lock().unwrap();
+            let text = state.text(&path.to_string()).unwrap();
+            if self.has_other {
+                state.put(&path.to_string(), "con, and what somebody else writes", 0);
+            }
+            Ok(text.into())
+        }
+        async fn make_dir(&self, _: &RemotePath) -> Result<()> {
+            unreachable!()
+        }
+        async fn write_small(&self, path: &RemotePath, _: &[u8], onto: Onto) -> Result<bool> {
+            assert!(onto == Onto::Nothing, "this would empty the file");
+            let mut state = self.fake.state.lock().unwrap();
+            if state.files.contains_key(&path.to_string()) {
+                return Ok(false);
+            }
+            state.put(&path.to_string(), "con", 1000);
+            Err(Error::lost("cut off"))
+        }
+        async fn remove_file(&self, _: &RemotePath) -> Result<()> {
+            unreachable!()
+        }
+        async fn remove_dir(&self, _: &RemotePath) -> Result<()> {
+            unreachable!()
+        }
+    }
+
+    #[tokio::test]
+    async fn what_was_cut_off_is_only_replaced_if_nobody_else_goes_on_with_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let from = Site::Here(dir.path().join("file"));
+        std::fs::write(dir.path().join("file"), "contents").unwrap();
+        let known = from.stat().await.unwrap();
+        for has_other in [false, true] {
+            let fake = Fake::new(|_, _| Ok(()));
+            let session = Session::new(CutOff { fake: fake.clone(), has_other }, 2);
+            let target = Site::There(session, "/file".into());
+            let exchange = Exchange::open([&from, &target]).await.unwrap();
+            let sent = exchange.send(1, &from, &target, &known, None, |_| {}).await;
+            assert_eq!(sent.is_err(), has_other, "{sent:?}");
+            let state = fake.state.lock().unwrap();
+            let expected =
+                if has_other { "con, and what somebody else writes" } else { "contents" };
+            assert_eq!(state.text("/file").unwrap(), expected);
+            assert_eq!(state.files.len(), 1, "something was left behind");
+        }
+    }
 
     #[tokio::test]
     async fn trying_again_does_not_send_another_version() {
