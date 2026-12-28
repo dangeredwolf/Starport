@@ -42,6 +42,25 @@ to run a session in your terminal. Network drives still use local NFS, without r
 extension load. Before shipping, test mounting after reboot, saving from a sandboxed editor,
 and restarting during a queued transfer on a Mac signed into the intended distribution account.
 
+### iCloud on Mac, iPhone, and iPad
+
+[Syncing servers](guide.md#sync-with-icloud) is off in local builds, and its setting is hidden. It needs a paid
+developer team, as macOS refuses to open apps with iCloud entitlements but no matching provisioning profile.
+
+1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources), give the App ID
+   `STARPORT_BUNDLE_IDENTIFIER` the capabilities **iCloud** with CloudKit and **Push Notifications**. Create
+   the container `iCloud.STARPORT_BUNDLE_IDENTIFIER` and assign it. The extensions do not need either.
+2. Put `STARPORT_ICLOUD = YES` in `Local.xcconfig`, next to your signing settings. For the Mac app, you can name
+   a profile with `STARPORT_PROFILE` if Xcode does not manage signing.
+3. Run the app, turn on syncing, and save a server. This creates the record type `Server` with the encrypted
+   field `content` in the development environment.
+4. Before the first release, choose **Deploy Schema Changes** for the container in the
+   [CloudKit Console](https://icloud.developer.apple.com). App Store, TestFlight, and Developer ID builds use
+   the production environment, where apps cannot create record types.
+
+Builds for the App Store also need `STARPORT_ICLOUD = YES`, and the Mac one
+`STARPORT_APS_ENVIRONMENT = production`. For direct downloads, see [releases](releases.md#one-time-setup).
+
 ## Windows
 
 Requires Windows 10 version 1809 or later, the [.NET 10 SDK](https://dotnet.microsoft.com/download),

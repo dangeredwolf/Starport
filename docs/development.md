@@ -52,6 +52,9 @@ iOS and Android keep both outside of backups, and iOS also outside of the app gr
   or `STARPORT_LOG=debug` for logging. GNOME notifications need the installed desktop file.
 - **Windows** uses `%LOCALAPPDATA%\Starport` and Credential Manager. The app accepts server URLs,
   `--support-folder`, and `--ssh-config`.
+- **Apple** apps keep `Sync.json` next to the servers, with what [iCloud](../apps/apple/Shared/Sync/CloudSync.swift)
+  had the last time. [ServerSync](../apps/apple/Shared/Sync/ServerSync.swift) compares the list with it to find
+  changes, and can be tested without an account.
 - **Apple** apps use Keychain. On iOS, the app and extensions share data through an app group.
 - **Android** encrypts stored credentials with a device key and excludes them from backups.
 

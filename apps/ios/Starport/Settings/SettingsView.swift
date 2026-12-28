@@ -5,6 +5,8 @@ struct SettingsView: View {
     let app: AppContext
     @State private var settings = Preferences.settings
     @State private var isTurnedOff = false
+    @State private var isSynced = CloudSync.isOn
+    @State private var needsAccount = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
@@ -17,6 +19,24 @@ struct SettingsView: View {
                         KeysView(store: app.keys)
                     } label: {
                         Label("SSH Keys", systemImage: "key")
+                    }
+                }
+                if CloudSync.container != nil {
+                    Section {
+                        Toggle(isOn: Binding { isSynced } set: { CloudSync.isOn = $0 }) {
+                            Label("Sync with iCloud", systemImage: "icloud")
+                        }
+                        if needsAccount {
+                            Label {
+                                Text("Sign in to iCloud in the Settings app to start syncing.")
+                            } icon: {
+                                Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                            }
+                        }
+                    } footer: {
+                        Text(
+                            "Keeps servers and pinned folders the same on your devices. Passwords and SSH keys stay on this device."
+                        )
                     }
                 }
                 Section {
@@ -115,8 +135,10 @@ struct SettingsView: View {
         }
         // Again when coming back from there.
         .task(id: [phase == .active, settings.showInFiles]) { isTurnedOff = await FilesIntegration.isTurnedOffByUser() }
+        .task(id: [phase == .active, isSynced]) { needsAccount = await CloudSync.needsAccount() }
         .onReceive(NotificationCenter.default.publisher(for: Preferences.didChange)) { _ in
             settings = Preferences.settings
+            isSynced = CloudSync.isOn
         }
     }
 

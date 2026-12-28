@@ -29,6 +29,12 @@ STARPORT_BUNDLE_IDENTIFIER = com.dangeredwolf.starport
 // What the app shares with its extensions: servers, known hosts, and passwords in the Keychain.
 STARPORT_APP_GROUP = group.$(STARPORT_BUNDLE_IDENTIFIER)
 
+// Whether servers can be synced with iCloud, which takes a provisioning profile that allows it. To turn it
+// on, put STARPORT_ICLOUD = YES in Local.xcconfig, or give it to xcodebuild. See docs/build.md.
+STARPORT_ICLOUD = NO
+STARPORT_ICLOUD_CONTAINER_NO =
+STARPORT_ICLOUD_CONTAINER_YES = iCloud.$(STARPORT_BUNDLE_IDENTIFIER)
+
 // Enough for simulators. For devices, put DEVELOPMENT_TEAM, CODE_SIGN_STYLE = Automatic and
 // CODE_SIGN_IDENTITY = Apple Development in a file called Local.xcconfig next to this one. It is not
 // checked in. STARPORT_BUNDLE_IDENTIFIER has to be your own as well, unless the team is ours.

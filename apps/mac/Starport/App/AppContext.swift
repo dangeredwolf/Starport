@@ -21,7 +21,7 @@ final class AppContext {
     private(set) lazy var edits = EditCenter(app: self, folder: folder.appending(path: "Edits"))
     private(set) lazy var drives = DriveCenter(app: self, folder: folder)
     private(set) lazy var tunnels = Tunnels(app: self, folder: folder)
-    private let folder: URL
+    let folder: URL
     /// Whether they go on after the app was closed.
     private let keepsTransfers: Bool
 

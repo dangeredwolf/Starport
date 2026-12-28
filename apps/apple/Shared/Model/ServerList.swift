@@ -9,6 +9,8 @@ final class ServerList {
     private(set) var servers: [SavedServer] = []
     private var file: StoredFile
     private let pins: PinStore
+    /// Those that the user has removed here since the app was started, and not on another device.
+    private(set) var removedHere: Set<SavedServer.ID> = []
 
     init(folder: URL) {
         file = StoredFile(folder.appending(path: "Servers.json"))
@@ -89,8 +91,26 @@ final class ServerList {
 
     func remove(_ id: SavedServer.ID) throws {
         // If this fails, the server stays, and so do its pins.
-        try write(servers.filter { $0.id != id })
+        try store(servers.filter { $0.id != id })
+        removedHere.insert(id)
+        changed()
         _ = pins.forget(server: id.uuidString)
+    }
+
+    /// What another device has made of the list. `folders` has all pins of those servers that may have others now.
+    /// If this fails, some of it may be in effect nevertheless, but gone the next time that the app is started.
+    func replace(_ updated: [SavedServer], pins folders: [SavedServer.ID: [RemotePath]]) throws {
+        let removed = Set(servers.map(\.id)).subtracting(updated.map(\.id))
+        try store(updated)
+        for id in removed { _ = pins.forget(server: id.uuidString) }
+        for (id, wanted) in folders {
+            for folder in pinned(on: id) where !wanted.contains(folder) {
+                _ = pins.unpin(server: id.uuidString, path: folder)
+            }
+            for folder in wanted { _ = pins.pin(server: id.uuidString, path: folder) }
+        }
+        changed()
+        guard pins.save() else { throw CocoaError(.fileWriteUnknown) }
     }
 
     /// To the place that another server has now.
@@ -132,13 +152,18 @@ final class ServerList {
     }
 
     private func write(_ updated: [SavedServer]) throws {
+        try store(updated)
+        changed()
+    }
+
+    private func store(_ updated: [SavedServer]) throws {
         try file.save(updated, formatting: [.prettyPrinted, .sortedKeys])
         servers = updated
+        removedHere.subtract(updated.map(\.id))
         #if MAC_APP_STORE
         let keys = updated.compactMap(\.sshKey) + updated.flatMap { $0.through?.compactMap(\.sshKey) ?? [] }
         SandboxAccess.current?.retainKeys(Set(keys))
         #endif
-        changed()
     }
 
     private func changed() {

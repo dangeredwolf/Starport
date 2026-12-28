@@ -68,6 +68,9 @@ Disable the repository in its configuration file to opt out.
 - For macOS, get a Developer ID Application certificate in Xcode and an app-specific password from
   [Apple](https://account.apple.com). Configure notarization with
   `xcrun notarytool store-credentials starport-notary --team-id V4MZKCA3P6 --apple-id YOURS`.
+- For iCloud in the direct Mac download, set up the App ID and container as in the
+  [build guide](build.md#icloud-on-mac-iphone-and-ipad), install a Developer ID provisioning profile for it, and
+  set `STARPORT_MAC_PROFILE` to the name of that profile. Without it, `release.sh` builds the app without syncing.
 - For Windows, set up both installer architectures. For Linux, install Docker or Podman on Linux or macOS.
 - The macOS and Linux scripts share [publish.sh](../apps/Scripts/publish.sh). They source it, so it does
   nothing when run by itself.

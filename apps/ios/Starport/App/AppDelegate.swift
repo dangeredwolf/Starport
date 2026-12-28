@@ -7,6 +7,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     private var background: BackgroundTransfers?
     private var files: FilesIntegration?
     private var shortcuts: ShortcutSupport?
+    private var cloud: CloudSync?
 
     func application(
         _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
@@ -20,6 +21,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         self.context = context
         background = BackgroundTransfers(app: context)
         files = FilesIntegration(app: context)
+        cloud = CloudSync(
+            list: context.servers, folder: context.folder, activation: UIApplication.willEnterForegroundNotification)
         Staging.removeLeftovers()
         let transfers = context.transfers
         Staging.removeAbandoned { await transfers.baggage() }

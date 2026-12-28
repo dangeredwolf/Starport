@@ -93,7 +93,6 @@ final class FilesIntegration {
     /// Goes on with the other domains if something is wrong with one of them.
     private func update() async throws {
         var failures = Failures()
-        let servers = app.servers.servers
         let wanted = wantedServers()
         // Of the domains that stay, even if only for now.
         var names: [String: String] = [:]
@@ -104,8 +103,8 @@ final class FilesIntegration {
                 names[id] = domain.displayName
                 continue
             }
-            // Who deletes a server was asked about this.
-            let isDeleted = !servers.contains { $0.id.uuidString == id }
+            // Who deletes a server was asked about this, unless that was on another device.
+            let isDeleted = app.servers.removedHere.contains { $0.uuidString == id }
             if !isDeleted {
                 guard await Self.isReadyToRemove(domain) else {
                     isWaiting = true

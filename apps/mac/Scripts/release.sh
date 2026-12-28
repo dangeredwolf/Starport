@@ -14,9 +14,12 @@ bucket=starport-releases
 feed=updates/mac/appcast.xml
 feed_url=https://starport.dangeredwolf.com/$feed
 team=V4MZKCA3P6
+bundle=com.dangeredwolf.starport
 # What our keys are called in the Keychain.
 notary=starport-notary
 account=starport
+# The provisioning profile that lets the app use iCloud, if there is one.
+profile=${STARPORT_MAC_PROFILE:-}
 # From how many earlier versions one can update without downloading the whole app.
 deltas=5
 
@@ -77,7 +80,7 @@ END
 }
 
 build() {
-    local certificate key
+    local certificate key cloud
     [ -z "$(git status --porcelain)" ] || fail "commit your changes first"
     [ -f "$notes" ] || fail "write what is new into release-notes/$version.md"
     certificate=$(security find-identity -v -p codesigning |
@@ -95,16 +98,28 @@ build() {
     rm -rf "$out"
     mkdir -p "$out/disk" "$out/files"
 
-    step "Building Starport $version"
+    if [ -n "$profile" ]; then
+        cloud=(STARPORT_ICLOUD=YES STARPORT_APS_ENVIRONMENT=production STARPORT_PROFILE="$profile")
+        step "Building Starport $version"
+    else
+        # Whatever is in Local.xcconfig is not for this.
+        cloud=(STARPORT_ICLOUD=NO STARPORT_PROFILE=)
+        step "Building Starport $version without iCloud, as STARPORT_MAC_PROFILE is not set"
+    fi
     xcodebuild archive -quiet -project Starport.xcodeproj -scheme Starport -destination generic/platform=macOS \
         -derivedDataPath build/DerivedData -archivePath "$out/Starport.xcarchive" \
-        CODE_SIGN_IDENTITY="$certificate" DEVELOPMENT_TEAM="$team" STARPORT_FEED_URL="$feed_url"
+        CODE_SIGN_IDENTITY="$certificate" DEVELOPMENT_TEAM="$team" STARPORT_FEED_URL="$feed_url" \
+        "${cloud[@]}"
     # Also signs what is inside of Sparkle, which building does not.
     plutil -create xml1 "$out/export.plist"
     plutil -insert method -string developer-id "$out/export.plist"
     plutil -insert signingStyle -string manual "$out/export.plist"
     plutil -insert signingCertificate -string "$certificate" "$out/export.plist"
     plutil -insert teamID -string "$team" "$out/export.plist"
+    if [ -n "$profile" ]; then
+        plutil -insert iCloudContainerEnvironment -string Production "$out/export.plist"
+        /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:$bundle string $profile" "$out/export.plist"
+    fi
     xcodebuild -exportArchive -quiet -archivePath "$out/Starport.xcarchive" -exportPath "$out/export" \
         -exportOptionsPlist "$out/export.plist"
 
