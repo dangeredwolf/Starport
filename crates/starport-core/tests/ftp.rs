@@ -360,6 +360,8 @@ struct FileServer {
 struct FileState {
     folders: Mutex<BTreeSet<String>>,
     files: Mutex<BTreeMap<String, Vec<u8>>>,
+    /// Dangling symlinks (`path -> target`) visible in `LIST` / `MLST`, missed by `SIZE` / `CWD`.
+    dangling_links: Mutex<BTreeMap<String, String>>,
     commands: Mutex<Vec<String>>,
     active: AtomicUsize,
     max_connections: usize,
@@ -384,6 +386,7 @@ impl FileServer {
         let state = Arc::new(FileState {
             folders: Mutex::new(folders),
             files: Mutex::default(),
+            dangling_links: Mutex::default(),
             commands: Mutex::default(),
             active: AtomicUsize::new(0),
             max_connections,
@@ -598,6 +601,17 @@ impl FileState {
                 }
             }
         }
+        for (path, target) in self.dangling_links.lock().unwrap().iter() {
+            if let Some(name) = child_of(folder, path) {
+                if verb == "MLSD" {
+                    out.push_str(&format!("type=OS.unix=slink:; {name}\r\n"));
+                } else {
+                    out.push_str(&format!(
+                        "lrwxrwxrwx 1 alice alice 8 Jan 01 2024 {name} -> {target}\r\n"
+                    ));
+                }
+            }
+        }
         out
     }
 }
@@ -715,4 +729,106 @@ async fn bulk_download_rejects_short_retr_and_refreshes_from_server() {
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(std::fs::read(downloaded.join("data.bin")).unwrap(), payload);
     assert!(server.count("RETR") >= 2, "short RETR must not be saved as complete");
+}
+
+#[tokio::test]
+async fn bulk_upload_protects_dangling_symlink_in_existing_vsftpd_folder() {
+    let server = FileServer::start_with(4, false, true).await;
+    server.state.folders.lock().unwrap().insert("/home/alice/existing".into());
+    server
+        .state
+        .dangling_links
+        .lock()
+        .unwrap()
+        .insert("/home/alice/existing/link.txt".into(), "nowhere.txt".into());
+
+    let session = server.session();
+    let local = tempfile::tempdir().unwrap();
+    let payload = b"should-not-write";
+    let local_file = local.path().join("link.txt");
+    std::fs::write(&local_file, payload).unwrap();
+
+    // Uploading into an existing folder with KeepBoth must see the dangling link via `LIST` and
+    // place the file under a free sibling name instead of writing through the link.
+    let (_, problems) = upload_tree(
+        &session,
+        &local_file,
+        &"/home/alice/existing".into(),
+        Existing::KeepBoth,
+        &Ledger::default(),
+    )
+    .await
+    .unwrap();
+    assert!(problems.is_empty(), "{problems:?}");
+    assert!(
+        !server.state.files.lock().unwrap().contains_key("/home/alice/existing/link.txt"),
+        "must not write through a dangling symlink"
+    );
+    assert_eq!(
+        server.state.files.lock().unwrap().get("/home/alice/existing/link 2.txt").unwrap(),
+        payload
+    );
+
+    // `FtpBulk::write_small(..., Onto::Nothing)` (used by Exchange/sync) in an existing vsftpd
+    // folder must also detect the dangling symlink via `LIST` and fail with AlreadyExists.
+    let sites = [
+        Site::Here(local.path().to_owned()),
+        Site::There(session.clone(), "/home/alice/existing".into()),
+    ];
+    let exchange = Exchange::open([&sites[0], &sites[1]]).await.unwrap();
+    let meta = std::fs::metadata(&local_file).unwrap();
+    let known = starport_core::Metadata {
+        size: Some(meta.len()),
+        modified: meta.modified().ok(),
+        ..starport_core::Metadata::new(EntryKind::File)
+    };
+    let from = Site::Here(local_file);
+    let to = Site::There(session, "/home/alice/existing/link.txt".into());
+    let err = exchange.send(1, &from, &to, &known, None, |_| {}).await.unwrap_err();
+    assert_eq!(err.kind, ErrorKind::AlreadyExists);
+    assert!(!server.state.files.lock().unwrap().contains_key("/home/alice/existing/link.txt"));
+}
+
+#[tokio::test]
+async fn bulk_pool_stays_active_in_exchange_when_server_allows_spare_connections() {
+    let server = FileServer::start(4, true).await;
+    server.state.folders.lock().unwrap().insert("/home/alice/sync".into());
+    let local = tempfile::tempdir().unwrap();
+    let payload = b"synced-via-bulk";
+    let local_file = local.path().join("a.txt");
+    std::fs::write(&local_file, payload).unwrap();
+    let meta = std::fs::metadata(&local_file).unwrap();
+    let known = starport_core::Metadata {
+        size: Some(meta.len()),
+        modified: meta.modified().ok(),
+        ..starport_core::Metadata::new(EntryKind::File)
+    };
+
+    let session = server.session();
+    let sites = [
+        Site::Here(local.path().to_owned()),
+        Site::There(session.clone(), "/home/alice/sync".into()),
+    ];
+    let exchange = Exchange::open([&sites[0], &sites[1]]).await.unwrap();
+    let from = Site::Here(local_file);
+    let to = Site::There(session, "/home/alice/sync/a.txt".into());
+    exchange.send(1, &from, &to, &known, None, |_| {}).await.unwrap();
+    assert_eq!(server.state.files.lock().unwrap().get("/home/alice/sync/a.txt").unwrap(), payload);
+    // Bulk upload writes directly via STOR instead of temp+rename (RNFR).
+    assert_eq!(server.count("RNFR"), 0);
+    assert_eq!(server.count("STOR"), 1);
+
+    // On a single-connection server, `is_crowded()` reports true so Exchange drops the bulk pool
+    // and still completes cleanly via regular streaming leases.
+    let single = FileServer::start(1, true).await;
+    single.state.folders.lock().unwrap().insert("/home/alice/sync".into());
+    let single_session = single.session();
+    let single_sites = [
+        Site::Here(local.path().to_owned()),
+        Site::There(single_session.clone(), "/home/alice/sync".into()),
+    ];
+    let single_exchange = Exchange::open([&single_sites[0], &single_sites[1]]).await.unwrap();
+    let single_to = Site::There(single_session, "/home/alice/sync/a.txt".into());
+    single_exchange.send(1, &from, &single_to, &known, None, |_| {}).await.unwrap();
+    assert_eq!(single.state.files.lock().unwrap().get("/home/alice/sync/a.txt").unwrap(), payload);
 }

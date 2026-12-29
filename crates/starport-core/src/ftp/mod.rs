@@ -240,6 +240,16 @@ impl Server {
         None
     }
 
+    fn has_recycled(&self) -> bool {
+        let generation = self.generation.load(Ordering::Acquire);
+        let pool = self.recycled.lock().unwrap();
+        pool.iter().any(|recycled| {
+            recycled.generation == generation
+                && recycled.since.elapsed() < RECYCLED_FRESH
+                && recycled.ftp.is_usable()
+        })
+    }
+
     fn take_all_recycled(self: &Arc<Self>) -> Vec<FtpRemote> {
         let generation = self.generation.load(Ordering::Acquire);
         let drained = std::mem::take(&mut *self.recycled.lock().unwrap());
@@ -974,7 +984,7 @@ impl Remote for FtpRemote {
         data: &[u8],
         direct_sent: &AtomicU64,
     ) -> Result<Option<Metadata>> {
-        if self.exists(path).await? {
+        if self.exists(path, false).await? {
             return Ok(None);
         }
         self.freshen().await?;
@@ -1006,7 +1016,10 @@ impl Remote for FtpRemote {
 impl FtpRemote {
     /// Checks whether anything exists at `path`, preferring single-RTT control-channel probes when
     /// the server's semantics are known.
-    pub(super) async fn exists(&mut self, path: &RemotePath) -> Result<bool> {
+    ///
+    /// When `fresh_parent` is `false`, `vsftpd` falls back to `stat` (`LIST -a`) so pre-existing
+    /// dangling symlinks in existing folders are detected instead of being followed by `STOR`.
+    pub(super) async fn exists(&mut self, path: &RemotePath, fresh_parent: bool) -> Result<bool> {
         let arg = self.argument(path)?;
         if self.has_facts && self.ftp.pure_ftpd {
             match self.ftp.mlst(&arg).await {
@@ -1019,7 +1032,8 @@ impl FtpRemote {
                 Err(FtpError::UnexpectedResponse(_)) => {}
                 Err(error) => return Err(translate(path, error)),
             }
-        } else if self.ftp.vsftpd
+        } else if fresh_parent
+            && self.ftp.vsftpd
             && self.has_size
             && (self.home.is_ok() || path.as_bytes().starts_with(b"/"))
         {

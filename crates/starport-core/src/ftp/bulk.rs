@@ -1,6 +1,7 @@
 //! Pooled parallel FTP/FTPS workers for fast bulk folder transfers and deletes.
 
 use std::{
+    collections::HashSet,
     ops::{Deref, DerefMut},
     sync::{Arc, Mutex as StdMutex},
     time::{Duration, Instant},
@@ -8,7 +9,7 @@ use std::{
 
 use async_trait::async_trait;
 use starport_text::text_later;
-use tokio::sync::Notify;
+use tokio::sync::{Mutex as AsyncMutex, Notify};
 
 use super::{FtpRemote, STEP, Server};
 use crate::{
@@ -37,6 +38,7 @@ struct PoolState {
     in_use: usize,
     opening: usize,
     cap: usize,
+    refused: bool,
     next_dial: Option<Instant>,
 }
 
@@ -54,6 +56,11 @@ pub(super) struct FtpBulk {
     server: Arc<Server>,
     state: StdMutex<PoolState>,
     available: Notify,
+    /// Serializes spare-connection probes in `is_crowded`.
+    crowd_probe: AsyncMutex<()>,
+    /// Directories freshly created via `MKD` by this bulk transfer (free of pre-existing dangling
+    /// symlinks, so vsftpd can verify absence via control-only `SIZE+CWD`).
+    fresh_dirs: StdMutex<HashSet<Vec<u8>>>,
 }
 
 impl FtpBulk {
@@ -67,8 +74,17 @@ impl FtpBulk {
         let cap = MAX_CONNS.max(idle.len());
         Ok(Self {
             server,
-            state: StdMutex::new(PoolState { idle, in_use: 0, opening: 0, cap, next_dial: None }),
+            state: StdMutex::new(PoolState {
+                idle,
+                in_use: 0,
+                opening: 0,
+                cap,
+                refused: false,
+                next_dial: None,
+            }),
             available: Notify::new(),
+            crowd_probe: AsyncMutex::default(),
+            fresh_dirs: StdMutex::default(),
         })
     }
 
@@ -118,7 +134,9 @@ impl FtpBulk {
                     continue;
                 }
             }
-            match self.server.open().await {
+            // Dial fresh rather than taking from `Server::recycled` so we do not steal a spare
+            // connection set aside by `is_crowded()` for `Session` browsing or streaming fallbacks.
+            match self.server.open_fresh().await {
                 Ok(remote) => {
                     let mut state = self.state.lock().unwrap();
                     opening.active = false;
@@ -142,6 +160,7 @@ impl FtpBulk {
                             // live count and wait for one to finish.
                             tracing::debug!(%error, live, "capping FTP bulk pool after refusal");
                             state.cap = live.max(1);
+                            state.refused = true;
                             self.available.notify_waiters();
                             DialFailure::Retry
                         } else if live > 0 && error.is_transient() {
@@ -271,11 +290,49 @@ impl BulkRemote for FtpBulk {
     }
 
     async fn is_crowded(&self) -> bool {
-        // Every pooled FTP connection consumes a real server login slot and passive port budget.
-        // Deferring large streaming fallbacks until `FtpBulk` drops ensures single-connection
-        // servers succeed (via recycled connections) and avoids opening streaming connections on
-        // top of the bulk pool's concurrency cap.
-        true
+        if self.state.lock().unwrap().refused {
+            return true;
+        }
+        if self.server.has_recycled() {
+            return false;
+        }
+        let _probe = self.crowd_probe.lock().await;
+        if self.state.lock().unwrap().refused {
+            return true;
+        }
+        if self.server.has_recycled() {
+            return false;
+        }
+        // If the pool already holds multiple idle connections, hand one back to `Server` so a
+        // separate `Session` lease (browsing or streaming fallback) can adopt it immediately.
+        {
+            let mut state = self.state.lock().unwrap();
+            if state.idle.len() > 1
+                && let Some(spare) = state.idle.pop()
+            {
+                drop(state);
+                self.server.recycle(spare);
+                return false;
+            }
+        }
+        // Otherwise probe once whether the server accepts another connection alongside this pool.
+        // On success, recycle that warm connection into `Server` for `Session` to reuse.
+        match self.server.open_fresh().await {
+            Ok(spare) => {
+                self.server.recycle(spare);
+                false
+            }
+            Err(error) => {
+                if matches!(error.kind, ErrorKind::ConnectionLost | ErrorKind::Server) {
+                    let mut state = self.state.lock().unwrap();
+                    let live = state.in_use + state.idle.len();
+                    state.cap = live.max(1);
+                    state.refused = true;
+                    tracing::debug!(%error, live, "FTP bulk pool is crowded");
+                }
+                true
+            }
+        }
     }
 
     async fn list_stream(
@@ -365,8 +422,15 @@ impl BulkRemote for FtpBulk {
 
     async fn make_dir(&self, path: &RemotePath) -> Result<()> {
         let mut conn = self.acquire().await?;
+        let key = conn.argument(path);
         let result = deadline(STEP, text_later!("creating a folder"), conn.make_dir(path)).await;
-        conn.settle(result)
+        let outcome = conn.settle(result);
+        if outcome.is_ok()
+            && let Ok(key) = key
+        {
+            self.fresh_dirs.lock().unwrap().insert(key);
+        }
+        outcome
     }
 
     async fn write_small(&self, path: &RemotePath, data: &[u8], onto: Onto) -> Result<bool> {
@@ -375,8 +439,16 @@ impl BulkRemote for FtpBulk {
         loop {
             let mut conn = self.acquire().await?;
             if check_exists {
-                let exists =
-                    deadline(STEP, text_later!("looking up a file"), conn.exists(path)).await;
+                let fresh_parent = conn
+                    .argument(&path.parent())
+                    .ok()
+                    .is_some_and(|key| self.fresh_dirs.lock().unwrap().contains(&key));
+                let exists = deadline(
+                    STEP,
+                    text_later!("looking up a file"),
+                    conn.exists(path, fresh_parent),
+                )
+                .await;
                 match exists {
                     Ok(true) => return conn.settle(Ok(false)),
                     Ok(false) => {}
