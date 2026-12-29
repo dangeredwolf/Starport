@@ -34,6 +34,23 @@ const MAX_LINE: usize = 64 << 10;
 const MAX_RESPONSE: usize = 1 << 20;
 /// How long to wait for a peer to close its TLS upload socket after our `close_notify`.
 const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long to wait for a trailing `close_notify` or ticket once the server already confirmed `226`.
+const POST_REPLY_DRAIN: Duration = Duration::from_millis(50);
+/// How long to wait for a server refusal on the control channel if the passive port actively
+/// refused our connection before the refusal reply arrived.
+const REFUSAL_WAIT: Duration = Duration::from_millis(500);
+/// Short waits before retrying `EPSV`/`PASV` after a transient `425` (for example, two concurrent
+/// workers colliding on the server's passive port range).
+const PASSIVE_RETRY_DELAYS: [Duration; 4] = [
+    Duration::from_millis(2),
+    Duration::from_millis(5),
+    Duration::from_millis(12),
+    Duration::from_millis(25),
+];
+/// TLS read buffer for control channels (replies are short lines).
+const CONTROL_READ_BUFFER: usize = 16 * 1024;
+/// TLS read buffer for upload data channels (only reads handshake, tickets and close_notify).
+const UPLOAD_READ_BUFFER: usize = 8 * 1024;
 
 #[derive(Debug)]
 pub struct Response {
@@ -153,6 +170,7 @@ impl AsyncWrite for Stream {
 
 struct Control {
     reader: BufReader<Stream>,
+    send_buf: Vec<u8>,
     poisoned: bool,
     logged_in: bool,
     restart: Option<u64>,
@@ -160,7 +178,13 @@ struct Control {
 
 impl Control {
     fn new(stream: Stream) -> Self {
-        Self { reader: BufReader::new(stream), poisoned: false, logged_in: false, restart: None }
+        Self {
+            reader: BufReader::new(stream),
+            send_buf: Vec::with_capacity(256),
+            poisoned: false,
+            logged_in: false,
+            restart: None,
+        }
     }
 
     fn check_usable(&self) -> Result<(), FtpError> {
@@ -175,9 +199,11 @@ impl Control {
 
     async fn send(&mut self, command: &[u8]) -> Result<(), FtpError> {
         self.check_usable()?;
+        self.send_buf.clear();
+        self.send_buf.extend_from_slice(command);
+        self.send_buf.extend_from_slice(b"\r\n");
         let stream = self.reader.get_mut();
-        stream.write_all(command).await.map_err(FtpError::ConnectionError)?;
-        stream.write_all(b"\r\n").await.map_err(FtpError::ConnectionError)?;
+        stream.write_all(&self.send_buf).await.map_err(FtpError::ConnectionError)?;
         stream.flush().await.map_err(FtpError::ConnectionError)?;
         Ok(())
     }
@@ -326,7 +352,7 @@ pub struct FtpClient {
     sessions: Option<Arc<tls::OwnSessions>>,
     extended_passive: bool,
     pub pure_ftpd: bool,
-    vsftpd: bool,
+    pub vsftpd: bool,
     connect_timeout: Duration,
     /// How to reach this host, if not directly. Data goes the same way.
     detour: Option<(Dialer, String)>,
@@ -359,8 +385,9 @@ impl FtpClient {
         host: &str,
         connect_timeout: Duration,
     ) -> Result<Self, FtpError> {
-        let secured =
-            tls::connect(tls.clone(), host, stream).await.map_err(FtpError::SecureError)?;
+        let secured = tls::connect_with_read_buffer(tls.clone(), host, stream, CONTROL_READ_BUFFER)
+            .await
+            .map_err(FtpError::SecureError)?;
         let mut control = Control::new(Stream::Tls(Box::new(secured)));
         let greeting = control.read_response(&[220]).await?;
         let pure_ftpd = greeting.body.starts_with(b"220---------- Welcome to Pure-FTPd ");
@@ -397,8 +424,9 @@ impl FtpClient {
         let control =
             Arc::try_unwrap(self.control).map_err(|_| FtpError::BadResponse)?.into_inner();
         let plain = control.reader.into_inner().into_plain().ok_or(FtpError::BadResponse)?;
-        let secured =
-            tls::connect(tls.clone(), host, plain).await.map_err(FtpError::SecureError)?;
+        let secured = tls::connect_with_read_buffer(tls.clone(), host, plain, CONTROL_READ_BUFFER)
+            .await
+            .map_err(FtpError::SecureError)?;
         let mut control = Control::new(Stream::Tls(Box::new(secured)));
         if self.vsftpd || self.pure_ftpd {
             control.pair(b"PBSZ 0", 200, b"PROT P", 200, MAX_RESPONSE).await?;
@@ -416,9 +444,18 @@ impl FtpClient {
         self.detour = (!matches!(dialer, Dialer::Direct)).then(|| (dialer, host.to_owned()));
     }
 
-    /// Whether the next data connection can show that it belongs to this control connection.
-    pub fn can_resume(&self) -> bool {
-        self.sessions.as_ref().is_none_or(|sessions| sessions.can_resume())
+    /// Whether this TLS control connection issued resumable sessions/tickets and has run out of
+    /// them. Servers that never issue TLS 1.3 tickets (e.g. Pure-FTPd) cannot benefit from
+    /// reopening the control connection.
+    pub fn needs_freshen(&self) -> bool {
+        self.sessions
+            .as_ref()
+            .is_some_and(|sessions| sessions.had_session() && !sessions.can_resume())
+    }
+
+    pub fn is_usable(&self) -> bool {
+        !self.pending_transfer.load(Ordering::Acquire)
+            && self.control.try_lock().is_ok_and(|cc| !cc.poisoned)
     }
 
     pub fn set_extended_passive(&mut self, enabled: bool) {
@@ -437,19 +474,93 @@ impl FtpClient {
         Ok(cc)
     }
 
-    pub async fn login(&mut self, user: &str, password: &str) -> Result<(), FtpError> {
+    /// Logs in and returns whether the server asked for a password (`331`).
+    pub async fn login(
+        &mut self,
+        user: &str,
+        password: &str,
+        pipeline_password: bool,
+    ) -> Result<bool, FtpError> {
         let mut cc = self.lock_control().await?;
+        if pipeline_password && (self.vsftpd || self.pure_ftpd) {
+            let mut cmd = Vec::with_capacity(12 + user.len() + password.len());
+            cmd.extend_from_slice(b"USER ");
+            cmd.extend_from_slice(user.as_bytes());
+            cmd.extend_from_slice(b"\r\nPASS ");
+            cmd.extend_from_slice(password.as_bytes());
+            cc.send(&cmd).await?;
+            let user_reply = cc.read_response(&[230, 331]).await;
+            if let Err(error) = &user_reply
+                && !matches!(error, FtpError::UnexpectedResponse(_))
+            {
+                return Err(user_reply.unwrap_err());
+            }
+            let pass_reply = cc.read_response(&[230, 202]).await;
+            if let Err(error) = &pass_reply
+                && !matches!(error, FtpError::UnexpectedResponse(_))
+            {
+                return Err(pass_reply.unwrap_err());
+            }
+            let user_reply = user_reply?;
+            if user_reply.code == 331 {
+                pass_reply?;
+            }
+            cc.logged_in = true;
+            return Ok(user_reply.code == 331);
+        }
         let mut cmd = Vec::with_capacity(5 + user.len());
         cmd.extend_from_slice(b"USER ");
         cmd.extend_from_slice(user.as_bytes());
         let response = cc.command(&cmd, &[230, 331]).await?;
-        if response.code == 331 {
+        let needed_pass = response.code == 331;
+        if needed_pass {
             let mut cmd = Vec::with_capacity(5 + password.len());
             cmd.extend_from_slice(b"PASS ");
             cmd.extend_from_slice(password.as_bytes());
             cc.command(&cmd, &[230, 202]).await?;
         }
         cc.logged_in = true;
+        Ok(needed_pass)
+    }
+
+    /// Configures a helper connection whose server features and home folder are already known.
+    pub async fn configure_known(
+        &mut self,
+        utf8_opts: bool,
+        mlst_opts: Option<&str>,
+    ) -> Result<(), FtpError> {
+        let mut cc = self.lock_control().await?;
+        let mut optional = Vec::new();
+        if utf8_opts {
+            optional.push(b"OPTS UTF8 ON".to_vec());
+        }
+        if let Some(facts) = mlst_opts {
+            optional.push(format!("OPTS MLST {facts}").into_bytes());
+        }
+        if !optional.is_empty() && (self.vsftpd || self.pure_ftpd) {
+            let mut batch = Vec::new();
+            for cmd in &optional {
+                batch.extend_from_slice(cmd);
+                batch.extend_from_slice(b"\r\n");
+            }
+            batch.extend_from_slice(b"TYPE I");
+            cc.send(&batch).await?;
+            for _ in 0..optional.len() {
+                match cc.read_response(&[200]).await {
+                    Ok(_) | Err(FtpError::UnexpectedResponse(_)) => {}
+                    Err(error) => return Err(error),
+                }
+            }
+            cc.read_response(&[200]).await?;
+            return Ok(());
+        }
+        for cmd in &optional {
+            match cc.command(cmd, &[200]).await {
+                Ok(_) | Err(FtpError::UnexpectedResponse(_)) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        cc.command(b"TYPE I", &[200]).await?;
         Ok(())
     }
 
@@ -516,6 +627,53 @@ impl FtpClient {
         cc.command(&build_cmd(b"MDTM", path), &[213]).await
     }
 
+    pub async fn size(&mut self, path: &[u8]) -> Result<u64, FtpError> {
+        let mut cc = self.lock_control().await?;
+        let response = cc.command(&build_cmd(b"SIZE", path), &[213]).await?;
+        let body = std::str::from_utf8(&response.body).ok().unwrap_or_default().trim();
+        let digits = body.strip_prefix("213").unwrap_or(body).trim();
+        digits.parse().map_err(|_| FtpError::BadResponse)
+    }
+
+    /// Probes whether `path` exists on vsftpd without opening a data connection, pipelining
+    /// `SIZE` (regular files and live file symlinks, even in non-readable folders) and `CWD`
+    /// (folders and live folder symlinks) in one round trip.
+    ///
+    /// Returns `Ok(Some((exists, strayed)))` when the replies are definitive (`213`/`250`/`550`),
+    /// or `Ok(None)` so the caller falls back to a listing.
+    pub async fn vsftpd_exists(&mut self, path: &[u8]) -> Result<Option<(bool, bool)>, FtpError> {
+        let mut cc = self.lock_control().await?;
+        let size_cmd = build_cmd(b"SIZE", path);
+        let cwd_cmd = build_cmd(b"CWD", path);
+        let mut batch = Vec::with_capacity(size_cmd.len() + 2 + cwd_cmd.len());
+        batch.extend_from_slice(&size_cmd);
+        batch.extend_from_slice(b"\r\n");
+        batch.extend_from_slice(&cwd_cmd);
+        cc.send(&batch).await?;
+        let size_reply = cc.read_response(&[213]).await;
+        if let Err(error) = &size_reply
+            && !matches!(error, FtpError::UnexpectedResponse(_))
+        {
+            return Err(size_reply.unwrap_err());
+        }
+        let cwd_reply = cc.read_response(&[250]).await;
+        if let Err(error) = &cwd_reply
+            && !matches!(error, FtpError::UnexpectedResponse(_))
+        {
+            return Err(cwd_reply.unwrap_err());
+        }
+        let strayed = cwd_reply.is_ok();
+        match (size_reply, cwd_reply) {
+            (Ok(_), _) | (_, Ok(_)) => Ok(Some((true, strayed))),
+            (Err(FtpError::UnexpectedResponse(r1)), Err(FtpError::UnexpectedResponse(r2)))
+                if r1.code == 550 && r2.code == 550 =>
+            {
+                Ok(Some((false, false)))
+            }
+            _ => Ok(None),
+        }
+    }
+
     pub async fn mkd(&mut self, path: &[u8]) -> Result<(), FtpError> {
         let mut cc = self.lock_control().await?;
         cc.command(&build_cmd(b"MKD", path), &[257]).await?;
@@ -554,14 +712,32 @@ impl FtpClient {
         Ok(())
     }
 
-    /// On vsftpd the passive listener is independent of the current folder.
+    /// On vsftpd and Pure-FTPd the passive listener is independent of the current folder.
     pub async fn enter_for_listing(&mut self, dir: &[u8]) -> Result<Option<Response>, FtpError> {
-        if self.vsftpd && self.extended_passive {
+        if (self.vsftpd || self.pure_ftpd) && self.extended_passive {
             let mut cc = self.lock_control().await?;
-            return cc
-                .pair(&build_cmd(b"CWD", dir), 250, b"EPSV", 229, MAX_RESPONSE)
-                .await
-                .map(Some);
+            let cwd = build_cmd(b"CWD", dir);
+            cc.send(&[cwd.as_slice(), b"\r\nEPSV"].concat()).await?;
+            let entered = cc.read_response(&[250]).await;
+            if let Err(error) = &entered
+                && !matches!(error, FtpError::UnexpectedResponse(_))
+            {
+                return Err(entered.unwrap_err());
+            }
+            let passive = cc.read_response(&[229]).await;
+            if let Err(error) = &passive
+                && !matches!(error, FtpError::UnexpectedResponse(_))
+            {
+                return Err(passive.unwrap_err());
+            }
+            entered?;
+            return match passive {
+                Ok(response) => Ok(Some(response)),
+                // `CWD` succeeded, only `EPSV` hit a transient passive-port collision; let
+                // `open_data` negotiate passive mode with retries.
+                Err(FtpError::UnexpectedResponse(response)) if response.code == 425 => Ok(None),
+                Err(error) => Err(error),
+            };
         }
         self.cwd(dir).await?;
         Ok(None)
@@ -573,51 +749,121 @@ impl FtpClient {
         direction: Direction,
         passive: Option<Response>,
     ) -> Result<TransferStream, FtpError> {
+        let read_buffer = match direction {
+            Direction::Upload => UPLOAD_READ_BUFFER,
+            Direction::Download => tls::READ_BUFFER,
+        };
+        self.open_data_with_buffer(command, direction, passive, read_buffer).await
+    }
+
+    pub async fn open_data_with_buffer(
+        &mut self,
+        command: &[u8],
+        direction: Direction,
+        passive: Option<Response>,
+        read_buffer: usize,
+    ) -> Result<TransferStream, FtpError> {
         let mut cc = self.lock_control().await?;
         let restart = cc.restart.take();
         let port = self.negotiate_passive(&mut cc, passive).await?;
-        let timed_out = |_| FtpError::ConnectionError(io::ErrorKind::TimedOut.into());
-        // Behind NAT, servers often announce an internal address; always dial the control peer.
-        let socket = match &self.detour {
-            None => {
-                let peer = cc.reader.get_ref().peer_addr().map_err(FtpError::ConnectionError)?;
-                let connecting = TcpStream::connect(SocketAddr::new(peer.ip(), port));
-                let connected = tokio::time::timeout(self.connect_timeout, connecting).await;
-                let tcp = connected.map_err(timed_out)?.map_err(FtpError::ConnectionError)?;
-                let _ = tcp.set_nodelay(true);
-                Socket::Tcp(tcp)
-            }
-            Some((dialer, host)) => {
-                let connecting = dialer.connect(host, port);
-                let connected = tokio::time::timeout(self.connect_timeout, connecting).await;
-                connected.map_err(timed_out)?.map_err(FtpError::NoRoute)?
-            }
-        };
-
         if let Some(offset) = restart {
             cc.command(format!("REST {offset}").as_bytes(), &[350]).await?;
         }
-        cc.send(command).await?;
-        let data = match &self.tls {
-            Some((config, host)) => {
-                // The server can start TLS as soon as it accepts the command. Send
-                // ClientHello while the preliminary reply is on its way. Never pass
-                // file bytes until both have succeeded. A refusal cancels the handshake.
-                let handshake =
-                    async { Ok::<_, FtpError>(tls::connect(config.clone(), host, socket).await) };
-                let (_, secured) = tokio::try_join!(cc.read_response(&[150, 125]), handshake)?;
-                match secured {
-                    Ok(secured) => Stream::Tls(Box::new(secured)),
-                    Err(error) => {
-                        // A further 425/426/522 may still arrive.
-                        cc.poisoned = true;
-                        return Err(FtpError::SecureError(error));
+        let peer_ip = match &self.detour {
+            None => Some(cc.reader.get_ref().peer_addr().map_err(FtpError::ConnectionError)?.ip()),
+            Some(_) => None,
+        };
+        let timed_out = |_| FtpError::ConnectionError(io::ErrorKind::TimedOut.into());
+        let connect_timeout = self.connect_timeout;
+        let detour = &self.detour;
+        let tls_cfg = &self.tls;
+
+        // Overlap data-socket connect (and TLS ClientHello) with sending the transfer command and
+        // receiving its 150/125 reply. Never pass file bytes until both have succeeded.
+        let connect_and_secure = async {
+            // Behind NAT, servers often announce an internal address; always dial the control peer.
+            let socket = match (detour, peer_ip) {
+                (None, Some(ip)) => {
+                    let connecting = TcpStream::connect(SocketAddr::new(ip, port));
+                    let connected = tokio::time::timeout(connect_timeout, connecting).await;
+                    let tcp = connected.map_err(timed_out)?.map_err(FtpError::ConnectionError)?;
+                    let _ = tcp.set_nodelay(true);
+                    Socket::Tcp(tcp)
+                }
+                (Some((dialer, host)), _) => {
+                    let connecting = dialer.connect(host, port);
+                    let connected = tokio::time::timeout(connect_timeout, connecting).await;
+                    connected.map_err(timed_out)?.map_err(FtpError::NoRoute)?
+                }
+                (None, None) => unreachable!(),
+            };
+            match tls_cfg {
+                Some((config, host)) => {
+                    tls::connect_with_read_buffer(config.clone(), host, socket, read_buffer)
+                        .await
+                        .map(|secured| Stream::Tls(Box::new(secured)))
+                        .map_err(FtpError::SecureError)
+                }
+                None => Ok(Stream::Plain(socket)),
+            }
+        };
+
+        let outcome: Result<Stream, (FtpError, bool)> = {
+            let send_and_prelim = async {
+                cc.send(command).await?;
+                cc.read_response(&[150, 125]).await
+            };
+
+            tokio::pin!(send_and_prelim);
+            tokio::pin!(connect_and_secure);
+
+            enum First {
+                Control(Result<Response, FtpError>),
+                Data(Result<Stream, FtpError>),
+            }
+            let first = tokio::select! {
+                res = &mut send_and_prelim => First::Control(res),
+                res = &mut connect_and_secure => First::Data(res),
+            };
+            match first {
+                First::Control(Ok(_)) => match connect_and_secure.await {
+                    Ok(stream) => Ok(stream),
+                    // 150 already arrived, so a 425/426/522 may still follow on control.
+                    Err(error) => Err((error, true)),
+                },
+                // Command was refused or failed before data transfer started; cancel data dial.
+                First::Control(Err(error)) => Err((error, false)),
+                First::Data(Ok(stream)) => match send_and_prelim.await {
+                    Ok(_) => Ok(stream),
+                    Err(error) => Err((error, false)),
+                },
+                First::Data(Err(error)) => {
+                    let refused = matches!(
+                        error,
+                        FtpError::ConnectionError(ref io_err)
+                            if io_err.kind() == io::ErrorKind::ConnectionRefused
+                    );
+                    if refused
+                        && let Ok(Err(ctrl_err)) =
+                            tokio::time::timeout(REFUSAL_WAIT, send_and_prelim).await
+                    {
+                        // The server refused the command and closed its passive listener before our
+                        // SYN arrived; surface the FTP reply and keep the control connection usable.
+                        Err((ctrl_err, false))
+                    } else {
+                        // `command` may already have been written without consuming its reply.
+                        Err((error, true))
                     }
                 }
             }
-            None => {
-                cc.read_response(&[150, 125]).await?;
-                Stream::Plain(socket)
+        };
+        let data = match outcome {
+            Ok(data) => data,
+            Err((error, poison)) => {
+                if poison {
+                    cc.poisoned = true;
+                }
+                return Err(error);
             }
         };
 
@@ -633,18 +879,36 @@ impl FtpClient {
     async fn negotiate_passive(
         &self,
         cc: &mut Control,
-        passive: Option<Response>,
+        mut passive: Option<Response>,
     ) -> Result<u16, FtpError> {
-        if self.extended_passive {
-            let response = match passive {
-                Some(response) => response,
-                None => cc.command(b"EPSV", &[229]).await?,
+        let mut attempt = 0;
+        loop {
+            let reply = match passive.take() {
+                Some(response) => Ok(response),
+                None if self.extended_passive => cc.command(b"EPSV", &[229]).await,
+                None => cc.command(b"PASV", &[227]).await,
             };
-            parse_epsv(&response.body).ok_or(FtpError::BadResponse)
-        } else {
-            let response = cc.command(b"PASV", &[227]).await?;
-            let (_ip, port) = parse_pasv(&response.body).ok_or(FtpError::BadResponse)?;
-            Ok(port)
+            match reply {
+                Ok(response) if self.extended_passive => {
+                    return parse_epsv(&response.body).ok_or(FtpError::BadResponse);
+                }
+                Ok(response) => {
+                    let (_ip, port) = parse_pasv(&response.body).ok_or(FtpError::BadResponse)?;
+                    return Ok(port);
+                }
+                Err(FtpError::UnexpectedResponse(response))
+                    if response.code == 425 && attempt < PASSIVE_RETRY_DELAYS.len() =>
+                {
+                    tracing::debug!(
+                        attempt = attempt + 1,
+                        reply = %String::from_utf8_lossy(&response.body).trim(),
+                        "retrying passive mode after transient 425"
+                    );
+                    tokio::time::sleep(PASSIVE_RETRY_DELAYS[attempt]).await;
+                    attempt += 1;
+                }
+                Err(error) => return Err(error),
+            }
         }
     }
 }
@@ -667,18 +931,34 @@ impl TransferStream {
         let shutdown = data.shutdown().await;
         // After an upload over TLS the server may have sent TLS 1.3 session tickets we never read.
         // Dropping the socket with unread data can trigger a TCP RST that races `close_notify` and
-        // causes a 426; wait briefly for the peer to close its side first.
-        if shutdown.is_ok() && self.direction == Direction::Upload && is_tls {
-            let mut scratch = [0u8; 1024];
-            let _ = tokio::time::timeout(DRAIN_TIMEOUT, async {
-                while matches!(data.read(&mut scratch).await, Ok(n) if n > 0) {}
-            })
-            .await;
-        }
-        drop(data);
+        // causes a 426; wait briefly for the peer to close its side while reading the control reply.
         let reply = {
             let mut cc = self.control.lock().await;
-            let result = cc.read_response(&[226, 250]).await;
+            let result = if shutdown.is_ok() && self.direction == Direction::Upload && is_tls {
+                let drain = async move {
+                    let mut scratch = [0u8; 1024];
+                    let _ = tokio::time::timeout(DRAIN_TIMEOUT, async {
+                        while matches!(data.read(&mut scratch).await, Ok(n) if n > 0) {}
+                    })
+                    .await;
+                    drop(data);
+                };
+                let read_reply = cc.read_response(&[226, 250]);
+                tokio::pin!(drain);
+                tokio::pin!(read_reply);
+                tokio::select! {
+                    () = &mut drain => read_reply.await,
+                    result = &mut read_reply => {
+                        if result.is_ok() {
+                            let _ = tokio::time::timeout(POST_REPLY_DRAIN, &mut drain).await;
+                        }
+                        result
+                    }
+                }
+            } else {
+                drop(data);
+                cc.read_response(&[226, 250]).await
+            };
             self.pending.store(false, Ordering::Release);
             result
         };
@@ -880,6 +1160,203 @@ mod tests {
         server.await.unwrap();
     }
 
+    #[tokio::test]
+    async fn overlapped_open_data_preserves_control_connection_on_refusal() {
+        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            socket.write_all(b"220 (vsFTPd 3.0.5)\r\n").await.unwrap();
+            let mut socket = BufReader::new(socket);
+            let mut line = String::new();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "EPSV\r\n");
+            // Bind a port and drop the listener immediately so the client gets ConnectionRefused
+            // while the control reply `550` is on its way.
+            let passive = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+            let port = passive.local_addr().unwrap().port();
+            drop(passive);
+            socket
+                .get_mut()
+                .write_all(
+                    format!("229 Entering Extended Passive Mode (|||{port}|)\r\n").as_bytes(),
+                )
+                .await
+                .unwrap();
+            line.clear();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "RETR /missing\r\n");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            socket.get_mut().write_all(b"550 Failed to open file.\r\n").await.unwrap();
+            line.clear();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "NOOP\r\n");
+            socket.get_mut().write_all(b"200 OK\r\n").await.unwrap();
+        });
+        let stream = TcpStream::connect(addr).await.unwrap();
+        let mut ftp =
+            FtpClient::connect_plain(Socket::Tcp(stream), Duration::from_secs(5)).await.unwrap();
+        ftp.set_extended_passive(true);
+        let result = ftp.open_data(b"RETR /missing", Direction::Download, None).await;
+        assert!(matches!(result, Err(FtpError::UnexpectedResponse(Response { code: 550, .. }))));
+        ftp.noop().await.unwrap();
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn pipelined_login_and_configure_known() {
+        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            socket.write_all(b"220 (vsFTPd 3.0.5)\r\n").await.unwrap();
+            let mut socket = BufReader::new(socket);
+            let mut line = String::new();
+            socket.read_line(&mut line).await.unwrap();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "USER alice\r\nPASS secret\r\n");
+            socket
+                .get_mut()
+                .write_all(b"331 Password required\r\n230 Logged in\r\n")
+                .await
+                .unwrap();
+            line.clear();
+            socket.read_line(&mut line).await.unwrap();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "OPTS UTF8 ON\r\nTYPE I\r\n");
+            socket.get_mut().write_all(b"504 Ignored\r\n200 Binary\r\n").await.unwrap();
+        });
+        let stream = TcpStream::connect(addr).await.unwrap();
+        let mut ftp =
+            FtpClient::connect_plain(Socket::Tcp(stream), Duration::from_secs(5)).await.unwrap();
+        assert!(ftp.login("alice", "secret", true).await.unwrap());
+        ftp.configure_known(true, None).await.unwrap();
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn passive_retries_transient_425_without_dropping_control_connection() {
+        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            socket
+                .write_all(
+                    b"220---------- Welcome to Pure-FTPd [privsep] ----------\r\n\
+                      220 Welcome\r\n",
+                )
+                .await
+                .unwrap();
+            let mut socket = BufReader::new(socket);
+            let mut line = String::new();
+
+            // `enter_for_listing` pipelines `CWD` + `EPSV`; `CWD` succeeds, `EPSV` hits 425.
+            socket.read_line(&mut line).await.unwrap();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "CWD /dir\r\nEPSV\r\n");
+            socket
+                .get_mut()
+                .write_all(
+                    b"250 OK\r\n425 Unable to identify the local data socket: Address already in use\r\n",
+                )
+                .await
+                .unwrap();
+
+            // `open_data` sends `EPSV`, gets another 425, then retries and succeeds.
+            line.clear();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "EPSV\r\n");
+            socket
+                .get_mut()
+                .write_all(
+                    b"425 Unable to identify the local data socket: Address already in use\r\n",
+                )
+                .await
+                .unwrap();
+
+            line.clear();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "EPSV\r\n");
+            let data_listener =
+                tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+            let port = data_listener.local_addr().unwrap().port();
+            socket
+                .get_mut()
+                .write_all(format!("229 Extended Passive mode OK (|||{port}|)\r\n").as_bytes())
+                .await
+                .unwrap();
+
+            line.clear();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "MLSD\r\n");
+            let (mut data, _) = data_listener.accept().await.unwrap();
+            socket.get_mut().write_all(b"150 Accepted data connection\r\n").await.unwrap();
+            data.write_all(b"type=file;size=0; a\r\n").await.unwrap();
+            drop(data);
+            socket.get_mut().write_all(b"226 OK\r\n").await.unwrap();
+        });
+
+        let stream = TcpStream::connect(addr).await.unwrap();
+        let mut ftp =
+            FtpClient::connect_plain(Socket::Tcp(stream), Duration::from_secs(5)).await.unwrap();
+        ftp.set_extended_passive(true);
+        let passive = ftp.enter_for_listing(b"/dir").await.unwrap();
+        assert!(passive.is_none());
+        let mut stream = ftp.open_data(b"MLSD", Direction::Download, passive).await.unwrap();
+        let mut body = Vec::new();
+        stream.read_to_end(&mut body).await.unwrap();
+        stream.finish().await.unwrap();
+        assert_eq!(body, b"type=file;size=0; a\r\n");
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn vsftpd_exists_pipelines_size_and_cwd() {
+        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            socket.write_all(b"220 (vsFTPd 3.0.5)\r\n").await.unwrap();
+            let mut socket = BufReader::new(socket);
+            let mut line = String::new();
+            for (expected, reply) in [
+                (
+                    "SIZE /missing\r\nCWD /missing\r\n",
+                    b"550 Could not get file size.\r\n550 Failed to change directory.\r\n"
+                        .as_slice(),
+                ),
+                (
+                    "SIZE /file\r\nCWD /file\r\n",
+                    b"213 42\r\n550 Failed to change directory.\r\n".as_slice(),
+                ),
+                (
+                    "SIZE /dir\r\nCWD /dir\r\n",
+                    b"550 Could not get file size.\r\n250 Directory successfully changed.\r\n"
+                        .as_slice(),
+                ),
+            ] {
+                line.clear();
+                socket.read_line(&mut line).await.unwrap();
+                socket.read_line(&mut line).await.unwrap();
+                assert_eq!(line, expected);
+                socket.get_mut().write_all(reply).await.unwrap();
+            }
+            line.clear();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "NOOP\r\n");
+            socket.get_mut().write_all(b"200 NOOP ok.\r\n").await.unwrap();
+        });
+
+        let stream = TcpStream::connect(addr).await.unwrap();
+        let mut ftp =
+            FtpClient::connect_plain(Socket::Tcp(stream), Duration::from_secs(5)).await.unwrap();
+        assert_eq!(ftp.vsftpd_exists(b"/missing").await.unwrap(), Some((false, false)));
+        assert_eq!(ftp.vsftpd_exists(b"/file").await.unwrap(), Some((true, false)));
+        assert_eq!(ftp.vsftpd_exists(b"/dir").await.unwrap(), Some((true, true)));
+        ftp.noop().await.unwrap();
+        server.await.unwrap();
+    }
+
     #[test]
     fn parses_epsv_and_pasv() {
         assert_eq!(parse_epsv(b"229 Entering Extended Passive Mode (|||6446|)\r\n"), Some(6446));
@@ -895,13 +1372,17 @@ mod tests {
 
     #[test]
     fn parses_pwd_with_escaped_quotes_and_raw_bytes() {
-        assert_eq!(parse_pwd(b"257 \"/home/alice\" is where you are\r\n"), Some(b"/home/alice".to_vec()));
+        assert_eq!(
+            parse_pwd(b"257 \"/home/alice\" is where you are\r\n"),
+            Some(b"/home/alice".to_vec())
+        );
         assert_eq!(parse_pwd(b"257 \"/a\"\"b/caf\xe9\"\r\n"), Some(b"/a\"b/caf\xe9".to_vec()));
     }
 
     #[test]
     fn parses_feat_and_mlst() {
-        let feat = parse_feat(b"211-Features:\r\n MLST type*;size*;\r\n UTF8\r\n EPSV\r\n211 End\r\n");
+        let feat =
+            parse_feat(b"211-Features:\r\n MLST type*;size*;\r\n UTF8\r\n EPSV\r\n211 End\r\n");
         assert_eq!(feat.get("MLST"), Some(&Some("type*;size*;".to_owned())));
         assert_eq!(feat.get("UTF8"), Some(&None));
         assert_eq!(feat.get("EPSV"), Some(&None));

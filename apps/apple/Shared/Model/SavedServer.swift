@@ -121,11 +121,19 @@ nonisolated struct SavedServer: Codable, Hashable, Identifiable, Sendable {
     /// The `ServerIcon` that the user has chosen. Just its name, as a newer version may know others, which
     /// must not keep this one from reading the list.
     var icon: String?
+    /// The `ServerColor` of the icon, in the same way.
+    var iconColor: String?
 
     /// Nothing for the usual one.
     var chosenIcon: ServerIcon? {
         get { icon.flatMap(ServerIcon.init) }
         set { icon = newValue?.rawValue }
+    }
+
+    /// Nothing for the usual one.
+    var chosenColor: ServerColor? {
+        get { iconColor.flatMap(ServerColor.init) }
+        set { iconColor = newValue?.rawValue }
     }
 
     var symbol: String { chosenIcon?.symbol ?? kind.symbol }
@@ -170,7 +178,8 @@ nonisolated extension SavedServer {
         SavedServer(
             id: id, name: name, kind: Kind(address.scheme), host: address.host, port: address.port,
             user: address.user, folder: address.folder, region: address.region, sshKey: address.sshKey,
-            through: address.jumps.isEmpty ? nil : address.jumps.map(SavedJump.init), icon: icon)
+            through: address.jumps.isEmpty ? nil : address.jumps.map(SavedJump.init), icon: icon,
+            iconColor: iconColor)
     }
 
     /// What a form that says this should say after somebody has put `text` where the host goes, if that

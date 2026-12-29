@@ -1,5 +1,6 @@
 //! FTP, with TLS unless the caller explicitly asks for none.
 
+mod bulk;
 mod client;
 mod listing;
 
@@ -8,22 +9,22 @@ use std::{
     io,
     pin::Pin,
     sync::{
-        Arc, OnceLock,
-        atomic::{AtomicBool, Ordering},
+        Arc, Mutex as StdMutex, OnceLock,
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     task::{Context, Poll},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use async_trait::async_trait;
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWrite, ReadBuf},
+    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf},
     sync::Mutex,
 };
 
 use crate::{
-    Capabilities, Connector, Entry, EntryKind, Error, ErrorKind, Interaction, Metadata, Purpose,
-    Remote, RemotePath, RemoteReader, RemoteWriter, Result, Secret,
+    BulkRemote, Capabilities, Connector, Entry, EntryKind, Error, ErrorKind, Interaction, Metadata,
+    Purpose, Remote, RemotePath, RemoteReader, RemoteWriter, Result, Secret,
     error::deadline,
     password,
     remote::{only_changes_case, replace_with_backup},
@@ -36,6 +37,10 @@ use starport_text::{text, text_later};
 const CONNECT: Duration = Duration::from_secs(15);
 const STEP: Duration = Duration::from_secs(20);
 const PING: Duration = Duration::from_secs(5);
+/// Recycled connections older than this are discarded rather than reused blindly.
+const RECYCLED_FRESH: Duration = Duration::from_secs(10);
+/// Upper bound on bytes drained from `NLST` when probing TLS session resumption.
+const RESUMPTION_PROBE_DRAIN: usize = 64 * 1024;
 const PASSWORD_TRIES: usize = 3;
 const IMPLICIT_PORT: u16 = 990;
 /// Listings come in one piece, so this has room for about a million files.
@@ -99,10 +104,59 @@ struct Server {
     interaction: Arc<dyn Interaction>,
     tls: rustls::ClientConfig,
     verifier: Arc<tls::Verifier>,
+    /// Server-wide TLS key-exchange group hint shared across control connections.
+    kx_hint: Arc<StdMutex<Option<rustls::NamedGroup>>>,
     password: Mutex<Password>,
+    /// Server-wide features and home directory discovered by the first connection.
+    features: OnceLock<ServerFeatures>,
     /// Whether it refuses data connections that do not resume the TLS session of the control connection,
     /// once we know.
     wants_resumption: OnceLock<bool>,
+    /// Serializes probing `wants_resumption` so concurrent lanes don't all probe at once.
+    resumption_probe: Mutex<()>,
+    /// Bumped on `suspect()` / `disconnect()` so stale connections are never recycled.
+    generation: AtomicU64,
+    /// Healthy idle connections handed off between `Session` and `FtpBulk`, stored without a
+    /// strong reference back to `Server` so dropping the last session releases all sockets.
+    recycled: StdMutex<Vec<RecycledFtp>>,
+}
+
+struct RecycledFtp {
+    ftp: FtpClient,
+    generation: u64,
+    home: Result<RemotePath>,
+    strayed: bool,
+    has_facts: bool,
+    has_mdtm: bool,
+    has_size: bool,
+    since: Instant,
+}
+
+impl RecycledFtp {
+    fn into_remote(self, server: Arc<Server>) -> FtpRemote {
+        FtpRemote {
+            server,
+            ftp: self.ftp,
+            generation: self.generation,
+            home: self.home,
+            strayed: self.strayed,
+            has_facts: self.has_facts,
+            has_mdtm: self.has_mdtm,
+            has_size: self.has_size,
+        }
+    }
+}
+
+#[derive(Clone)]
+struct ServerFeatures {
+    pure_ftpd: bool,
+    extended_passive: bool,
+    utf8_opts: bool,
+    mlst_opts: Option<String>,
+    has_facts: bool,
+    has_mdtm: bool,
+    has_size: bool,
+    home: Result<RemotePath>,
 }
 
 #[derive(Clone, Default)]
@@ -110,6 +164,8 @@ struct Password {
     value: Option<Secret>,
     /// It has let us in before, so a refusal now is about something else.
     proven: bool,
+    /// The server asked for a password (`331`) rather than accepting `USER` alone.
+    needs_password: bool,
 }
 
 impl FtpConnector {
@@ -129,8 +185,13 @@ impl FtpConnector {
             interaction,
             tls,
             verifier,
+            kx_hint: Arc::default(),
             password: Mutex::default(),
+            features: OnceLock::new(),
             wants_resumption: OnceLock::new(),
+            resumption_probe: Mutex::default(),
+            generation: AtomicU64::new(0),
+            recycled: StdMutex::default(),
         })))
     }
 }
@@ -140,12 +201,80 @@ impl Server {
         self.target.user.as_deref().unwrap_or("anonymous")
     }
 
+    fn recycle(&self, remote: FtpRemote) {
+        if remote.generation == self.generation.load(Ordering::Acquire) && remote.ftp.is_usable() {
+            let FtpRemote {
+                server: _,
+                ftp,
+                generation,
+                home,
+                strayed,
+                has_facts,
+                has_mdtm,
+                has_size,
+            } = remote;
+            self.recycled.lock().unwrap().push(RecycledFtp {
+                ftp,
+                generation,
+                home,
+                strayed,
+                has_facts,
+                has_mdtm,
+                has_size,
+                since: Instant::now(),
+            });
+        }
+    }
+
+    fn take_recycled(self: &Arc<Self>) -> Option<FtpRemote> {
+        let generation = self.generation.load(Ordering::Acquire);
+        let mut pool = self.recycled.lock().unwrap();
+        while let Some(recycled) = pool.pop() {
+            if recycled.generation == generation
+                && recycled.since.elapsed() < RECYCLED_FRESH
+                && recycled.ftp.is_usable()
+            {
+                return Some(recycled.into_remote(self.clone()));
+            }
+        }
+        None
+    }
+
+    fn has_recycled(&self) -> bool {
+        let generation = self.generation.load(Ordering::Acquire);
+        let pool = self.recycled.lock().unwrap();
+        pool.iter().any(|recycled| {
+            recycled.generation == generation
+                && recycled.since.elapsed() < RECYCLED_FRESH
+                && recycled.ftp.is_usable()
+        })
+    }
+
+    fn take_all_recycled(self: &Arc<Self>) -> Vec<FtpRemote> {
+        let generation = self.generation.load(Ordering::Acquire);
+        let drained = std::mem::take(&mut *self.recycled.lock().unwrap());
+        drained
+            .into_iter()
+            .filter_map(|recycled| {
+                (recycled.generation == generation
+                    && recycled.since.elapsed() < RECYCLED_FRESH
+                    && recycled.ftp.is_usable())
+                .then(|| recycled.into_remote(self.clone()))
+            })
+            .collect()
+    }
+
+    fn invalidate(&self) {
+        self.generation.fetch_add(1, Ordering::AcqRel);
+        self.recycled.lock().unwrap().clear();
+    }
+
     async fn greet(&self) -> Result<FtpClient> {
         let host = self.target.host.as_str();
         loop {
             // New for each attempt. The data connections use it as well, so they can resume the
             // TLS session of this control connection.
-            let tls = tls::with_own_sessions(&self.tls);
+            let tls = tls::with_own_sessions(&self.tls, self.kx_hint.clone());
             let dialer = self.route.prepare(&*self.interaction).await?;
             // Set once connecting to the host has started.
             let has_dialed = AtomicBool::new(false);
@@ -235,13 +364,15 @@ impl Server {
             // Kept before trying it, so that a failure to connect does not mean asking again.
             password.value = Some(value.clone());
             let mut ftp = self.greet().await?;
+            let pipeline_pass = password.proven && password.needs_password;
             let answer = deadline(STEP, text_later!("logging in"), async {
-                Ok(ftp.login(self.user(), value.as_str()).await)
+                Ok(ftp.login(self.user(), value.as_str(), pipeline_pass).await)
             })
             .await?;
             match answer {
-                Ok(()) => {
+                Ok(needed_pass) => {
                     password.proven = true;
+                    password.needs_password = needed_pass;
                     self.interaction.accepted();
                     return Ok(ftp);
                 }
@@ -281,6 +412,14 @@ impl Server {
 
 impl Server {
     async fn open(self: &Arc<Self>) -> Result<FtpRemote> {
+        if let Some(remote) = self.take_recycled() {
+            return Ok(remote);
+        }
+        self.open_fresh().await
+    }
+
+    async fn open_fresh(self: &Arc<Self>) -> Result<FtpRemote> {
+        let generation = self.generation.load(Ordering::Acquire);
         // Keep the lock through the first successful login to serialize password prompts.
         let mut password = self.password.lock().await;
         let ftp = if password.proven {
@@ -293,7 +432,7 @@ impl Server {
             drop(password);
             ftp
         };
-        FtpRemote::prepare(ftp, self.clone()).await
+        FtpRemote::prepare(ftp, self.clone(), generation).await
     }
 }
 
@@ -303,11 +442,25 @@ impl Connector for FtpConnector {
         Ok(Box::new(self.0.open().await?))
     }
 
+    async fn open_bulk(&self) -> Result<Option<Arc<dyn BulkRemote>>> {
+        Ok(Some(Arc::new(bulk::FtpBulk::open(self.0.clone()).await?)))
+    }
+
+    fn has_bulk(&self) -> bool {
+        true
+    }
+
+    fn shares_idle(&self) -> bool {
+        true
+    }
+
     fn suspect(&self) {
+        self.0.invalidate();
         self.0.route.suspect();
     }
 
     async fn disconnect(&self) {
+        self.0.invalidate();
         self.0.route.release().await;
     }
 }
@@ -315,6 +468,7 @@ impl Connector for FtpConnector {
 struct FtpRemote {
     server: Arc<Server>,
     ftp: FtpClient,
+    generation: u64,
     /// Where the session started, or why the server would not say. Asked before anything else, as
     /// listing a folder moves the session there.
     home: Result<RemotePath>,
@@ -323,37 +477,60 @@ struct FtpRemote {
     /// Listings in a defined format, instead of whatever `LIST` prints.
     has_facts: bool,
     has_mdtm: bool,
+    has_size: bool,
 }
 
 impl FtpRemote {
-    async fn prepare(mut ftp: FtpClient, server: Arc<Server>) -> Result<Self> {
+    async fn prepare(mut ftp: FtpClient, server: Arc<Server>, generation: u64) -> Result<Self> {
         let host = &server.target.host;
         deadline(STEP, text_later!("setting up the session"), async {
+            if let Some(known) = server.features.get() {
+                ftp.pure_ftpd &= known.pure_ftpd;
+                ftp.set_extended_passive(known.extended_passive);
+                ftp.configure_known(known.utf8_opts, known.mlst_opts.as_deref())
+                    .await
+                    .map_err(|e| translate(host, e))?;
+                return Ok(Self {
+                    server: server.clone(),
+                    ftp,
+                    generation,
+                    home: known.home.clone(),
+                    strayed: false,
+                    has_facts: known.has_facts,
+                    has_mdtm: known.has_mdtm,
+                    has_size: known.has_size,
+                });
+            }
             let features: HashMap<String, Option<String>> = match ftp.feat().await {
                 Ok(features) => features,
                 Err(FtpError::UnexpectedResponse(_)) => HashMap::new(),
                 Err(error) => return Err(translate(host, error)),
             };
             let has = |name: &str| features.contains_key(name);
+            let mut utf8_opts = false;
             if has("UTF8") {
                 // Some servers have it always on and refuse the command.
                 match ftp.opts("UTF8", Some("ON")).await {
-                    Ok(()) | Err(FtpError::UnexpectedResponse(_)) => {}
+                    Ok(()) => utf8_opts = true,
+                    Err(FtpError::UnexpectedResponse(_)) => {}
                     Err(error) => return Err(translate(host, error)),
                 }
             }
             let offered = features.get("MLST").and_then(Option::as_deref).unwrap_or_default();
             // An explicit TLS greeting is unauthenticated. Also require the
             // Pure-FTPd extensions on the logged-in control connection.
-            ftp.pure_ftpd &=
-                has("PRET") && has("ESTA") && has("ESTP") && offered.contains("sizd*;");
+            let pure_ftpd = has("PRET") && has("ESTA") && has("ESTP") && offered.contains("sizd*;");
+            ftp.pure_ftpd &= pure_ftpd;
+            let mut mlst_opts = None;
             if let Some(facts) = listing::with_permissions(offered) {
                 match ftp.opts("MLST", Some(&facts)).await {
-                    Ok(()) | Err(FtpError::UnexpectedResponse(_)) => {}
+                    Ok(()) => mlst_opts = Some(facts),
+                    Err(FtpError::UnexpectedResponse(_)) => {}
                     Err(error) => return Err(translate(host, error)),
                 }
             }
-            ftp.set_extended_passive(has("EPSV"));
+            let extended_passive = has("EPSV");
+            ftp.set_extended_passive(extended_passive);
             let home = ftp.binary_and_home().await.map_err(|e| translate(host, e))?;
             let home = match home.map_err(|e| translate(text!("home"), e)) {
                 Ok(path) => Ok(RemotePath::new(path)),
@@ -361,8 +538,27 @@ impl FtpRemote {
                 // Everything but relative paths works without.
                 Err(error) => Err(error),
             };
-            let (has_facts, has_mdtm) = (has("MLST"), has("MDTM"));
-            Ok(Self { server: server.clone(), home, strayed: false, has_facts, has_mdtm, ftp })
+            let (has_facts, has_mdtm, has_size) = (has("MLST"), has("MDTM"), has("SIZE"));
+            let _ = server.features.set(ServerFeatures {
+                pure_ftpd,
+                extended_passive,
+                utf8_opts,
+                mlst_opts,
+                has_facts,
+                has_mdtm,
+                has_size,
+                home: home.clone(),
+            });
+            Ok(Self {
+                server: server.clone(),
+                ftp,
+                generation,
+                home,
+                strayed: false,
+                has_facts,
+                has_mdtm,
+                has_size,
+            })
         })
         .await
     }
@@ -371,26 +567,46 @@ impl FtpRemote {
     /// connection every now and then. To find out by a failed upload would be too late, as the server has
     /// emptied the file by then.
     async fn freshen(&mut self) -> Result<()> {
-        if self.ftp.can_resume() || self.server.wants_resumption.get() == Some(&false) {
+        if !self.ftp.needs_freshen() || self.server.wants_resumption.get() == Some(&false) {
             return Ok(());
         }
-        if self.server.wants_resumption.get().is_none()
-            && let Ok(Some(answer)) = tokio::time::timeout(STEP, self.wants_resumption()).await
-        {
-            let _ = self.server.wants_resumption.set(answer);
+        if self.server.wants_resumption.get().is_none() {
+            let server = self.server.clone();
+            let _probe = server.resumption_probe.lock().await;
+            if server.wants_resumption.get().is_none()
+                && let Ok(Some(answer)) = tokio::time::timeout(STEP, self.wants_resumption()).await
+            {
+                let _ = server.wants_resumption.set(answer);
+            }
         }
-        *self = self.server.open().await?;
+        if self.server.wants_resumption.get() == Some(&false) && self.ftp.is_usable() {
+            return Ok(());
+        }
+        *self = self.server.open_fresh().await?;
         Ok(())
     }
 
-    /// Tries it with a listing, after which this connection may not be good for anything else. `None` if
-    /// that did not settle it.
+    /// Tries it with a listing, draining small replies cleanly so the connection stays reusable if
+    /// resumption is not required. `None` if that did not settle it.
     async fn wants_resumption(&mut self) -> Option<bool> {
         let result = match self.ftp.open_data(b"NLST", Direction::Download, None).await {
-            Ok(mut stream) => match stream.read_u8().await {
-                Ok(_) => return Some(false),
-                Err(_) => stream.finish().await,
-            },
+            Ok(mut stream) => {
+                let mut scratch = [0u8; 4096];
+                let mut total = 0;
+                loop {
+                    match stream.read(&mut scratch).await {
+                        Ok(0) => break stream.finish().await,
+                        Ok(n) => {
+                            total += n;
+                            if total > RESUMPTION_PROBE_DRAIN {
+                                // Data arrived cleanly; skip draining huge listings.
+                                return Some(false);
+                            }
+                        }
+                        Err(_) => break stream.finish().await,
+                    }
+                }
+            }
             Err(error) => Err(error),
         };
         match result {
@@ -404,7 +620,7 @@ impl FtpRemote {
     }
 
     /// How to name `path` to the server, wherever the session is by now.
-    fn argument(&self, path: &RemotePath) -> Result<Vec<u8>> {
+    pub(super) fn argument(&self, path: &RemotePath) -> Result<Vec<u8>> {
         match (&self.home, path.as_bytes()) {
             (_, [b'/', ..]) | (Err(_), _) => argument(path),
             (Ok(home), b".") => argument(home),
@@ -538,6 +754,10 @@ impl Remote for FtpRemote {
         Capabilities::default()
     }
 
+    fn recycle(self: Box<Self>) {
+        self.server.clone().recycle(*self);
+    }
+
     async fn ping(&mut self) -> Result<()> {
         deadline(PING, text_later!("checking the connection"), async {
             self.ftp.noop().await.map_err(|e| translate(text!("server"), e))
@@ -629,6 +849,25 @@ impl Remote for FtpRemote {
             }
         }
         Ok(metadata)
+    }
+
+    async fn follow(&mut self, path: &RemotePath) -> Result<Metadata> {
+        let metadata = self.stat(path).await?;
+        if metadata.kind != EntryKind::Symlink {
+            return Ok(metadata);
+        }
+        // FTP does not say where links lead; only folders can be entered.
+        let kind = match self.enter(path).await? {
+            Ok(()) => EntryKind::Directory,
+            Err(error) => {
+                let error = translate(path, error);
+                if error.is_transient() {
+                    return Err(error);
+                }
+                EntryKind::File
+            }
+        };
+        Ok(Metadata { kind, size: None, ..metadata })
     }
 
     async fn resolve(&mut self, path: &RemotePath) -> Result<RemotePath> {
@@ -738,9 +977,176 @@ impl Remote for FtpRemote {
             .map_err(|e| translate(path, e))?;
         Ok(Box::new(Transfer { stream, path: path.clone() }))
     }
+
+    async fn write_new_small(
+        &mut self,
+        path: &RemotePath,
+        data: &[u8],
+        direct_sent: &AtomicU64,
+    ) -> Result<Option<Metadata>> {
+        if self.exists(path, false).await? {
+            return Ok(None);
+        }
+        self.freshen().await?;
+        let arg = self.argument(path)?;
+        let cmd = build_cmd(b"STOR", &arg);
+        let mut stream = self
+            .ftp
+            .open_data(&cmd, Direction::Upload, None)
+            .await
+            .map_err(|e| translate(path, e))?;
+        direct_sent.store(data.len().max(1) as u64, Ordering::Relaxed);
+        let write_res = async {
+            if !data.is_empty() {
+                stream.write_all(data).await.map_err(|e| lost(path, e))?;
+            }
+            stream.finish().await.map_err(|e| translate(path, e))
+        }
+        .await;
+        if let Err(error) = write_res {
+            if !error.is_transient() && self.ftp.is_usable() {
+                let _ = self.ftp.dele(&arg).await;
+            }
+            return Err(error);
+        }
+        self.stat(path).await.map(Some)
+    }
 }
 
 impl FtpRemote {
+    /// Checks whether anything exists at `path`, preferring single-RTT control-channel probes when
+    /// the server's semantics are known.
+    ///
+    /// When `fresh_parent` is `false`, `vsftpd` falls back to `stat` (`LIST -a`) so pre-existing
+    /// dangling symlinks in existing folders are detected instead of being followed by `STOR`.
+    pub(super) async fn exists(&mut self, path: &RemotePath, fresh_parent: bool) -> Result<bool> {
+        let arg = self.argument(path)?;
+        if self.has_facts && self.ftp.pure_ftpd {
+            match self.ftp.mlst(&arg).await {
+                Ok(_) => return Ok(true),
+                // Pure-FTPd's `MLST` uses `lstat()`: `550` means either absent or an unsearchable
+                // parent (in which case `STOR` also fails without overwriting anything).
+                Err(FtpError::UnexpectedResponse(response)) if response.code == 550 => {
+                    return Ok(false);
+                }
+                Err(FtpError::UnexpectedResponse(_)) => {}
+                Err(error) => return Err(translate(path, error)),
+            }
+        } else if fresh_parent
+            && self.ftp.vsftpd
+            && self.has_size
+            && (self.home.is_ok() || path.as_bytes().starts_with(b"/"))
+        {
+            match self.ftp.vsftpd_exists(&arg).await {
+                Ok(Some((exists, strayed))) => {
+                    self.strayed |= strayed;
+                    return Ok(exists);
+                }
+                Ok(None) => {}
+                Err(error) => return Err(translate(path, error)),
+            }
+        } else if self.has_size && !self.has_facts {
+            match self.ftp.size(&arg).await {
+                Ok(_) => return Ok(true),
+                Err(FtpError::UnexpectedResponse(_)) => {}
+                Err(error) => return Err(translate(path, error)),
+            }
+        }
+        match self.stat(path).await {
+            Ok(_) => Ok(true),
+            Err(error) if error.kind == ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(error),
+        }
+    }
+
+    pub(super) async fn read_small(
+        &mut self,
+        path: &RemotePath,
+        expected_size: Option<u64>,
+        limit: u64,
+    ) -> Result<Vec<u8>> {
+        if expected_size.is_some_and(|size| size > limit) {
+            return Err(Error::new(
+                ErrorKind::TooLarge,
+                text!("{path} is larger than {limit} bytes"),
+            ));
+        }
+        self.freshen().await?;
+        let cmd = build_cmd(b"RETR", &self.argument(path)?);
+        let read_buffer = expected_size
+            .and_then(|s| usize::try_from(s).ok())
+            .unwrap_or(64 * 1024)
+            .saturating_add(4096)
+            .clamp(16 * 1024, tls::READ_BUFFER);
+        let mut stream = match deadline(STEP, text_later!("opening the file"), async {
+            Ok(self.ftp.open_data_with_buffer(&cmd, Direction::Download, None, read_buffer).await)
+        })
+        .await?
+        {
+            Ok(stream) => stream,
+            Err(error) => return Err(self.refusal(path, error).await),
+        };
+        let capacity = expected_size.unwrap_or(16 * 1024).min(limit) as usize;
+        // Reserve 1 extra byte so the trailing EOF read does not reallocate an exact-fit buffer.
+        let mut data = Vec::with_capacity(capacity.saturating_add(1));
+        loop {
+            let read = deadline(STEP, text_later!("downloading"), async {
+                stream.read_buf(&mut data).await.map_err(|e| lost(path, e))
+            })
+            .await?;
+            if read == 0 {
+                break;
+            }
+            if data.len() as u64 > limit {
+                return Err(Error::new(
+                    ErrorKind::TooLarge,
+                    text!("{path} is larger than {limit} bytes"),
+                ));
+            }
+        }
+        deadline(STEP, text_later!("finishing the download"), async {
+            stream.finish().await.map_err(|e| translate(path, e))
+        })
+        .await?;
+        if let Some(expected) = expected_size
+            && (data.len() as u64) < expected
+        {
+            return Err(Error::new(
+                ErrorKind::RemoteChanged,
+                text!("{path} was changed in the meantime"),
+            ));
+        }
+        Ok(data)
+    }
+
+    pub(super) async fn write_small_direct(
+        &mut self,
+        path: &RemotePath,
+        data: &[u8],
+    ) -> Result<()> {
+        self.freshen().await?;
+        let arg = self.argument(path)?;
+        let cmd = build_cmd(b"STOR", &arg);
+        let mut stream = deadline(STEP, text_later!("opening the file"), async {
+            self.ftp.open_data(&cmd, Direction::Upload, None).await.map_err(|e| translate(path, e))
+        })
+        .await?;
+        let write_res = deadline(STEP, text_later!("uploading"), async {
+            if !data.is_empty() {
+                stream.write_all(data).await.map_err(|e| lost(path, e))?;
+            }
+            stream.finish().await.map_err(|e| translate(path, e))
+        })
+        .await;
+        if let Err(ref error) = write_res
+            && !error.is_transient()
+            && self.ftp.is_usable()
+        {
+            let _ = self.ftp.dele(&arg).await;
+        }
+        write_res
+    }
+
     /// Explains why the server refused to do something with an existing `path`. Servers word "no
     /// such file" in endless ways, so if the text does not settle it, the parent folder does.
     async fn refusal(&mut self, path: &RemotePath, error: FtpError) -> Error {
@@ -853,5 +1259,62 @@ mod tests {
         ] {
             assert_eq!(suggest(security, port, is_connected), "no answer");
         }
+    }
+
+    #[tokio::test]
+    async fn recycled_connections_do_not_keep_server_alive() {
+        use tokio::{io::AsyncWriteExt, net::TcpListener};
+
+        use crate::{Secret, SecretRequest, TrustDecision, TrustQuestion};
+
+        struct Silent;
+
+        #[async_trait]
+        impl Interaction for Silent {
+            async fn secret(&self, _: SecretRequest) -> Option<Secret> {
+                None
+            }
+            async fn trust(&self, _: TrustQuestion) -> TrustDecision {
+                TrustDecision::Reject
+            }
+        }
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server_task = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            socket.write_all(b"220 ready\r\n").await.unwrap();
+            let mut buf = [0u8; 64];
+            let _ = socket.read(&mut buf).await;
+        });
+
+        let connector = FtpConnector::new(
+            FtpTarget {
+                host: "127.0.0.1".into(),
+                port: Some(addr.port()),
+                user: None,
+                security: Security::None,
+            },
+            Arc::new(Silent),
+        )
+        .unwrap();
+        let weak = Arc::downgrade(&connector.0);
+        let tcp = tokio::net::TcpStream::connect(addr).await.unwrap();
+        let ftp = FtpClient::connect_plain(crate::route::Socket::Tcp(tcp), CONNECT).await.unwrap();
+        let remote = FtpRemote {
+            server: connector.0.clone(),
+            ftp,
+            generation: 0,
+            home: Ok(RemotePath::from("/")),
+            strayed: false,
+            has_facts: false,
+            has_mdtm: false,
+            has_size: false,
+        };
+        connector.0.recycle(remote);
+        assert_eq!(connector.0.recycled.lock().unwrap().len(), 1);
+        drop(connector);
+        assert!(weak.upgrade().is_none(), "Server must drop without a strong-reference cycle");
+        server_task.await.unwrap();
     }
 }

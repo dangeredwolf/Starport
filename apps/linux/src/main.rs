@@ -11,6 +11,7 @@ mod icons;
 mod kinds;
 mod page;
 mod permissions;
+mod properties;
 mod questions;
 mod settings;
 mod sync;
@@ -567,6 +568,7 @@ mod tests {
         transfers::test_waiting_transfers(&ui);
         permissions::test_boxes_and_number_agree();
         hashes::test_dialog();
+        properties::test_sizes_are_shown();
         settings::test_settings(&ui);
         let main = glib::MainContext::default();
         while main.pending() {

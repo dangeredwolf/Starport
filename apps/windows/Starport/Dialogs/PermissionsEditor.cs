@@ -5,42 +5,30 @@ using StarportCore;
 
 namespace Starport;
 
-/// <summary>Asks for permissions. They are there twice: as boxes to check, and as a number.</summary>
-internal sealed class PermissionsDialog
+/// <summary>Permissions to change. They are there twice: as boxes to check, and as a number.</summary>
+internal sealed class PermissionsEditor
 {
-    private const double width = 360;
-
-    private readonly ContentDialog dialog;
     private readonly List<(uint Permission, CheckBox Box)> boxes = [];
     private readonly TextBox octal = new()
     {
         Header = Say("Octal"), PlaceholderText = Say("Mixed"), MaxLength = 4, Width = 120, HorizontalAlignment = HorizontalAlignment.Left,
     };
-    private ModeEdit edit;
 
-    /// <summary>Returns <c>null</c> if the user would rather not.</summary>
-    public static async Task<ModeEdit?> Show(string title, ModeEdit edit, DialogQueue.Dialog show)
-    {
-        var permissions = new PermissionsDialog(title, edit);
-        return await show(permissions.dialog) == ContentDialogResult.Primary ? permissions.edit : null;
-    }
+    public ModeEdit Edit { get; private set; }
+    public StackPanel Content { get; } = new() { Spacing = 16 };
 
-    private PermissionsDialog(string title, ModeEdit edit)
+    /// <summary>Whether the number is one.</summary>
+    public event Action<bool>? ValidityChanged;
+
+    public PermissionsEditor(ModeEdit edit)
     {
-        this.edit = edit;
-        var parts = new StackPanel { Spacing = 16, Width = width };
-        parts.Children.Add(Table());
+        Edit = edit;
+        Content.Children.Add(Table());
         var special = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
         for (var i = 0; i < FilePermissions.Special.Count; i++)
             special.Children.Add(Box(FilePermissions.SpecialBit(i), FilePermissions.Special[i], isNamed: true));
-        parts.Children.Add(special);
-        parts.Children.Add(octal);
-        dialog = new()
-        {
-            Title = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap, MaxWidth = width },
-            Content = new ScrollViewer { Content = parts, HorizontalScrollMode = ScrollMode.Disabled },
-            PrimaryButtonText = Say("Apply"), CloseButtonText = Say("Cancel"), DefaultButton = ContentDialogButton.Primary,
-        };
+        Content.Children.Add(special);
+        Content.Children.Add(octal);
         ShowBoxes();
         octal.Text = edit.Octal();
         octal.TextChanged += (_, _) => Typed();
@@ -92,10 +80,10 @@ internal sealed class PermissionsDialog
         box.Click += (_, _) =>
         {
             // Whatever the box has made of the click itself.
-            edit = edit.Toggling(permission);
+            Edit = Edit.Toggling(permission);
             ShowBoxes();
-            octal.Text = edit.Octal();
-            dialog.IsPrimaryButtonEnabled = true;
+            octal.Text = Edit.Octal();
+            ValidityChanged?.Invoke(true);
         };
         boxes.Add((permission, box));
         return box;
@@ -104,15 +92,15 @@ internal sealed class PermissionsDialog
     /// <summary>Also comes, a little later, after the text was changed from here. That changes nothing.</summary>
     private void Typed()
     {
-        var typed = edit.Typing(octal.Text);
-        dialog.IsPrimaryButtonEnabled = typed is not null;
+        var typed = Edit.Typing(octal.Text);
+        ValidityChanged?.Invoke(typed is not null);
         if (typed is null) return;
-        edit = typed;
+        Edit = typed;
         ShowBoxes();
     }
 
     private void ShowBoxes()
     {
-        foreach (var (permission, box) in boxes) box.IsChecked = edit.IsOn(permission);
+        foreach (var (permission, box) in boxes) box.IsChecked = Edit.IsOn(permission);
     }
 }

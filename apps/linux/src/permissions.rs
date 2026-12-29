@@ -1,4 +1,4 @@
-//! The dialog for Unix permissions.
+//! Changing Unix permissions, as part of a dialog.
 
 use std::{
     cell::{Cell, RefCell},
@@ -10,12 +10,13 @@ use gtk::glib;
 use starport_app::{ModeEdit, permission_classes, permission_rights, special_permissions};
 use starport_text::text;
 
-use crate::{questions, window::Window};
-
-const APPLY: &str = "apply";
+/// The response that is only possible while the number is one.
+pub const APPLY: &str = "apply";
 
 /// The same permissions twice: as boxes to check, and as a number.
-struct Editor {
+pub struct Editor {
+    /// Goes into the dialog.
+    pub content: gtk::Box,
     dialog: adw::AlertDialog,
     edit: Cell<ModeEdit>,
     boxes: RefCell<Vec<(u32, gtk::CheckButton)>>,
@@ -25,7 +26,8 @@ struct Editor {
 }
 
 impl Editor {
-    fn new(title: &str, edit: ModeEdit) -> Rc<Self> {
+    /// For a `dialog` that applies it with [`APPLY`].
+    pub fn new(dialog: &adw::AlertDialog, edit: ModeEdit) -> Rc<Self> {
         let octal = gtk::Entry::builder()
             .max_length(4)
             .width_chars(8)
@@ -36,7 +38,8 @@ impl Editor {
             .css_classes(["numeric"])
             .build();
         let editor = Rc::new(Self {
-            dialog: adw::AlertDialog::new(Some(title), None),
+            content: gtk::Box::new(gtk::Orientation::Vertical, 18),
+            dialog: dialog.clone(),
             edit: Cell::new(edit),
             boxes: RefCell::default(),
             octal,
@@ -55,6 +58,10 @@ impl Editor {
         editor.show_boxes();
         editor.show_octal();
         editor
+    }
+
+    pub fn edit(&self) -> ModeEdit {
+        self.edit.get()
     }
 
     fn arrange(self: &Rc<Self>) {
@@ -96,13 +103,9 @@ impl Editor {
         number.append(&caption);
         number.append(&self.octal);
 
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 18);
-        content.append(&grid);
-        content.append(&special);
-        content.append(&number);
-        self.dialog.set_extra_child(Some(&content));
-        let appearance = adw::ResponseAppearance::Suggested;
-        questions::add_responses(&self.dialog, APPLY, &text!("_Apply"), appearance);
+        self.content.append(&grid);
+        self.content.append(&special);
+        self.content.append(&number);
     }
 
     fn check(self: &Rc<Self>, permission: u32, label: Option<&str>) -> gtk::CheckButton {
@@ -154,16 +157,11 @@ impl Editor {
     }
 }
 
-/// Lets the user change permissions. `None` if they would rather not.
-pub async fn edit(window: &Window, title: &str, edit: ModeEdit) -> Option<ModeEdit> {
-    let editor = Editor::new(title, edit);
-    let response = editor.dialog.clone().choose_future(Some(window.widget())).await;
-    (response == APPLY).then(|| editor.edit.get())
-}
-
 #[cfg(test)]
 pub(crate) fn test_boxes_and_number_agree() {
-    let editor = Editor::new("Permissions", ModeEdit::of([0o644, 0o755]));
+    let dialog = adw::AlertDialog::new(None, None);
+    dialog.add_response(APPLY, "Apply");
+    let editor = Editor::new(&dialog, ModeEdit::of([0o644, 0o755]));
     let find = |permission: u32| {
         let boxes = editor.boxes.borrow();
         boxes.iter().find(|(other, _)| *other == permission).unwrap().1.clone()

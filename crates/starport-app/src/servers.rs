@@ -36,6 +36,9 @@ pub struct SavedServer {
     /// The name of the icon that the user has chosen, which this version may not know.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
+    /// The name of the color of the icon, in the same way.
+    #[serde(default, rename = "iconColor", skip_serializing_if = "Option::is_none")]
+    pub icon_color: Option<String>,
 }
 
 impl Default for SavedServer {
@@ -52,6 +55,7 @@ impl Default for SavedServer {
             ssh_key: None,
             through: vec![],
             icon: None,
+            icon_color: None,
         }
     }
 }
@@ -118,6 +122,7 @@ impl SavedServer {
             ssh_key,
             through: jumps,
             icon: self.icon.clone(),
+            icon_color: self.icon_color.clone(),
         }
     }
 
@@ -374,9 +379,12 @@ mod tests {
         assert!(!read().contains("icon"));
         // Newer versions may have others, and those stay as well.
         server.icon = Some("spaceship".into());
+        server.icon_color = Some("ultraviolet".into());
         list.save(server.clone()).unwrap();
+        assert!(read().contains("\"iconColor\""));
         assert_eq!(ServerList::load(folder.path()).all(), std::slice::from_ref(&server));
-        assert_eq!(server.pasted("sftp://me@example.org").unwrap().icon, server.icon);
+        let pasted = server.pasted("sftp://me@example.org").unwrap();
+        assert_eq!((pasted.icon, pasted.icon_color), (server.icon, server.icon_color));
     }
 
     #[test]

@@ -227,7 +227,7 @@ private fun handle(event: KeyEvent, model: FolderModel, actions: FileActions, na
             KeyEvent.KEYCODE_R -> model.refresh()
             KeyEvent.KEYCODE_N -> if (!event.isShiftPressed) return false else if (canChange) actions.prompt = Prompt.NewFolder
             KeyEvent.KEYCODE_D -> if (selected.isNotEmpty()) actions.download(selected)
-            KeyEvent.KEYCODE_I -> selected.singleOrNull()?.let { actions.prompt = Prompt.Info(it) }
+            KeyEvent.KEYCODE_I -> if (selected.isNotEmpty()) actions.prompt = Prompt.Info(selected)
             else -> return false
         }
         return true
@@ -544,17 +544,20 @@ private fun SelectionToolbar(model: FolderModel, actions: FileActions) {
         if (single == null && otherServers(model.server).isNotEmpty()) {
             ActionButton(R.drawable.ic_server, localized(R.string.copy_to_server)) { actions.prompt = Prompt.Copy(selected) }
         }
-        val canCalculateHashes = actions.canCalculateHashes(selected)
-        if (single != null || actions.canEditPermissions || canCalculateHashes) Box {
+        Box {
             ActionButton(R.drawable.ic_more_vert, localized(R.string.more)) { isMore = true }
             DropdownMenu(isMore, { isMore = false }) {
                 if (single != null) FileMenu(single, model, actions, isShort = true) { isMore = false }
                 else {
+                    MenuEntry(localized(R.string.info), R.drawable.ic_info) {
+                        isMore = false
+                        actions.prompt = Prompt.Info(selected)
+                    }
                     if (actions.canEditPermissions) MenuEntry(localized(R.string.permissions), R.drawable.ic_lock) {
                         isMore = false
                         actions.askForPermissions(selected)
                     }
-                    if (canCalculateHashes) MenuEntry(localized(R.string.calculate_hash), R.drawable.ic_tag) {
+                    if (actions.canCalculateHashes(selected)) MenuEntry(localized(R.string.calculate_hash), R.drawable.ic_tag) {
                         isMore = false
                         actions.prompt = Prompt.Hash(selected)
                     }
@@ -581,7 +584,7 @@ fun FileMenu(item: FileItem, model: FolderModel, actions: FileActions, isShort: 
     val hasOthers = otherServers(model.server).isNotEmpty()
     val groups = buildList<@Composable () -> Unit> {
         add {
-            Entry(localized(R.string.info), R.drawable.ic_info) { actions.prompt = Prompt.Info(item) }
+            Entry(localized(R.string.info), R.drawable.ic_info) { actions.prompt = Prompt.Info(listOf(item)) }
             if (item.kind == EntryKind.SYMLINK && model.connection.session.supportsSymlinks()) {
                 Entry(localized(R.string.show_original), R.drawable.ic_link) { actions.showOriginal(item) }
             }
@@ -807,7 +810,14 @@ private fun Prompts(actions: FileActions, model: FolderModel, nav: Navigator) {
                 )
             }
         }
-        is Prompt.Info -> InfoSheet(prompt.item, model.server, close)
+        is Prompt.Info -> InfoSheet(
+            prompt.items, model.connection, model.server,
+            onPermissions = {
+                close()
+                actions.askForPermissions(prompt.items)
+            }.takeIf { actions.canEditPermissions },
+            onDismiss = close,
+        )
         is Prompt.Hash -> HashDialog(describe(prompt.items), { actions.hashing(prompt.items, it) }, close)
         is Prompt.Link -> AlertDialog(
             onDismissRequest = close,

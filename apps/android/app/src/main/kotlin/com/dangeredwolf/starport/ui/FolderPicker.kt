@@ -1,5 +1,6 @@
 package com.dangeredwolf.starport.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.dangeredwolf.starport.R
 import com.dangeredwolf.starport.core.EntryKind
@@ -31,6 +33,7 @@ import com.dangeredwolf.starport.model.Connection
 import com.dangeredwolf.starport.model.Failure
 import com.dangeredwolf.starport.model.FileItem
 import com.dangeredwolf.starport.model.SavedServer
+import com.dangeredwolf.starport.model.ServerColor
 import com.dangeredwolf.starport.model.ServerIcon
 import com.dangeredwolf.starport.model.ServerPath
 import com.dangeredwolf.starport.model.isCancellation
@@ -159,11 +162,19 @@ fun ServerPicker(
         itemsIndexed(servers, key = { _, server -> server.id }) { index, server ->
             GroupRow(
                 index, servers.size, server.title, detail = server.subtitle.takeIf { it != server.title },
-                icon = server.symbol,
+                icon = server.symbol, iconTint = server.tint,
             ) { onPick(server) }
         }
     }
 }
+
+/** The one that is right for the theme. */
+val ServerColor.tint: Color
+    @Composable get() = if (isSystemInDarkTheme()) onDark else onLight
+
+/** `null` for the usual one. */
+val SavedServer.tint: Color?
+    @Composable get() = ServerColor.of(iconColor)?.tint
 
 val SavedServer.symbol: Int
     get() = ServerIcon.of(icon)?.symbol ?: if (kind.isS3) R.drawable.ic_bucket else R.drawable.ic_server

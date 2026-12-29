@@ -812,25 +812,52 @@ final class FileListViewController: NSViewController {
     /// Not every server has them.
     var canEditPermissions: Bool { connection?.server.kind.hasPermissions == true }
 
-    func editPermissions() {
+    /// Shows what there is to know about the targets, where permissions can be changed as well.
+    func showInfo() {
         let targets = targets
-        guard let connection, let window = view.window, !targets.isEmpty, canEditPermissions else { return }
+        guard let connection, let window = view.window, !targets.isEmpty else { return }
         let what = Words.nameOrCount(targets.map(\.item.name))
-        let failure = String(localized: "Couldn't change the permissions of \(what)")
-        let paths = targets.map(\.path)
-        perform(failure) { [weak self] in
-            let modes = try await connection.session.modes(of: paths)
-            guard let self else { return }
-            let question = PermissionsAlert(title: String(localized: "Permissions of \(what)"), edit: modes)
-            question.alert.beginSheetModal(for: window) { response in
-                guard response == .alertFirstButtonReturn else { return }
-                self.perform(failure) {
-                    // Some may have changed even if others couldn't.
-                    defer { Set(paths.map { $0.parent() }).forEach(self.current(connection).changed) }
-                    try await self.change(on: connection, String(localized: "Changing the permissions of \(what)")) {
-                        try await $0.session.setModes(of: paths, to: question.edit)
-                    }
+        let files = targets.map { (path: $0.path, item: $0.item) }
+        let paths = files.map(\.path)
+        let hasPermissions = canEditPermissions
+        perform(String(localized: "Couldn't show the info of \(what)")) { [weak self] in
+            var modes: ModeEdit?
+            var problem: String?
+            if hasPermissions {
+                do {
+                    modes = try await connection.session.modes(of: paths)
+                } catch let error as StarportError where !error.isTransient && !error.isCancellation {
+                    // Such as of a link that leads nowhere. There is more to see than that.
+                    problem = error.message
                 }
+            }
+            guard let self else { return }
+            let measure = connection.session.measure(files)
+            let totals = measure.state()
+            let info = InfoAlert(files, edit: modes, problem: problem, totals: totals)
+            let following = Task {
+                // From what is shown, as it may be done by the time this starts.
+                var state = totals
+                while state.isRunning, let newer = try? await measure.changed(after: state) {
+                    state = newer
+                    info.show(state)
+                }
+            }
+            info.alert.beginSheetModal(for: window) { response in
+                following.cancel()
+                measure.end()
+                guard response == .alertFirstButtonReturn, let edit = info.edit else { return }
+                self.setPermissions(of: paths, to: edit, on: connection, what)
+            }
+        }
+    }
+
+    private func setPermissions(of paths: [RemotePath], to edit: ModeEdit, on connection: Connection, _ what: String) {
+        perform(String(localized: "Couldn't change the permissions of \(what)")) {
+            // Some may have changed even if others couldn't.
+            defer { Set(paths.map { $0.parent() }).forEach(self.current(connection).changed) }
+            try await self.change(on: connection, String(localized: "Changing the permissions of \(what)")) {
+                try await $0.session.setModes(of: paths, to: edit)
             }
         }
     }

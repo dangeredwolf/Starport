@@ -25,12 +25,28 @@ final class ServerSync {
         /// Whether we have seen all there is in iCloud. Before that, nothing may be sent, or servers that are on
         /// both would be there twice.
         var isMerged = false
-        /// Something is from a newer version of the app, so everything has to be looked at again.
+        /// Something is from a newer version of the app, so everything has to be looked at again the next time.
         var isIncomplete = false
+        /// Everything is about to be looked at again. Until that is done, nothing may be sent, as what we have
+        /// may lack something that iCloud has.
+        var refetch: Refetch?
+        /// What the version of the app that has got all of this knew about servers. Older ones do not say.
+        var format: Int? = State.latestFormat
         /// Whose iCloud it is.
         var account: String?
         /// Where `CloudSync` has left off.
         var engine: Data?
+
+        /// To be raised with everything new that is saved about a server. Older versions have left that out of
+        /// what they have got, and iCloud does not send it again on its own.
+        static let latestFormat = 1
+    }
+
+    nonisolated enum Refetch: String, Codable, Sendable {
+        /// First comes what is new since the last time, as only that says what was removed.
+        case due
+        /// From the beginning. If that is interrupted, it has to start over.
+        case running
     }
 
     /// Something that was added or changed elsewhere.
@@ -65,6 +81,18 @@ final class ServerSync {
 
     /// Before anything else. Brings back servers that got lost while we were not looking.
     func start() {
+        if state.isIncomplete || state.format != State.latestFormat || state.refetch == .running {
+            change {
+                $0.format = State.latestFormat
+                $0.isIncomplete = false
+                if $0.engine == nil || $0.refetch == .running {
+                    $0.refetch = .running
+                    $0.engine = nil
+                } else {
+                    $0.refetch = .due
+                }
+            }
+        }
         if needsSaving {
             do {
                 try list.replace(list.servers, pins: [:])
@@ -89,6 +117,16 @@ final class ServerSync {
         seen = Set(list.servers.map(\.id))
     }
 
+    /// We have got all that is new. Returns whether everything has to be fetched from the beginning now.
+    func fetched() -> Bool {
+        guard !needsSaving, let refetch = state.refetch else { return false }
+        change {
+            $0.refetch = refetch == .due ? .running : nil
+            if refetch == .due { $0.engine = nil }
+        }
+        return refetch == .due
+    }
+
     /// Starts from the beginning, without touching the list. `account` stays.
     func forget() {
         change { $0 = State(account: $0.account) }
@@ -104,7 +142,7 @@ final class ServerSync {
         seen = ids
         var next = state
         for (id, entry) in next.entries where removed.contains(entry.local) { next.entries[id]?.isRemoved = true }
-        guard state.isMerged, !needsSaving else {
+        guard state.isMerged, state.refetch == nil, !needsSaving else {
             // Nobody could tell later on.
             if !removed.isEmpty { change { $0 = next } }
             return ([], [])
@@ -125,9 +163,9 @@ final class ServerSync {
         )
     }
 
-    /// The server as it is now, to be sent. Nothing if it is gone.
+    /// The server as it is now, to be sent. Nothing if it is gone, or has to wait.
     func content(_ id: UUID) -> Data? {
-        guard state.entries[id]?.isWritable == true else { return nil }
+        guard state.refetch == nil, state.entries[id]?.isWritable == true else { return nil }
         return current(id).flatMap { try? JSONEncoder().encode($0) }
     }
 

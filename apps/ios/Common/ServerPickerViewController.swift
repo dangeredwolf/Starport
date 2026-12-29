@@ -41,6 +41,7 @@ final class ServerPickerViewController: UITableViewController {
         content.secondaryText = server.subtitle
         content.secondaryTextProperties.color = .secondaryLabel
         content.image = UIImage(systemName: server.symbol)
+        content.imageProperties.tintColor = server.chosenColor?.color
         cell.contentConfiguration = content
         cell.accessoryType = .disclosureIndicator
         return cell

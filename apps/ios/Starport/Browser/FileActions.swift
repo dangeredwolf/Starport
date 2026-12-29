@@ -188,9 +188,16 @@ extension FolderViewController: SudoHost {
         }
     }
 
-    func showInfo(_ item: FileItem) {
-        guard let path = path(of: item) else { return }
-        topmost.present(UIHostingController(rootView: InfoView(item: item, path: path, server: server)), animated: true)
+    func showInfo(_ items: [FileItem]) {
+        let files = items.compactMap { item in path(of: item).map { (path: $0, item: item) } }
+        guard let connection, !files.isEmpty else { return }
+        var view = InfoView(files: files, server: server, session: connection.session)
+        if canEditPermissions {
+            view.onPermissions = { [weak self] in
+                self?.dismiss(animated: true) { self?.changePermissions(of: items) }
+            }
+        }
+        topmost.present(UIHostingController(rootView: view), animated: true)
     }
 
     func showOriginal(_ item: FileItem) {

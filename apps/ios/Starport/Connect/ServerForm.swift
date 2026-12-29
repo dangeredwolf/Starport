@@ -80,6 +80,18 @@ struct ServerForm: View {
                         Divider()
                         ForEach(ServerIcon.allCases) { Label($0.title, systemImage: $0.symbol).tag(Optional($0)) }
                     }
+                    Picker("Icon Color", selection: $draft.iconColor) {
+                        Text("Automatic").tag(ServerColor?.none)
+                        Divider()
+                        ForEach(ServerColor.allCases) { color in
+                            Label {
+                                Text(color.title)
+                            } icon: {
+                                color.image().map(Image.init(uiImage:))
+                            }
+                            .tag(Optional(color))
+                        }
+                    }
                 }
                 if !isSaved, isNew {
                     Section { Toggle("Save Server", isOn: $isKept) }

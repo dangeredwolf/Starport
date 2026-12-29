@@ -224,6 +224,7 @@ class TransferTests {
         assertEquals(edited, connection.server)
         assertEquals(on.folder.child("sub"), runBlocking { connection.startFolder() })
         assertTrue(transfer.isActive)
+        assertTrue(connection.leadsTo(edited.copy(icon = "music", iconColor = "teal")))
         on.app.dialogs.open.value!!.answer(Answer(0))
         eventually("it is over") { !transfer.isActive }
         assertEquals("mine", on.read("a.txt"))

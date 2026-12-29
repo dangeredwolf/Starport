@@ -3,7 +3,10 @@
 use std::{
     collections::{HashSet, VecDeque},
     io,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use rustls::{
@@ -26,7 +29,7 @@ use crate::{Error, ErrorKind, Interaction, Result, TrustDecision, TrustQuestion,
 
 /// Buffers reads from the underlying TCP socket so rustls's 4 KiB deframer reads don't issue a
 /// syscall every 4 KiB on high-throughput downloads.
-const READ_BUFFER: usize = 256 * 1024;
+pub(crate) const READ_BUFFER: usize = 256 * 1024;
 /// rustls defaults to a 64 KiB send/receive buffer limit; raising it lets uploads batch many TLS
 /// records per socket write.
 const TLS_BUFFER_LIMIT: usize = 512 * 1024;
@@ -182,9 +185,19 @@ pub fn config() -> Result<(ClientConfig, Arc<Verifier>)> {
 
 /// For one control connection and its data connections, which many servers refuse unless they
 /// resume the TLS session of just that control connection. So sessions must be remembered, but not
-/// be mixed up with those of other connections to the same server.
-pub fn with_own_sessions(config: &ClientConfig) -> (Arc<ClientConfig>, Arc<OwnSessions>) {
-    let sessions = Arc::<OwnSessions>::default();
+/// be mixed up with those of other connections to the same server. Shares the server's preferred
+/// key-exchange group hint across control connections so extra connections avoid a
+/// HelloRetryRequest round trip.
+pub fn with_own_sessions(
+    config: &ClientConfig,
+    group: Arc<Mutex<Option<NamedGroup>>>,
+) -> (Arc<ClientConfig>, Arc<OwnSessions>) {
+    let sessions = Arc::new(OwnSessions {
+        group,
+        session: Mutex::default(),
+        tickets: Mutex::default(),
+        had_session: AtomicBool::new(false),
+    });
     let mut config = config.clone();
     config.resumption = Resumption::store(sessions.clone());
     (Arc::new(config), sessions)
@@ -196,9 +209,10 @@ pub fn with_own_sessions(config: &ClientConfig) -> (Arc<ClientConfig>, Arc<OwnSe
 /// another one then, but ProFTPD does not if that connection is for an upload.
 #[derive(Debug, Default)]
 pub struct OwnSessions {
-    group: Mutex<Option<NamedGroup>>,
+    group: Arc<Mutex<Option<NamedGroup>>>,
     session: Mutex<Option<Tls12ClientSessionValue>>,
     tickets: Mutex<VecDeque<Tls13ClientSessionValue>>,
+    had_session: AtomicBool,
 }
 
 impl OwnSessions {
@@ -206,6 +220,10 @@ impl OwnSessions {
 
     pub fn can_resume(&self) -> bool {
         !self.tickets.lock().unwrap().is_empty() || self.session.lock().unwrap().is_some()
+    }
+
+    pub fn had_session(&self) -> bool {
+        self.had_session.load(Ordering::Acquire)
     }
 }
 
@@ -218,6 +236,7 @@ impl ClientSessionStore for OwnSessions {
         *self.group.lock().unwrap()
     }
     fn set_tls12_session(&self, _: ServerName<'static>, session: Tls12ClientSessionValue) {
+        self.had_session.store(true, Ordering::Release);
         *self.session.lock().unwrap() = Some(session);
     }
     fn tls12_session(&self, _: &ServerName<'_>) -> Option<Tls12ClientSessionValue> {
@@ -227,6 +246,7 @@ impl ClientSessionStore for OwnSessions {
         *self.session.lock().unwrap() = None;
     }
     fn insert_tls13_ticket(&self, _: ServerName<'static>, ticket: Tls13ClientSessionValue) {
+        self.had_session.store(true, Ordering::Release);
         let mut tickets = self.tickets.lock().unwrap();
         if tickets.len() == Self::MOST_TICKETS {
             tickets.pop_front();
@@ -246,9 +266,18 @@ pub async fn connect(
     host: &str,
     stream: Socket,
 ) -> io::Result<BufferedTlsStream> {
+    connect_with_read_buffer(config, host, stream, READ_BUFFER).await
+}
+
+pub async fn connect_with_read_buffer(
+    config: Arc<ClientConfig>,
+    host: &str,
+    stream: Socket,
+    read_buffer: usize,
+) -> io::Result<BufferedTlsStream> {
     let name = ServerName::try_from(host.to_owned())
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-    let stream = BufReader::with_capacity(READ_BUFFER, stream);
+    let stream = BufReader::with_capacity(read_buffer.max(4096), stream);
     let mut tls = TlsConnector::from(config).connect(name, stream).await?;
     let conn = tls.get_mut().1;
     conn.set_buffer_limit(Some(TLS_BUFFER_LIMIT));
@@ -632,7 +661,8 @@ mod tests {
             .unwrap()
             .clone();
         verifier.ask(refusal, "localhost", &Trusting).await.unwrap();
-        let (ftps_cfg, sessions) = with_own_sessions(&base_cfg);
+        let (ftps_cfg, sessions) = with_own_sessions(&base_cfg, Arc::default());
+        assert!(!sessions.had_session());
 
         for _ in 0..2 {
             let tcp = TcpStream::connect(addr).await.unwrap();
@@ -645,6 +675,7 @@ mod tests {
                 Some(NamedGroup::secp256r1MLKEM768)
             );
         }
+        assert!(sessions.had_session());
         assert_eq!(
             sessions.kx_hint(&ServerName::try_from("localhost").unwrap()),
             Some(NamedGroup::secp256r1MLKEM768)

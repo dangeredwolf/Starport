@@ -12,7 +12,7 @@ use std::{
 use adw::prelude::*;
 use gtk::{gdk, gio, glib, pango};
 use starport_app::{
-    ClickAction, ConflictRule, Connection, FileItem, FileOrder, Search, SearchState, SortKey,
+    ClickAction, ConflictRule, Connection, FileItem, FileOrder, Measured, Search, SearchState, SortKey,
     bytes, name_or_count, number, run,
 };
 use starport_core::{EntryKind, Error, ErrorKind, Existing, HashAlgorithm, RemotePath, vault};
@@ -21,7 +21,8 @@ use starport_text::{localize, plural, text, text_later};
 use crate::{
     Dragged, apps, drives, hashes, kinds,
     page::Page,
-    permissions, questions, settings,
+    properties::{self, Properties},
+    questions, settings,
     window::{Window, unparent_when_closed},
 };
 
@@ -452,6 +453,7 @@ impl FileList {
         let keys = gtk::ShortcutController::new();
         for (key, action) in [
             ("F2", "win.rename"),
+            ("<Alt>Return", "win.properties"),
             ("Delete", "win.delete"),
             ("KP_Delete", "win.delete"),
             ("BackSpace", "win.up"),
@@ -1274,27 +1276,47 @@ impl FileList {
         );
     }
 
-    pub fn can_edit_permissions(&self) -> bool {
-        self.connection.borrow().as_ref().is_some_and(|connection| connection.has_permissions())
-    }
-
-    pub fn edit_permissions(self: &Rc<Self>) {
+    /// Shows what there is to know about the selection, where permissions can be changed as well.
+    pub fn show_properties(self: &Rc<Self>) {
         let nodes = self.selected();
         let Some(connection) = self.connection.borrow().clone() else { return };
         let Some(window) = self.window() else { return };
-        if nodes.is_empty() || !self.can_edit_permissions() {
+        if nodes.is_empty() {
             return;
         }
-        let what = name_or_count(&nodes, |node| node.item.borrow().name.clone());
+        let items: Vec<_> = nodes.iter().map(|node| node.item.borrow().clone()).collect();
+        let what = name_or_count(&items, |item| item.name.clone());
         let paths: Vec<_> = nodes.iter().map(|node| node.path.clone()).collect();
-        let failure = text!("Couldn't change the permissions of {what}");
-        let (list, asked, targets) = (self.clone(), connection.clone(), paths.clone());
-        self.perform(failure.clone(), async move { asked.modes(&targets).await }, move |modes| {
+        let folder = paths[0].parent();
+        let folder = paths.iter().all(|path| path.parent() == folder).then_some(folder);
+        let (asked, targets) = (connection.clone(), paths.clone());
+        let ask = async move {
+            if !asked.has_permissions() {
+                return Ok(None);
+            }
+            match asked.modes(&targets).await {
+                Ok(modes) => Ok(Some(Ok(modes))),
+                Err(error) if error.is_transient() || error.kind == ErrorKind::Cancelled => {
+                    Err(error)
+                }
+                // Such as of a link that leads nowhere. There is more to see than that.
+                Err(error) => Ok(Some(Err(error.message))),
+            }
+        };
+        let list = self.clone();
+        self.perform(text!("Couldn't show the properties of {what}"), ask, move |permissions| {
             glib::spawn_future_local(async move {
-                let title = text!("Permissions of {what}");
+                let measured = items.iter().zip(&paths).map(|(item, path)| Measured {
+                    path: path.clone(),
+                    kind: item.kind,
+                    size: item.size,
+                });
+                let measure = connection.measure(measured.collect());
                 // The dialog gives the focus back to what had it, and the menu that did is gone.
                 list.view.grab_focus();
-                if let Some(edit) = permissions::edit(&window, &title, modes).await {
+                let properties = Properties { items, folder, permissions };
+                if let Some(edit) = properties::show(&window, properties, measure).await {
+                    let failure = text!("Couldn't change the permissions of {what}");
                     let what = name_or_count(&paths, ToString::to_string);
                     let task = text!("Changing the permissions of {what}");
                     list.change(connection, None, failure, task, move |c| {

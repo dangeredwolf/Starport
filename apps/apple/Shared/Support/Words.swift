@@ -17,6 +17,19 @@ nonisolated enum Words {
         String(localized: "\(Int(clamping: count)) files")
     }
 
+    static func folders(_ count: UInt64) -> String {
+        String(localized: "\(Int(clamping: count)) folders")
+    }
+
+    /// While adding up how large a folder is.
+    static func notOpened(_ folders: UInt64) -> String {
+        String(localized: "\(Int(clamping: folders)) folders couldn't be opened and are not included.")
+    }
+
+    static func withoutSize(_ files: UInt64) -> String {
+        String(localized: "The server doesn't say how large \(Int(clamping: files)) files are.")
+    }
+
     static func results(_ count: Int) -> String {
         String(localized: "\(count) results", comment: "How much a search has found")
     }

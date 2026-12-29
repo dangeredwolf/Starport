@@ -141,6 +141,10 @@ msgid "Icon"
 msgstr ""
 
 #: apps/linux/src/connect.rs
+msgid "Icon Color"
+msgstr ""
+
+#: apps/linux/src/connect.rs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 msgid "Implicit TLS (legacy)"
 msgstr ""
@@ -416,6 +420,12 @@ msgid "Couldn't rename “{name}”"
 msgstr ""
 
 #: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Couldn't show the properties of {what}"
+msgstr ""
+
+#: apps/linux/src/files.rs
 #, python-brace-format
 msgid "Creating “{path}”"
 msgstr ""
@@ -454,6 +464,8 @@ msgid "Kind"
 msgstr ""
 
 #: apps/linux/src/files.rs
+#: apps/linux/src/properties.rs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 msgid "Modified"
 msgstr ""
 
@@ -480,14 +492,10 @@ msgid "New Folder"
 msgstr ""
 
 #: apps/linux/src/files.rs
+#: apps/linux/src/properties.rs
 #: apps/windows/Starport/Browser/ColumnLayout.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 msgid "Permissions"
-msgstr ""
-
-#: apps/linux/src/files.rs
-#: apps/windows/Starport.Model/Browser/FileList.cs
-#, python-brace-format
-msgid "Permissions of {what}"
 msgstr ""
 
 #: apps/linux/src/files.rs
@@ -501,7 +509,9 @@ msgid "Renaming “{from}” to “{name}”"
 msgstr ""
 
 #: apps/linux/src/files.rs
+#: apps/linux/src/properties.rs
 #: apps/windows/Starport/Browser/ColumnLayout.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 msgid "Size"
 msgstr ""
 
@@ -542,7 +552,10 @@ msgid "Calculated on the server"
 msgstr ""
 
 #: apps/linux/src/hashes.rs
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
 #: apps/windows/Starport/Dialogs/HashDialog.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
+#: crates/starport-app/src/properties.rs
 msgid "Calculating…"
 msgstr ""
 
@@ -552,6 +565,7 @@ msgid "Downloading to calculate the hash…"
 msgstr ""
 
 #: apps/linux/src/hashes.rs
+#: apps/linux/src/properties.rs
 #: apps/linux/src/questions.rs
 msgid "_Close"
 msgstr ""
@@ -562,11 +576,17 @@ msgstr ""
 
 #: apps/linux/src/icons.rs
 #: apps/linux/src/settings.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
 #: apps/windows/Starport/Windows/SettingsWindow.cs
 msgid "Automatic"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Blue"
 msgstr ""
 
 #: apps/linux/src/icons.rs
@@ -615,6 +635,16 @@ msgid "Globe"
 msgstr ""
 
 #: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Gray"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Green"
+msgstr ""
+
+#: apps/linux/src/icons.rs
 msgid "Hard Drive"
 msgstr ""
 
@@ -654,6 +684,11 @@ msgid "Office"
 msgstr ""
 
 #: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Orange"
+msgstr ""
+
+#: apps/linux/src/icons.rs
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 msgid "Package"
 msgstr ""
@@ -664,8 +699,28 @@ msgid "Photos"
 msgstr ""
 
 #: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Pink"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Purple"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Red"
+msgstr ""
+
+#: apps/linux/src/icons.rs
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 msgid "Star"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Teal"
 msgstr ""
 
 #: apps/linux/src/icons.rs
@@ -673,6 +728,11 @@ msgstr ""
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 #: apps/windows/Starport/Windows/SettingsWindow.cs
 msgid "Terminal"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Yellow"
 msgstr ""
 
 #: apps/linux/src/kinds.rs
@@ -720,7 +780,7 @@ msgstr ""
 #: apps/windows/Starport/Browser/BrowserView.cs
 #: apps/windows/Starport/Dialogs/HashDialog.cs
 #: apps/windows/Starport/Dialogs/ImportDialog.cs
-#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
@@ -831,22 +891,44 @@ msgid "{text}, {size}"
 msgstr ""
 
 #: apps/linux/src/permissions.rs
-#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+#: apps/windows/Starport/Dialogs/PermissionsEditor.cs
 msgid "Mixed"
 msgstr ""
 
 #: apps/linux/src/permissions.rs
-#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+#: apps/windows/Starport/Dialogs/PermissionsEditor.cs
 msgid "Octal"
-msgstr ""
-
-#: apps/linux/src/permissions.rs
-msgid "_Apply"
 msgstr ""
 
 #: apps/linux/src/permissions.rs
 #, python-brace-format
 msgid "{class}: {right}"
+msgstr ""
+
+#: apps/linux/src/properties.rs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
+msgid "Contains"
+msgstr ""
+
+#: apps/linux/src/properties.rs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
+msgid "Location"
+msgstr ""
+
+#: apps/linux/src/properties.rs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
+#, python-brace-format
+msgid "Properties of {what}"
+msgstr ""
+
+#: apps/linux/src/properties.rs
+#: apps/windows/Starport/Browser/ColumnLayout.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
+msgid "Type"
+msgstr ""
+
+#: apps/linux/src/properties.rs
+msgid "_Apply"
 msgstr ""
 
 #: apps/linux/src/questions.rs
@@ -1947,12 +2029,12 @@ msgid "Open in {app}"
 msgstr ""
 
 #: apps/linux/src/window.rs
-#: apps/windows/Starport/Windows/AddressBar.xaml.cs
-msgid "Path"
+msgid "P_roperties"
 msgstr ""
 
 #: apps/linux/src/window.rs
-msgid "Permi_ssions…"
+#: apps/windows/Starport/Windows/AddressBar.xaml.cs
+msgid "Path"
 msgstr ""
 
 #: apps/linux/src/window.rs
@@ -2229,6 +2311,51 @@ msgstr ""
 #: apps/windows/Starport.Model/Browser/FilePermissions.cs
 #: crates/starport-app/src/words.rs
 msgid "Write"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#, python-brace-format
+msgid "The server doesn't say how large {number} file is."
+msgid_plural "The server doesn't say how large {number} files are."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#, python-brace-format
+msgid "The size couldn't be calculated: {message}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#, python-brace-format
+msgid "{file_count} file"
+msgid_plural "{file_count} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "{files}, {folders}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#, python-brace-format
+msgid "{folder_count} folder"
+msgid_plural "{folder_count} folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#, python-brace-format
+msgid "{number} folder couldn't be opened and is not included."
+msgid_plural "{number} folders couldn't be opened and are not included."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "{size} ({exact})"
 msgstr ""
 
 #: apps/windows/Starport.Model/Browser/Message.cs
@@ -2820,6 +2947,7 @@ msgid "“{path}” couldn't be moved to the Recycle Bin ({result})."
 msgstr ""
 
 #: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/properties.rs
 #: crates/starport-app/src/words.rs
 #, python-brace-format
 msgid "{count} byte"
@@ -2884,6 +3012,7 @@ msgstr[1] ""
 
 #: apps/windows/Starport.Model/Transfers/Activity.cs
 #: apps/windows/Starport/Dialogs/HashDialog.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 #: apps/windows/Starport/Windows/MainWindow.xaml.cs
 msgid "Close"
 msgstr ""
@@ -3188,6 +3317,7 @@ msgid "Replaces only files with matching names."
 msgstr ""
 
 #: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: crates/starport-app/src/properties.rs
 #: crates/starport-app/src/words.rs
 #, python-brace-format
 msgid "{count} file"
@@ -3369,10 +3499,6 @@ msgstr[1] ""
 
 #: apps/windows/Starport/Browser/ColumnLayout.cs
 msgid "Date modified"
-msgstr ""
-
-#: apps/windows/Starport/Browser/ColumnLayout.cs
-msgid "Type"
 msgstr ""
 
 #: apps/windows/Starport/Browser/Drops.cs
@@ -3598,15 +3724,15 @@ msgid "Paste"
 msgstr ""
 
 #: apps/windows/Starport/Commands.cs
-msgid "Permissions…"
-msgstr ""
-
-#: apps/windows/Starport/Commands.cs
 msgid "Pin to sidebar"
 msgstr ""
 
 #: apps/windows/Starport/Commands.cs
 msgid "Previous tab"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Properties"
 msgstr ""
 
 #: apps/windows/Starport/Commands.cs
@@ -3683,7 +3809,7 @@ msgstr ""
 msgid "Import bookmarks"
 msgstr ""
 
-#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 msgid "Apply"
 msgstr ""
 
@@ -3729,6 +3855,11 @@ msgstr ""
 
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 msgid "Guest"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+msgid "Icon color"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
@@ -4259,6 +4390,32 @@ msgstr ""
 msgid "the app is gone"
 msgstr ""
 
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "The server doesn't say how large {count} file is."
+msgid_plural "The server doesn't say how large {count} files are."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "The size couldn't be calculated: {error}"
+msgstr ""
+
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "{count} folder"
+msgid_plural "{count} folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "{count} folder couldn't be opened and is not included."
+msgid_plural "{count} folders couldn't be opened and are not included."
+msgstr[0] ""
+msgstr[1] ""
+
 #: crates/starport-app/src/questions.rs
 msgid "Connect Anyway"
 msgstr ""
@@ -4572,6 +4729,30 @@ msgstr ""
 msgid "{path}: the folder is not empty"
 msgstr ""
 
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "creating a folder"
+msgstr ""
+
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "deleting a file"
+msgstr ""
+
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "deleting a folder"
+msgstr ""
+
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "looking up a file"
+msgstr ""
+
 #: crates/starport-core/src/ftp/mod.rs
 #, python-brace-format
 msgid "FTP cannot handle line breaks in names: {path}"
@@ -4599,6 +4780,22 @@ msgid "couldn't set up encryption with {host}: {reason}"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+msgid "downloading"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+msgid "finishing the download"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
 msgid "home"
 msgstr ""
 
@@ -4618,6 +4815,15 @@ msgid "opening a folder"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "opening the file"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
 msgid "server"
 msgstr ""
 
@@ -4632,6 +4838,12 @@ msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
 msgid "transfer"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "uploading"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
@@ -4654,6 +4866,21 @@ msgstr ""
 #: crates/starport-core/src/ftp/mod.rs
 #, python-brace-format
 msgid "{host} refused another connection: {response}"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/s3/bulk.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/vault/tree.rs
+#, python-brace-format
+msgid "{path} is larger than {limit} bytes"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/tree/download.rs
+#, python-brace-format
+msgid "{path} was changed in the meantime"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
@@ -5128,14 +5355,6 @@ msgid "the server stopped after {got} of {expected} bytes"
 msgstr ""
 
 #: crates/starport-core/src/s3/bulk.rs
-#: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/vault/tree.rs
-#, python-brace-format
-msgid "{path} is larger than {limit} bytes"
-msgstr ""
-
-#: crates/starport-core/src/s3/bulk.rs
 #: crates/starport-core/src/s3/mod.rs
 #, python-brace-format
 msgid "{path}: files can only be stored inside of a bucket"
@@ -5408,11 +5627,6 @@ msgid "checking what to delete"
 msgstr ""
 
 #: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "creating a folder"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
 msgid "creating a link"
 msgstr ""
 
@@ -5422,16 +5636,6 @@ msgstr ""
 
 #: crates/starport-core/src/session.rs
 msgid "creating the vault"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "deleting a file"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "deleting a folder"
 msgstr ""
 
 #: crates/starport-core/src/session.rs
@@ -5449,11 +5653,6 @@ msgstr ""
 #: crates/starport-core/src/session.rs
 #: crates/starport-core/src/vault/remote.rs
 msgid "invalid symbolic link target"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "looking up a file"
 msgstr ""
 
 #: crates/starport-core/src/session.rs
@@ -5601,20 +5800,6 @@ msgid "couldn't start SFTP"
 msgstr ""
 
 #: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/stream.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/transfer/source.rs
-msgid "downloading"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/stream.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/transfer/source.rs
-msgid "finishing the download"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
 #: crates/starport-core/src/transfer/upload.rs
 msgid "finishing the upload"
 msgstr ""
@@ -5626,14 +5811,6 @@ msgid "looking up the file"
 msgstr ""
 
 #: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/stream.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/transfer/source.rs
-#: crates/starport-core/src/transfer/upload.rs
-msgid "opening the file"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
 #: crates/starport-core/src/transfer/upload.rs
 msgid "preparing the upload"
 msgstr ""
@@ -5641,11 +5818,6 @@ msgstr ""
 #: crates/starport-core/src/sftp/bulk.rs
 #: crates/starport-core/src/transfer/upload.rs
 msgid "replacing the file"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/transfer/upload.rs
-msgid "uploading"
 msgstr ""
 
 #: crates/starport-core/src/sftp/config.rs
@@ -6217,11 +6389,6 @@ msgstr ""
 #: crates/starport-core/src/tree/copy.rs
 #, python-brace-format
 msgid "{path}: both servers have the same files, and this would copy the folder into itself"
-msgstr ""
-
-#: crates/starport-core/src/tree/download.rs
-#, python-brace-format
-msgid "{path} was changed in the meantime"
 msgstr ""
 
 #: crates/starport-core/src/tree/download.rs

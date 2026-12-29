@@ -156,7 +156,7 @@ impl Window {
                 (&text!("Show Or_iginal"), "win.show-original"),
                 (&text!("Show in _Enclosing Folder"), "win.show-location"),
             ],
-            &[(&text!("Rena_me…"), "win.rename"), (&text!("Permi_ssions…"), "win.permissions")],
+            &[(&text!("Rena_me…"), "win.rename")],
             &[
                 (&text!("_Download"), "win.download"),
                 (&text!("Download _To…"), "win.download-to"),
@@ -182,6 +182,9 @@ impl Window {
         file_menu.insert_section(3, None, &editor_menu);
         let pin_menu = gio::Menu::new();
         file_menu.append_section(None, &pin_menu);
+        let properties_menu = gio::Menu::new();
+        properties_menu.append(Some(&text!("P_roperties")), Some("win.properties"));
+        file_menu.append_section(None, &properties_menu);
         let window = Rc::new(Self {
             ui: ui.clone(),
             window: adw::ApplicationWindow::builder()
@@ -1312,7 +1315,7 @@ impl Window {
         self.page_action("new-vault", |page| page.files.new_vault());
         self.page_action("lock-vault", |page| page.lock_vault());
         self.page_action("rename", |page| page.files.rename_selected());
-        self.page_action("permissions", |page| page.files.edit_permissions());
+        self.page_action("properties", |page| page.files.show_properties());
         self.page_action("delete", |page| page.files.delete_selected());
         self.page_action("copy-path", |page| page.files.copy_path());
 
@@ -1493,7 +1496,7 @@ impl Window {
             ("copy-link", can_link),
             ("hash", is_ready && page.files.can_calculate_hashes()),
             ("rename", can_change && selected.len() == 1),
-            ("permissions", is_any && page.files.can_edit_permissions()),
+            ("properties", is_any),
             ("delete", can_change),
             ("new-folder", can_add),
             ("new-symlink", can_add && page.files.supports_symlinks()),

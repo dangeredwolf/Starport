@@ -39,8 +39,11 @@ public interface IUserInterface
     /// </summary>
     Task<Answer> Ask(Question question, Connection? connection, CancellationToken cancellation = default);
 
-    /// <summary>Which permissions files should have, or <c>null</c> if they should stay as they are.</summary>
-    Task<ModeEdit?> AskForPermissions(string title, ModeEdit edit, Connection? connection);
+    /// <summary>
+    /// Shows what there is to know about files, until the user has seen it. Returns which permissions they
+    /// should have, or <c>null</c> if those should stay as they are.
+    /// </summary>
+    Task<ModeEdit?> ShowProperties(FileProperties properties, Connection? connection);
 
     /// <summary>
     /// Calculates hashes and shows them until the user has seen enough. Fails if there are none.

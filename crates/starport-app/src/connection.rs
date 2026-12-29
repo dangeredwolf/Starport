@@ -4,7 +4,9 @@ use std::{
     time::Duration,
 };
 
-use starport_client::{Client, FileItem, Hashing, ModeEdit, Search, SshSetup};
+use starport_client::{
+    Client, FileItem, Hashing, Measure, Measured, ModeEdit, Search, SshSetup,
+};
 use starport_core::{EntryKind, HashAlgorithm, RemotePath, Result, Secret};
 
 use crate::{App, Change, SavedServer, WeakApp, lock, questions::Questions};
@@ -145,6 +147,11 @@ impl Connection {
     /// Has a search that was started before go on with this, such as once it is in sudo mode.
     pub fn go_on_searching(&self, search: &Search) {
         search.go_on(&self.client);
+    }
+
+    /// Adds up how large these are, see [`Client::measure`].
+    pub fn measure(&self, items: Vec<Measured>) -> Measure {
+        self.client.measure(items)
     }
 
     // Changing things

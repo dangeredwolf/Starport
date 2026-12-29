@@ -174,6 +174,7 @@ final class ServersViewController: UICollectionViewController, Commands {
         content.secondaryTextProperties.lineBreakMode = .byTruncatingMiddle
         content.secondaryTextProperties.color = .secondaryLabel
         content.image = UIImage(systemName: server.symbol)
+        content.imageProperties.tintColor = server.chosenColor?.color
         content.imageProperties.reservedLayoutSize = CGSize(width: 32, height: 0)
         cell.contentConfiguration = content
         cell.accessories = []

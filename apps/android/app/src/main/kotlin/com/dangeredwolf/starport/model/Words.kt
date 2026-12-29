@@ -9,6 +9,7 @@ import com.dangeredwolf.starport.R
 import com.dangeredwolf.starport.StarportApp
 import com.dangeredwolf.starport.core.EntryKind
 import com.dangeredwolf.starport.core.ErrorKind
+import com.dangeredwolf.starport.core.MeasuredTotals
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -62,6 +63,37 @@ fun timeText(time: Instant): String {
 val FileItem.summary: String
     get() = listOfNotNull(modified?.let(::timeText), size.takeIf { kind == EntryKind.FILE }?.let(::sizeText))
         .joinToString(" · ")
+
+/** `null` if there is nothing that has a size, or if the server does not say. */
+fun MeasuredTotals.sizeText(items: List<FileItem>): String? {
+    val size = bytes.toLong()
+    return when {
+        items.singleOrNull()?.kind == EntryKind.SYMLINK || (files > 0u && unknown == files) -> null
+        isRunning && files == 0uL -> localized(R.string.calculating)
+        size < 1000 -> sizeText(size)
+        else -> localizedCount(R.plurals.bytes, size, sizeText(size))
+    }
+}
+
+/** How much there is in `items`. `null` if it is a single file. */
+fun MeasuredTotals.contentsText(items: List<FileItem>): String? = when (items.singleOrNull()?.isFolder) {
+    false -> null
+    else -> localized(
+        R.string.files_and_folders, localizedCount(R.plurals.files, files.toLong()),
+        localizedCount(R.plurals.folder_count, folders.toLong()),
+    )
+}
+
+/** Why there may be more than that. */
+fun MeasuredTotals.warning(items: List<FileItem>): String? {
+    val problem = failure?.takeIf { it.kind != ErrorKind.CANCELLED }
+    return when {
+        problem != null -> localized(R.string.the_size_could_not_be_calculated, problem.message)
+        missed > 0u -> localizedCount(R.plurals.folders_could_not_be_opened, missed.toLong())
+        unknown > 0u && sizeText(items) != null -> localizedCount(R.plurals.files_without_a_size, unknown.toLong())
+        else -> null
+    }
+}
 
 /** Why there is nothing to see, or why something did not work. */
 data class Failure(val title: String, val detail: String, val isUntrusted: Boolean, val needsLocalNetwork: Boolean) {

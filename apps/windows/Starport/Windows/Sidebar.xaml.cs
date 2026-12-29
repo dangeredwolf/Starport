@@ -22,6 +22,7 @@ public sealed partial record SidebarItem
     public string ToolTip => Folder is not null ? $"{Folder.Text}\n{Server.Title}"
         : Server.Subtitle == Title ? Title : $"{Title}\n{Server.Subtitle}";
     public string Glyph => Folder is not null ? "\uE8B7" : Server.Glyph;
+    public Style? IconStyle => Folder is not null ? null : IconStyles.Of(Server);
     /// <summary>Folders are below the name of their server.</summary>
     public Thickness Indentation => new(Folder is null ? 0 : 28, 0, 0, 0);
     public string DisconnectToolTip => Say("Disconnect");
@@ -173,7 +174,11 @@ public sealed partial class Sidebar : UserControl
             return menu;
         }
         AddItem(Say("Edit…"), "\uE70F", () => window.EditServer(server));
-        if (app.Servers.Find(server.Id) is { } saved) menu.Items.Add(IconMenu(saved));
+        if (app.Servers.Find(server.Id) is { } saved)
+        {
+            menu.Items.Add(IconMenu(saved));
+            menu.Items.Add(IconColorMenu(saved));
+        }
         if (app.Connections.Find(server.Id) is not null)
             AddItem(Say("Disconnect"), Command.Disconnect.Info().Glyph, item.Disconnect);
         if (app.Servers.Find(server.Id) is not null) AddItem(Say("Remove…"), "\uE74D", () => Remove(item));
@@ -195,6 +200,25 @@ public sealed partial class Sidebar : UserControl
             };
             menu.Items.Add(entry);
             if (icon.Id is null) menu.Items.Add(new MenuFlyoutSeparator());
+        }
+        return menu;
+    }
+
+    private MenuFlyoutSubItem IconColorMenu(SavedServer server)
+    {
+        var menu = new MenuFlyoutSubItem { Text = Say("Icon color") };
+        foreach (var color in ServerColor.All)
+        {
+            var entry = new RadioMenuFlyoutItem { Text = color.Title, GroupName = "IconColor", IsChecked = color == ServerColor.Of(server) };
+            if (color.Id is not null) entry.Icon = new FontIcon { Glyph = color.Glyph, Style = IconStyles.Find(color.Style) };
+            entry.Click += (_, _) =>
+            {
+                // It may have been changed or removed while the menu was open.
+                if (app.Servers.Find(server.Id) is { } current)
+                    window.Try(() => app.Servers.Save(current with { IconColor = color.Id }));
+            };
+            menu.Items.Add(entry);
+            if (color.Id is null) menu.Items.Add(new MenuFlyoutSeparator());
         }
         return menu;
     }

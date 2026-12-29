@@ -7,8 +7,8 @@
 Choose **Connect to Server**, select a [protocol](servers.md), and enter the server address.
 You can paste a URL such as `sftp://user@example.com/var/www` to fill in the connection details.
 Save the server with a name and starting folder to return to it later.
-You can also choose an **Icon** when adding or editing a server. On macOS and Windows, it is in the
-server’s menu in the sidebar as well.
+You can also choose an **Icon** and its color when adding or editing a server. On macOS and Windows, both are
+in the server’s menu in the sidebar as well.
 On desktop, you can also [import bookmarks](servers.md#import-from-other-apps) from Cyberduck, Mountain Duck,
 FileZilla, Transmit, and WinSCP.
 
@@ -29,7 +29,12 @@ Its pinned folders move along with it.
 
 On SFTP and NFS, choose **New Symbolic Link** and enter a name and a server path.
 A relative path such as `../photos` starts in the link’s folder. The target can be created
-later. **Show Original** reveals the target. On SFTP, FTP, and NFS you can also change Unix permissions.
+later. **Show Original** reveals the target.
+
+Choose **Properties** on Windows and Linux, **Get Info** on Mac, iPhone, and iPad, or **Info** on Android to see
+how large files and folders are. Folders are added up in the background with everything in them, without following
+links. You can keep browsing and transferring in the meantime. Folders that you may not open are not included. On
+SFTP, FTP, and NFS you can also change Unix permissions there.
 
 ### Calculate hashes
 

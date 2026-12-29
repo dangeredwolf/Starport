@@ -110,6 +110,69 @@ pub const ICONS: [ServerIcon; 22] = [
     ServerIcon { id: "star", title: text_later!("Star"), svg: include_str!("../icons/star.svg") },
 ];
 
+pub struct ServerColor {
+    /// What it is saved as, in all apps.
+    pub id: &'static str,
+    title: &'static str,
+    /// Has the color in `style.css`.
+    class: &'static str,
+}
+
+/// All that the icons can have.
+pub const COLORS: [ServerColor; 9] = [
+    ServerColor { id: "red", title: text_later!("Red"), class: "server-red" },
+    ServerColor { id: "orange", title: text_later!("Orange"), class: "server-orange" },
+    ServerColor { id: "yellow", title: text_later!("Yellow"), class: "server-yellow" },
+    ServerColor { id: "green", title: text_later!("Green"), class: "server-green" },
+    ServerColor { id: "teal", title: text_later!("Teal"), class: "server-teal" },
+    ServerColor { id: "blue", title: text_later!("Blue"), class: "server-blue" },
+    ServerColor { id: "purple", title: text_later!("Purple"), class: "server-purple" },
+    ServerColor { id: "pink", title: text_later!("Pink"), class: "server-pink" },
+    ServerColor { id: "gray", title: text_later!("Gray"), class: "server-gray" },
+];
+
+impl ServerColor {
+    /// `None` for the usual one, or one that only a newer version knows.
+    pub fn of(server: &SavedServer) -> Option<&'static Self> {
+        COLORS.iter().find(|color| Some(color.id) == server.icon_color.as_deref())
+    }
+
+    pub fn title(&self) -> &'static str {
+        localize(self.title)
+    }
+
+    /// A dot, to show what it looks like.
+    fn widget(&self) -> gtk::Widget {
+        let area = drawing(|context| {
+            context.arc(480.0, 480.0, 360.0, 0.0, std::f64::consts::TAU);
+        });
+        area.add_css_class(self.class);
+        area
+    }
+}
+
+/// Fills what is drawn on a square of 960 in the color of the text around it, like any other symbolic icon.
+fn drawing(draw: impl Fn(&gtk::cairo::Context) + 'static) -> gtk::Widget {
+    let area = gtk::DrawingArea::builder()
+        .content_width(16)
+        .content_height(16)
+        .halign(gtk::Align::Center)
+        .valign(gtk::Align::Center)
+        .accessible_role(gtk::AccessibleRole::Presentation)
+        .build();
+    area.set_draw_func(move |area, context, width, height| {
+        let color = area.color();
+        let [red, green, blue, alpha] =
+            [color.red(), color.green(), color.blue(), color.alpha()].map(f64::from);
+        context.set_source_rgba(red, green, blue, alpha);
+        context.scale(f64::from(width) / 960.0, f64::from(height) / 960.0);
+        draw(context);
+        // It has nobody to tell.
+        let _ = context.fill();
+    });
+    area.upcast()
+}
+
 impl ServerIcon {
     /// `None` for the usual one, or one that only a newer version knows.
     pub fn of(server: &SavedServer) -> Option<&'static Self> {
@@ -126,53 +189,58 @@ impl ServerIcon {
         gsk::Path::parse(path.split_once('"')?.0).ok()
     }
 
-    /// In the color of the text around it, like any other symbolic icon.
     pub fn widget(&self) -> gtk::Widget {
-        let area = gtk::DrawingArea::builder()
-            .content_width(16)
-            .content_height(16)
-            .halign(gtk::Align::Center)
-            .valign(gtk::Align::Center)
-            .accessible_role(gtk::AccessibleRole::Presentation)
-            .build();
         let path = self.path();
-        area.set_draw_func(move |area, context, width, height| {
-            let Some(path) = &path else { return };
-            let color = area.color();
-            let [red, green, blue, alpha] =
-                [color.red(), color.green(), color.blue(), color.alpha()].map(f64::from);
-            context.set_source_rgba(red, green, blue, alpha);
-            context.scale(f64::from(width) / 960.0, f64::from(height) / 960.0);
-            path.to_cairo(context);
-            // It has nobody to tell.
-            let _ = context.fill();
-        });
-        area.upcast()
+        drawing(move |context| {
+            if let Some(path) = &path {
+                path.to_cairo(context);
+            }
+        })
     }
 }
 
 /// The one of a server.
 pub fn icon_of(server: &SavedServer) -> gtk::Widget {
-    match ServerIcon::of(server) {
+    let widget = match ServerIcon::of(server) {
         Some(icon) => icon.widget(),
         None => gtk::Image::from_icon_name("network-server-symbolic").upcast(),
+    };
+    if let Some(color) = ServerColor::of(server) {
+        widget.add_css_class(color.class);
     }
+    widget
 }
 
-/// A row to choose one. The first is the usual one, and then come all of [`ICONS`].
+/// A row to choose an icon. The first is the usual one, and then come all of [`ICONS`].
 pub fn chooser(title: &str) -> adw::ComboRow {
+    choices(title, ICONS.iter().map(ServerIcon::title), |title| {
+        ICONS.iter().find(|icon| icon.title() == title).map(ServerIcon::widget)
+    })
+}
+
+/// The same for [`COLORS`].
+pub fn color_chooser(title: &str) -> adw::ComboRow {
+    choices(title, COLORS.iter().map(ServerColor::title), |title| {
+        COLORS.iter().find(|color| color.title() == title).map(ServerColor::widget)
+    })
+}
+
+fn choices(
+    title: &str,
+    titles: impl Iterator<Item = &'static str>,
+    picture: impl Fn(&str) -> Option<gtk::Widget> + 'static,
+) -> adw::ComboRow {
     let usual = localize(text_later!("Automatic"));
-    let titles: Vec<_> =
-        std::iter::once(usual).chain(ICONS.iter().map(ServerIcon::title)).collect();
+    let titles: Vec<_> = std::iter::once(usual).chain(titles).collect();
     let factory = gtk::SignalListItemFactory::new();
-    factory.connect_bind(|_, item| {
+    factory.connect_bind(move |_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
         let content = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         let title = item.item().and_downcast::<gtk::StringObject>();
         let title = title.map(|title| title.string()).unwrap_or_default();
         // Not by position, which is always the first for the one that is shown when the list is closed.
-        if let Some(icon) = ICONS.iter().find(|icon| icon.title() == title) {
-            content.append(&icon.widget());
+        if let Some(picture) = picture(&title) {
+            content.append(&picture);
         }
         content.append(&gtk::Label::new(Some(&title)));
         item.set_child(Some(&content));
@@ -190,5 +258,11 @@ pub(crate) fn test_icons() {
         let bounds = icon.path().and_then(|path| path.bounds()).expect(icon.id);
         assert!(bounds.x() >= 0.0 && bounds.x() + bounds.width() <= 960.0, "{}", icon.id);
         assert!(bounds.y() >= 0.0 && bounds.y() + bounds.height() <= 960.0, "{}", icon.id);
+    }
+    let css = include_str!("style.css");
+    for color in &COLORS {
+        assert!(css.contains(&format!(".{} {{", color.class)), "{}", color.id);
+        let server = SavedServer { icon_color: Some(color.id.into()), ..Default::default() };
+        assert!(icon_of(&server).has_css_class(color.class));
     }
 }
