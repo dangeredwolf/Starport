@@ -1,19 +1,19 @@
 //! Pooled parallel FTP/FTPS workers for fast bulk folder transfers and deletes.
 
 use std::{
-    collections::HashSet,
     ops::{Deref, DerefMut},
     sync::{Arc, Mutex as StdMutex},
     time::{Duration, Instant},
 };
 
 use async_trait::async_trait;
+use starport_text::text_later;
 use tokio::sync::Notify;
 
-use super::{FtpRemote, Server};
+use super::{FtpRemote, STEP, Server};
 use crate::{
     BulkRemote, Entry, Error, ErrorKind, Metadata, Onto, Remote, RemotePath, Result,
-    session::sanitize_entries,
+    error::deadline, session::sanitize_entries,
 };
 
 /// Maximum concurrent FTP connections in a bulk pool. Kept below typical 10-port passive ranges
@@ -37,8 +37,13 @@ struct PoolState {
     in_use: usize,
     opening: usize,
     cap: usize,
-    refused: bool,
     next_dial: Option<Instant>,
+}
+
+enum DialFailure {
+    Retry,
+    Wait,
+    Abort,
 }
 
 fn is_passive_bind_error(error: &Error) -> bool {
@@ -49,10 +54,6 @@ pub(super) struct FtpBulk {
     server: Arc<Server>,
     state: StdMutex<PoolState>,
     available: Notify,
-    /// Directories freshly created via `MKD` by this bulk transfer.
-    fresh_dirs: StdMutex<HashSet<Vec<u8>>>,
-    /// Paths already attempted in a fresh directory; retries must verify existence before writing.
-    attempted_paths: StdMutex<HashSet<Vec<u8>>>,
 }
 
 impl FtpBulk {
@@ -66,23 +67,16 @@ impl FtpBulk {
         let cap = MAX_CONNS.max(idle.len());
         Ok(Self {
             server,
-            state: StdMutex::new(PoolState {
-                idle,
-                in_use: 0,
-                opening: 0,
-                cap,
-                refused: false,
-                next_dial: None,
-            }),
+            state: StdMutex::new(PoolState { idle, in_use: 0, opening: 0, cap, next_dial: None }),
             available: Notify::new(),
-            fresh_dirs: StdMutex::default(),
-            attempted_paths: StdMutex::default(),
         })
     }
 
     async fn acquire(&self) -> Result<PooledRemote<'_>> {
         loop {
-            let (notified, dial_at) = {
+            let notified = self.available.notified();
+            tokio::pin!(notified);
+            let dial_at = {
                 let mut state = self.state.lock().unwrap();
                 if let Some(remote) = state.idle.pop() {
                     state.in_use += 1;
@@ -96,15 +90,17 @@ impl FtpBulk {
                         _ => now,
                     };
                     state.next_dial = Some(at + DIAL_STAGGER);
-                    (None, at)
+                    Some(at)
                 } else {
-                    (Some(self.available.notified()), Instant::now())
+                    // Register before unlocking so a concurrent release cannot lose the wake.
+                    notified.as_mut().enable();
+                    None
                 }
             };
-            if let Some(notified) = notified {
+            let Some(dial_at) = dial_at else {
                 notified.await;
                 continue;
-            }
+            };
             let mut opening = OpeningGuard { bulk: self, active: true };
             if let Some(wait) = dial_at.checked_duration_since(Instant::now()) {
                 tokio::time::sleep(wait).await;
@@ -131,21 +127,51 @@ impl FtpBulk {
                     return Ok(PooledRemote { bulk: self, remote: Some(remote) });
                 }
                 Err(error) => {
-                    let mut state = self.state.lock().unwrap();
-                    opening.active = false;
-                    state.opening -= 1;
-                    let live = state.in_use + state.idle.len();
-                    if live > 0 && (error.is_transient() || error.kind == ErrorKind::Server) {
-                        // The server refused another login while existing ones are working; cap the
-                        // pool at the live count and wait for one to finish.
-                        tracing::debug!(%error, live, "capping FTP bulk pool after refusal");
-                        state.cap = live.max(1);
-                        state.refused = true;
-                        self.available.notify_waiters();
-                        continue;
+                    let wait_for_release = self.available.notified();
+                    tokio::pin!(wait_for_release);
+                    let action = {
+                        let mut state = self.state.lock().unwrap();
+                        opening.active = false;
+                        state.opening -= 1;
+                        let live = state.in_use + state.idle.len();
+                        if live > 0
+                            && matches!(error.kind, ErrorKind::ConnectionLost | ErrorKind::Server)
+                        {
+                            // The server refused another login while existing ones are working
+                            // (e.g. `421`, `530`, or an immediate hangup); cap the pool at the
+                            // live count and wait for one to finish.
+                            tracing::debug!(%error, live, "capping FTP bulk pool after refusal");
+                            state.cap = live.max(1);
+                            self.available.notify_waiters();
+                            DialFailure::Retry
+                        } else if live > 0 && error.is_transient() {
+                            // Transient dial failure (such as a connect timeout) while other
+                            // connections are live: keep `cap` intact and wait for a release
+                            // instead of shrinking the pool permanently or busy-looping.
+                            tracing::debug!(
+                                %error,
+                                live,
+                                "transient FTP bulk dial failure; waiting for a live connection"
+                            );
+                            if state.idle.is_empty() {
+                                wait_for_release.as_mut().enable();
+                                DialFailure::Wait
+                            } else {
+                                DialFailure::Retry
+                            }
+                        } else {
+                            self.available.notify_waiters();
+                            DialFailure::Abort
+                        }
+                    };
+                    match action {
+                        DialFailure::Retry => continue,
+                        DialFailure::Wait => {
+                            wait_for_release.await;
+                            continue;
+                        }
+                        DialFailure::Abort => return Err(error),
                     }
-                    self.available.notify_waiters();
-                    return Err(error);
                 }
             }
         }
@@ -245,7 +271,11 @@ impl BulkRemote for FtpBulk {
     }
 
     async fn is_crowded(&self) -> bool {
-        self.state.lock().unwrap().refused
+        // Every pooled FTP connection consumes a real server login slot and passive port budget.
+        // Deferring large streaming fallbacks until `FtpBulk` drops ensures single-connection
+        // servers succeed (via recycled connections) and avoids opening streaming connections on
+        // top of the bulk pool's concurrency cap.
+        true
     }
 
     async fn list_stream(
@@ -280,7 +310,7 @@ impl BulkRemote for FtpBulk {
         let mut attempt = 0;
         loop {
             let mut conn = self.acquire().await?;
-            let result = conn.stat(path).await;
+            let result = deadline(STEP, text_later!("looking up a file"), conn.stat(path)).await;
             match conn.settle(result) {
                 Err(error)
                     if is_passive_bind_error(&error) && attempt < BIND_RETRY_DELAYS.len() =>
@@ -297,7 +327,7 @@ impl BulkRemote for FtpBulk {
         let mut attempt = 0;
         loop {
             let mut conn = self.acquire().await?;
-            let result = conn.follow(path).await;
+            let result = deadline(STEP, text_later!("looking up a file"), conn.follow(path)).await;
             match conn.settle(result) {
                 Err(error)
                     if is_passive_bind_error(&error) && attempt < BIND_RETRY_DELAYS.len() =>
@@ -335,47 +365,19 @@ impl BulkRemote for FtpBulk {
 
     async fn make_dir(&self, path: &RemotePath) -> Result<()> {
         let mut conn = self.acquire().await?;
-        let key = conn.argument(path);
-        let result = conn.make_dir(path).await;
-        let outcome = conn.settle(result);
-        if outcome.is_ok()
-            && let Ok(key) = key
-        {
-            self.fresh_dirs.lock().unwrap().insert(key);
-        }
-        outcome
+        let result = deadline(STEP, text_later!("creating a folder"), conn.make_dir(path)).await;
+        conn.settle(result)
     }
 
     async fn write_small(&self, path: &RemotePath, data: &[u8], onto: Onto) -> Result<bool> {
+        let check_exists = onto != Onto::FreshFolder;
         let mut attempt = 0;
-        let mut checked_skip: Option<bool> = None;
         loop {
             let mut conn = self.acquire().await?;
-            let skip_exists = match checked_skip {
-                Some(skip) => skip,
-                None => {
-                    let key = match conn.argument(path) {
-                        Ok(key) => key,
-                        Err(error) => return conn.settle(Err(error)),
-                    };
-                    let parent_key = match conn.argument(&path.parent()) {
-                        Ok(key) => key,
-                        Err(error) => return conn.settle(Err(error)),
-                    };
-                    let skip = match onto {
-                        Onto::FreshFolder => true,
-                        Onto::Nothing => {
-                            self.fresh_dirs.lock().unwrap().contains(&parent_key)
-                                && self.attempted_paths.lock().unwrap().insert(key)
-                        }
-                        Onto::Anything => false,
-                    };
-                    checked_skip = Some(skip);
-                    skip
-                }
-            };
-            if !skip_exists {
-                match conn.exists(path).await {
+            if check_exists {
+                let exists =
+                    deadline(STEP, text_later!("looking up a file"), conn.exists(path)).await;
+                match exists {
                     Ok(true) => return conn.settle(Ok(false)),
                     Ok(false) => {}
                     Err(error) => match conn.settle(Err(error)) {
@@ -408,13 +410,13 @@ impl BulkRemote for FtpBulk {
 
     async fn remove_file(&self, path: &RemotePath) -> Result<()> {
         let mut conn = self.acquire().await?;
-        let result = conn.remove_file(path).await;
+        let result = deadline(STEP, text_later!("deleting a file"), conn.remove_file(path)).await;
         conn.settle(result)
     }
 
     async fn remove_dir(&self, path: &RemotePath) -> Result<()> {
         let mut conn = self.acquire().await?;
-        let result = conn.remove_dir(path).await;
+        let result = deadline(STEP, text_later!("deleting a folder"), conn.remove_dir(path)).await;
         conn.settle(result)
     }
 }

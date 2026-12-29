@@ -116,8 +116,35 @@ struct Server {
     resumption_probe: Mutex<()>,
     /// Bumped on `suspect()` / `disconnect()` so stale connections are never recycled.
     generation: AtomicU64,
-    /// Healthy idle connections handed off between `Session` and `FtpBulk`.
-    recycled: StdMutex<Vec<(FtpRemote, Instant)>>,
+    /// Healthy idle connections handed off between `Session` and `FtpBulk`, stored without a
+    /// strong reference back to `Server` so dropping the last session releases all sockets.
+    recycled: StdMutex<Vec<RecycledFtp>>,
+}
+
+struct RecycledFtp {
+    ftp: FtpClient,
+    generation: u64,
+    home: Result<RemotePath>,
+    strayed: bool,
+    has_facts: bool,
+    has_mdtm: bool,
+    has_size: bool,
+    since: Instant,
+}
+
+impl RecycledFtp {
+    fn into_remote(self, server: Arc<Server>) -> FtpRemote {
+        FtpRemote {
+            server,
+            ftp: self.ftp,
+            generation: self.generation,
+            home: self.home,
+            strayed: self.strayed,
+            has_facts: self.has_facts,
+            has_mdtm: self.has_mdtm,
+            has_size: self.has_size,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -176,34 +203,53 @@ impl Server {
 
     fn recycle(&self, remote: FtpRemote) {
         if remote.generation == self.generation.load(Ordering::Acquire) && remote.ftp.is_usable() {
-            self.recycled.lock().unwrap().push((remote, Instant::now()));
+            let FtpRemote {
+                server: _,
+                ftp,
+                generation,
+                home,
+                strayed,
+                has_facts,
+                has_mdtm,
+                has_size,
+            } = remote;
+            self.recycled.lock().unwrap().push(RecycledFtp {
+                ftp,
+                generation,
+                home,
+                strayed,
+                has_facts,
+                has_mdtm,
+                has_size,
+                since: Instant::now(),
+            });
         }
     }
 
-    fn take_recycled(&self) -> Option<FtpRemote> {
+    fn take_recycled(self: &Arc<Self>) -> Option<FtpRemote> {
         let generation = self.generation.load(Ordering::Acquire);
         let mut pool = self.recycled.lock().unwrap();
-        while let Some((remote, since)) = pool.pop() {
-            if remote.generation == generation
-                && since.elapsed() < RECYCLED_FRESH
-                && remote.ftp.is_usable()
+        while let Some(recycled) = pool.pop() {
+            if recycled.generation == generation
+                && recycled.since.elapsed() < RECYCLED_FRESH
+                && recycled.ftp.is_usable()
             {
-                return Some(remote);
+                return Some(recycled.into_remote(self.clone()));
             }
         }
         None
     }
 
-    fn take_all_recycled(&self) -> Vec<FtpRemote> {
+    fn take_all_recycled(self: &Arc<Self>) -> Vec<FtpRemote> {
         let generation = self.generation.load(Ordering::Acquire);
         let drained = std::mem::take(&mut *self.recycled.lock().unwrap());
         drained
             .into_iter()
-            .filter_map(|(remote, since)| {
-                (remote.generation == generation
-                    && since.elapsed() < RECYCLED_FRESH
-                    && remote.ftp.is_usable())
-                .then_some(remote)
+            .filter_map(|recycled| {
+                (recycled.generation == generation
+                    && recycled.since.elapsed() < RECYCLED_FRESH
+                    && recycled.ftp.is_usable())
+                .then(|| recycled.into_remote(self.clone()))
             })
             .collect()
     }
@@ -958,10 +1004,34 @@ impl Remote for FtpRemote {
 }
 
 impl FtpRemote {
-    /// Checks whether anything exists at `path`, preferring control-channel probes when possible.
+    /// Checks whether anything exists at `path`, preferring single-RTT control-channel probes when
+    /// the server's semantics are known.
     pub(super) async fn exists(&mut self, path: &RemotePath) -> Result<bool> {
-        if self.has_size && !self.has_facts {
-            let arg = self.argument(path)?;
+        let arg = self.argument(path)?;
+        if self.has_facts && self.ftp.pure_ftpd {
+            match self.ftp.mlst(&arg).await {
+                Ok(_) => return Ok(true),
+                // Pure-FTPd's `MLST` uses `lstat()`: `550` means either absent or an unsearchable
+                // parent (in which case `STOR` also fails without overwriting anything).
+                Err(FtpError::UnexpectedResponse(response)) if response.code == 550 => {
+                    return Ok(false);
+                }
+                Err(FtpError::UnexpectedResponse(_)) => {}
+                Err(error) => return Err(translate(path, error)),
+            }
+        } else if self.ftp.vsftpd
+            && self.has_size
+            && (self.home.is_ok() || path.as_bytes().starts_with(b"/"))
+        {
+            match self.ftp.vsftpd_exists(&arg).await {
+                Ok(Some((exists, strayed))) => {
+                    self.strayed |= strayed;
+                    return Ok(exists);
+                }
+                Ok(None) => {}
+                Err(error) => return Err(translate(path, error)),
+            }
+        } else if self.has_size && !self.has_facts {
             match self.ftp.size(&arg).await {
                 Ok(_) => return Ok(true),
                 Err(FtpError::UnexpectedResponse(_)) => {}
@@ -1024,6 +1094,14 @@ impl FtpRemote {
             stream.finish().await.map_err(|e| translate(path, e))
         })
         .await?;
+        if let Some(expected) = expected_size
+            && (data.len() as u64) < expected
+        {
+            return Err(Error::new(
+                ErrorKind::RemoteChanged,
+                text!("{path} was changed in the meantime"),
+            ));
+        }
         Ok(data)
     }
 
@@ -1167,5 +1245,62 @@ mod tests {
         ] {
             assert_eq!(suggest(security, port, is_connected), "no answer");
         }
+    }
+
+    #[tokio::test]
+    async fn recycled_connections_do_not_keep_server_alive() {
+        use tokio::{io::AsyncWriteExt, net::TcpListener};
+
+        use crate::{Secret, SecretRequest, TrustDecision, TrustQuestion};
+
+        struct Silent;
+
+        #[async_trait]
+        impl Interaction for Silent {
+            async fn secret(&self, _: SecretRequest) -> Option<Secret> {
+                None
+            }
+            async fn trust(&self, _: TrustQuestion) -> TrustDecision {
+                TrustDecision::Reject
+            }
+        }
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server_task = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            socket.write_all(b"220 ready\r\n").await.unwrap();
+            let mut buf = [0u8; 64];
+            let _ = socket.read(&mut buf).await;
+        });
+
+        let connector = FtpConnector::new(
+            FtpTarget {
+                host: "127.0.0.1".into(),
+                port: Some(addr.port()),
+                user: None,
+                security: Security::None,
+            },
+            Arc::new(Silent),
+        )
+        .unwrap();
+        let weak = Arc::downgrade(&connector.0);
+        let tcp = tokio::net::TcpStream::connect(addr).await.unwrap();
+        let ftp = FtpClient::connect_plain(crate::route::Socket::Tcp(tcp), CONNECT).await.unwrap();
+        let remote = FtpRemote {
+            server: connector.0.clone(),
+            ftp,
+            generation: 0,
+            home: Ok(RemotePath::from("/")),
+            strayed: false,
+            has_facts: false,
+            has_mdtm: false,
+            has_size: false,
+        };
+        connector.0.recycle(remote);
+        assert_eq!(connector.0.recycled.lock().unwrap().len(), 1);
+        drop(connector);
+        assert!(weak.upgrade().is_none(), "Server must drop without a strong-reference cycle");
+        server_task.await.unwrap();
     }
 }

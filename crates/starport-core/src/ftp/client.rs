@@ -352,7 +352,7 @@ pub struct FtpClient {
     sessions: Option<Arc<tls::OwnSessions>>,
     extended_passive: bool,
     pub pure_ftpd: bool,
-    vsftpd: bool,
+    pub vsftpd: bool,
     connect_timeout: Duration,
     /// How to reach this host, if not directly. Data goes the same way.
     detour: Option<(Dialer, String)>,
@@ -633,6 +633,45 @@ impl FtpClient {
         let body = std::str::from_utf8(&response.body).ok().unwrap_or_default().trim();
         let digits = body.strip_prefix("213").unwrap_or(body).trim();
         digits.parse().map_err(|_| FtpError::BadResponse)
+    }
+
+    /// Probes whether `path` exists on vsftpd without opening a data connection, pipelining
+    /// `SIZE` (regular files and live file symlinks, even in non-readable folders) and `CWD`
+    /// (folders and live folder symlinks) in one round trip.
+    ///
+    /// Returns `Ok(Some((exists, strayed)))` when the replies are definitive (`213`/`250`/`550`),
+    /// or `Ok(None)` so the caller falls back to a listing.
+    pub async fn vsftpd_exists(&mut self, path: &[u8]) -> Result<Option<(bool, bool)>, FtpError> {
+        let mut cc = self.lock_control().await?;
+        let size_cmd = build_cmd(b"SIZE", path);
+        let cwd_cmd = build_cmd(b"CWD", path);
+        let mut batch = Vec::with_capacity(size_cmd.len() + 2 + cwd_cmd.len());
+        batch.extend_from_slice(&size_cmd);
+        batch.extend_from_slice(b"\r\n");
+        batch.extend_from_slice(&cwd_cmd);
+        cc.send(&batch).await?;
+        let size_reply = cc.read_response(&[213]).await;
+        if let Err(error) = &size_reply
+            && !matches!(error, FtpError::UnexpectedResponse(_))
+        {
+            return Err(size_reply.unwrap_err());
+        }
+        let cwd_reply = cc.read_response(&[250]).await;
+        if let Err(error) = &cwd_reply
+            && !matches!(error, FtpError::UnexpectedResponse(_))
+        {
+            return Err(cwd_reply.unwrap_err());
+        }
+        let strayed = cwd_reply.is_ok();
+        match (size_reply, cwd_reply) {
+            (Ok(_), _) | (_, Ok(_)) => Ok(Some((true, strayed))),
+            (Err(FtpError::UnexpectedResponse(r1)), Err(FtpError::UnexpectedResponse(r2)))
+                if r1.code == 550 && r2.code == 550 =>
+            {
+                Ok(Some((false, false)))
+            }
+            _ => Ok(None),
+        }
     }
 
     pub async fn mkd(&mut self, path: &[u8]) -> Result<(), FtpError> {
@@ -1268,6 +1307,53 @@ mod tests {
         stream.read_to_end(&mut body).await.unwrap();
         stream.finish().await.unwrap();
         assert_eq!(body, b"type=file;size=0; a\r\n");
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn vsftpd_exists_pipelines_size_and_cwd() {
+        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            socket.write_all(b"220 (vsFTPd 3.0.5)\r\n").await.unwrap();
+            let mut socket = BufReader::new(socket);
+            let mut line = String::new();
+            for (expected, reply) in [
+                (
+                    "SIZE /missing\r\nCWD /missing\r\n",
+                    b"550 Could not get file size.\r\n550 Failed to change directory.\r\n"
+                        .as_slice(),
+                ),
+                (
+                    "SIZE /file\r\nCWD /file\r\n",
+                    b"213 42\r\n550 Failed to change directory.\r\n".as_slice(),
+                ),
+                (
+                    "SIZE /dir\r\nCWD /dir\r\n",
+                    b"550 Could not get file size.\r\n250 Directory successfully changed.\r\n"
+                        .as_slice(),
+                ),
+            ] {
+                line.clear();
+                socket.read_line(&mut line).await.unwrap();
+                socket.read_line(&mut line).await.unwrap();
+                assert_eq!(line, expected);
+                socket.get_mut().write_all(reply).await.unwrap();
+            }
+            line.clear();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, "NOOP\r\n");
+            socket.get_mut().write_all(b"200 NOOP ok.\r\n").await.unwrap();
+        });
+
+        let stream = TcpStream::connect(addr).await.unwrap();
+        let mut ftp =
+            FtpClient::connect_plain(Socket::Tcp(stream), Duration::from_secs(5)).await.unwrap();
+        assert_eq!(ftp.vsftpd_exists(b"/missing").await.unwrap(), Some((false, false)));
+        assert_eq!(ftp.vsftpd_exists(b"/file").await.unwrap(), Some((true, false)));
+        assert_eq!(ftp.vsftpd_exists(b"/dir").await.unwrap(), Some((true, true)));
+        ftp.noop().await.unwrap();
         server.await.unwrap();
     }
 

@@ -642,9 +642,7 @@ msgid "Document"
 msgstr ""
 
 #: apps/linux/src/kinds.rs
-#: apps/linux/src/sync.rs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "Folder"
 msgstr ""
 
@@ -704,7 +702,9 @@ msgid "In “{folder}” and all folders in it"
 msgstr ""
 
 #: apps/linux/src/page.rs
+#: apps/linux/src/sync.rs
 #: apps/windows/Starport.Model/Browser/Message.cs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "Loading…"
 msgstr ""
 
@@ -1161,11 +1161,25 @@ msgid "Changes"
 msgstr ""
 
 #: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Choose a folder or select a server above."
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Choose separate folders. Neither can contain the other."
+msgstr ""
+
+#: apps/linux/src/sync.rs
 msgid "Co_mpare"
 msgstr ""
 
 #: apps/linux/src/sync.rs
 msgid "Compare by Size Only"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "Compare folders, then review changes before synchronizing."
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1200,6 +1214,17 @@ msgstr ""
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 #, python-brace-format
 msgid "Delete most files on {place}?"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Destination"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Destination files"
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1264,6 +1289,10 @@ msgid "Nothing Had to Be Done"
 msgstr ""
 
 #: apps/linux/src/sync.rs
+msgid "Open a share or bucket to synchronize."
+msgstr ""
+
+#: apps/linux/src/sync.rs
 #: apps/windows/Starport.Model/Sync/FolderSync.cs
 #, python-brace-format
 msgid "Reading files that look alike: {done} of {all}"
@@ -1321,6 +1350,10 @@ msgid "This deletes all files in this folder, or most of them. Is the folder on 
 msgstr ""
 
 #: apps/linux/src/sync.rs
+msgid "Up One Level"
+msgstr ""
+
+#: apps/linux/src/sync.rs
 #, python-brace-format
 msgid "Update {place}"
 msgstr ""
@@ -1340,21 +1373,15 @@ msgid "What you add, change, or delete on either side is done on the other as we
 msgstr ""
 
 #: apps/linux/src/sync.rs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
-msgid "With"
-msgstr ""
-
-#: apps/linux/src/sync.rs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
-msgid "You will see what is going to happen before anything does."
-msgstr ""
-
-#: apps/linux/src/sync.rs
 msgid "_Back"
 msgstr ""
 
 #: apps/linux/src/sync.rs
 msgid "_Done"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "_Minimize to Transfers"
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1509,6 +1536,11 @@ msgstr ""
 msgid "“{name}”"
 msgstr ""
 
+#: apps/linux/src/sync/listing.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Empty folder"
+msgstr ""
+
 #: apps/linux/src/through.rs
 #: apps/windows/Starport/Dialogs/JumpFields.cs
 msgid "Separate several servers with commas. SSH aliases work as well."
@@ -1581,6 +1613,10 @@ msgstr ""
 
 #: apps/linux/src/transfers.rs
 msgid "Show Problems"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Show Synchronization"
 msgstr ""
 
 #: apps/linux/src/transfers.rs
@@ -1934,7 +1970,7 @@ msgid "Show in _Enclosing Folder"
 msgstr ""
 
 #: apps/linux/src/window.rs
-msgid "Transfers from and to this server are not finished. They go on the next time you connect to it."
+msgid "Transfers resume when you reconnect. If a folder sync stops, synchronize again to finish it."
 msgstr ""
 
 #: apps/linux/src/window.rs
@@ -2777,6 +2813,10 @@ msgstr ""
 
 #: apps/windows/Starport.Model/Sync/FolderSync.cs
 msgid "Nothing had to be done"
+msgstr ""
+
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Open a share or bucket to sync."
 msgstr ""
 
 #: apps/windows/Starport.Model/Sync/FolderSync.cs
@@ -3710,6 +3750,10 @@ msgid "Delete them"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Disconnected"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "If both were changed"
 msgstr ""
 
@@ -3722,7 +3766,15 @@ msgid "Stop synchronizing before you close this window."
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Up"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "What to do"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "You will see what is going to happen before anything does."
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
@@ -3731,10 +3783,6 @@ msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
 msgid "Connect when Starport starts"
-msgstr ""
-
-#: apps/windows/Starport/Dialogs/TunnelDialog.cs
-msgid "Destination"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
@@ -4472,6 +4520,30 @@ msgstr ""
 msgid "{path}: the folder is not empty"
 msgstr ""
 
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "creating a folder"
+msgstr ""
+
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "deleting a file"
+msgstr ""
+
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "deleting a folder"
+msgstr ""
+
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "looking up a file"
+msgstr ""
+
 #: crates/starport-core/src/ftp/mod.rs
 #, python-brace-format
 msgid "FTP cannot handle line breaks in names: {path}"
@@ -4499,6 +4571,22 @@ msgid "couldn't set up encryption with {host}: {reason}"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+msgid "downloading"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+msgid "finishing the download"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
 msgid "home"
 msgstr ""
 
@@ -4518,6 +4606,15 @@ msgid "opening a folder"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "opening the file"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
 msgid "server"
 msgstr ""
 
@@ -4532,6 +4629,12 @@ msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
 msgid "transfer"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "uploading"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
@@ -4554,6 +4657,21 @@ msgstr ""
 #: crates/starport-core/src/ftp/mod.rs
 #, python-brace-format
 msgid "{host} refused another connection: {response}"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/s3/bulk.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/vault/tree.rs
+#, python-brace-format
+msgid "{path} is larger than {limit} bytes"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/tree/download.rs
+#, python-brace-format
+msgid "{path} was changed in the meantime"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
@@ -5028,14 +5146,6 @@ msgid "the server stopped after {got} of {expected} bytes"
 msgstr ""
 
 #: crates/starport-core/src/s3/bulk.rs
-#: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/vault/tree.rs
-#, python-brace-format
-msgid "{path} is larger than {limit} bytes"
-msgstr ""
-
-#: crates/starport-core/src/s3/bulk.rs
 #: crates/starport-core/src/s3/mod.rs
 #, python-brace-format
 msgid "{path}: files can only be stored inside of a bucket"
@@ -5307,11 +5417,6 @@ msgid "checking what to delete"
 msgstr ""
 
 #: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "creating a folder"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
 msgid "creating a link"
 msgstr ""
 
@@ -5321,16 +5426,6 @@ msgstr ""
 
 #: crates/starport-core/src/session.rs
 msgid "creating the vault"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "deleting a file"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "deleting a folder"
 msgstr ""
 
 #: crates/starport-core/src/session.rs
@@ -5348,11 +5443,6 @@ msgstr ""
 #: crates/starport-core/src/session.rs
 #: crates/starport-core/src/vault/remote.rs
 msgid "invalid symbolic link target"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "looking up a file"
 msgstr ""
 
 #: crates/starport-core/src/session.rs
@@ -5500,20 +5590,6 @@ msgid "couldn't start SFTP"
 msgstr ""
 
 #: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/stream.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/transfer/source.rs
-msgid "downloading"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/stream.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/transfer/source.rs
-msgid "finishing the download"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
 #: crates/starport-core/src/transfer/upload.rs
 msgid "finishing the upload"
 msgstr ""
@@ -5525,14 +5601,6 @@ msgid "looking up the file"
 msgstr ""
 
 #: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/stream.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/transfer/source.rs
-#: crates/starport-core/src/transfer/upload.rs
-msgid "opening the file"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
 #: crates/starport-core/src/transfer/upload.rs
 msgid "preparing the upload"
 msgstr ""
@@ -5540,11 +5608,6 @@ msgstr ""
 #: crates/starport-core/src/sftp/bulk.rs
 #: crates/starport-core/src/transfer/upload.rs
 msgid "replacing the file"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/transfer/upload.rs
-msgid "uploading"
 msgstr ""
 
 #: crates/starport-core/src/sftp/config.rs
@@ -6103,11 +6166,6 @@ msgstr ""
 #: crates/starport-core/src/tree/copy.rs
 #, python-brace-format
 msgid "{path}: both servers have the same files, and this would copy the folder into itself"
-msgstr ""
-
-#: crates/starport-core/src/tree/download.rs
-#, python-brace-format
-msgid "{path} was changed in the meantime"
 msgstr ""
 
 #: crates/starport-core/src/tree/download.rs
