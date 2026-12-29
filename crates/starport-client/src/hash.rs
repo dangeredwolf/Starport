@@ -64,7 +64,9 @@ impl Hashing {
         }
         let text = match &found[..] {
             [only] => only.clone(),
-            all => self.paths.iter().zip(all).map(|(path, hash)| line(path, hash)).collect(),
+            all => {
+                names(&self.paths).iter().zip(all).map(|(name, hash)| line(name, hash)).collect()
+            }
         };
         Ok(Hashes { text, by_server })
     }
@@ -89,9 +91,24 @@ fn permille(done: usize, all: usize, download: Option<Progress>) -> HashProgress
     }
 }
 
+/// Below the deepest folder that has all of them, as a search finds files of the same name in several.
+fn names(paths: &[RemotePath]) -> Vec<String> {
+    let split = |path: &RemotePath| -> Vec<Vec<u8>> {
+        path.as_bytes().split(|byte| *byte == b'/').map(<[u8]>::to_vec).collect()
+    };
+    let paths: Vec<_> = paths.iter().map(split).collect();
+    let Some(first) = paths.first() else { return Vec::new() };
+    let mut shared = first.len() - 1;
+    for path in &paths {
+        let same = first.iter().zip(path).take_while(|(one, other)| one == other).count();
+        shared = shared.min(same).min(path.len() - 1);
+    }
+    let name = |path: &Vec<Vec<u8>>| path[shared..].join(&b'/');
+    paths.iter().map(|path| String::from_utf8_lossy(&name(path)).into_owned()).collect()
+}
+
 /// The way GNU does it, including for names that would not fit into a line.
-fn line(path: &RemotePath, hash: &str) -> String {
-    let name = String::from_utf8_lossy(path.file_name().unwrap_or_default()).into_owned();
+fn line(name: &str, hash: &str) -> String {
     let escaped = name.replace('\\', "\\\\").replace('\n', "\\n").replace('\r', "\\r");
     let mark = if escaped == name { "" } else { "\\" };
     format!("{mark}{hash}  {escaped}\n")
@@ -115,8 +132,19 @@ mod tests {
     }
 
     #[test]
+    fn files_of_the_same_name_can_be_told_apart() {
+        let of =
+            |paths: &[&str]| names(&paths.iter().map(|path| (*path).into()).collect::<Vec<_>>());
+        assert_eq!(of(&["/w/a", "/w/b"]), ["a", "b"]);
+        assert_eq!(of(&["/w/a/x", "/w/b/x", "/w/x"]), ["a/x", "b/x", "x"]);
+        assert_eq!(of(&["/w/ab/x", "/w/a/x"]), ["ab/x", "a/x"]);
+        assert_eq!(of(&["/w/a", "/w/a/x"]), ["a", "a/x"]);
+        assert_eq!(of(&["/a", "/b/a"]), ["a", "b/a"]);
+    }
+
+    #[test]
     fn lines_can_be_checked() {
-        assert_eq!(line(&"/a/b c".into(), "12"), "12  b c\n");
-        assert_eq!(line(&"/a/b\\\nc".into(), "12"), "\\12  b\\\\\\nc\n");
+        assert_eq!(line("b c", "12"), "12  b c\n");
+        assert_eq!(line("b\\\nc", "12"), "\\12  b\\\\\\nc\n");
     }
 }

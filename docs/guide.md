@@ -35,7 +35,7 @@ later. **Show Original** reveals the target. On SFTP, FTP, and NFS you can also 
 
 To check a file against a published checksum, choose **Calculate Hash** from its menu, then MD5, SHA-1, SHA-256,
 SHA-512, or BLAKE3. If you select several files, the result has a line for each, which tools such as
-`sha256sum --check` can read.
+`sha256sum --check` can read. Files from different folders are listed with their path below the folder they share.
 
 Over SFTP, the server calculates the hash itself, so the file is not downloaded. This takes shell access and a
 program such as `sha256sum`, or `b3sum` for BLAKE3. Otherwise, and with all other protocols, Starport downloads the

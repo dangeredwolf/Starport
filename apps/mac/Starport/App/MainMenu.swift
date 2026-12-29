@@ -1,4 +1,5 @@
 import AppKit
+import StarportCore
 
 enum MainMenu {
     private typealias Window = BrowserWindowController
