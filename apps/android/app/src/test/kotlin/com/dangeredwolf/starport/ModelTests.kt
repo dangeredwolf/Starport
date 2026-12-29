@@ -5,6 +5,7 @@ import com.dangeredwolf.starport.model.FileItem
 import com.dangeredwolf.starport.model.LocalNetwork
 import com.dangeredwolf.starport.model.SavedServer
 import com.dangeredwolf.starport.model.SavedServer.Kind
+import com.dangeredwolf.starport.model.ServerColor
 import com.dangeredwolf.starport.model.ServerIcon
 import com.dangeredwolf.starport.model.ServerPath
 import com.dangeredwolf.starport.model.json
@@ -42,10 +43,18 @@ class SavingTests {
             val saved = json.encodeToString(usual.copy(icon = icon.id))
             assertEquals(icon, ServerIcon.of(json.decodeFromString<SavedServer>(saved).icon))
         }
+        for (color in ServerColor.entries) {
+            val saved = json.encodeToString(usual.copy(iconColor = color.id))
+            assertEquals(color, ServerColor.of(json.decodeFromString<SavedServer>(saved).iconColor))
+        }
         // From a newer version, or another app.
-        val other = json.decodeFromString<SavedServer>("""{"host":"example.com","icon":"spaceship"}""")
+        val other = json.decodeFromString<SavedServer>(
+            """{"host":"example.com","icon":"spaceship","iconColor":"ultraviolet"}""",
+        )
         assertNull(ServerIcon.of(other.icon))
+        assertNull(ServerColor.of(other.iconColor))
         assertTrue(json.encodeToString(other).contains("spaceship"))
+        assertTrue(json.encodeToString(other).contains("ultraviolet"))
     }
 }
 

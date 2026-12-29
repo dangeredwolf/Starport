@@ -8,6 +8,70 @@
         <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
       </ResourceDictionary.MergedDictionaries>
 
+      <!-- The colors that icons of servers can have, see ServerColor. With high contrast, there is only one. -->
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="ServerRedBrush" Color="#C42B1C" />
+          <SolidColorBrush x:Key="ServerOrangeBrush" Color="#C24A00" />
+          <SolidColorBrush x:Key="ServerYellowBrush" Color="#8F6A00" />
+          <SolidColorBrush x:Key="ServerGreenBrush" Color="#107C10" />
+          <SolidColorBrush x:Key="ServerTealBrush" Color="#00797F" />
+          <SolidColorBrush x:Key="ServerBlueBrush" Color="#0067C0" />
+          <SolidColorBrush x:Key="ServerPurpleBrush" Color="#8431B5" />
+          <SolidColorBrush x:Key="ServerPinkBrush" Color="#C2307E" />
+          <SolidColorBrush x:Key="ServerGrayBrush" Color="#69707A" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="ServerRedBrush" Color="#FF8A84" />
+          <SolidColorBrush x:Key="ServerOrangeBrush" Color="#FF9D5C" />
+          <SolidColorBrush x:Key="ServerYellowBrush" Color="#F2C94C" />
+          <SolidColorBrush x:Key="ServerGreenBrush" Color="#6CCB5F" />
+          <SolidColorBrush x:Key="ServerTealBrush" Color="#4CD3D9" />
+          <SolidColorBrush x:Key="ServerBlueBrush" Color="#60B5FF" />
+          <SolidColorBrush x:Key="ServerPurpleBrush" Color="#CF9CF2" />
+          <SolidColorBrush x:Key="ServerPinkBrush" Color="#FF8CC6" />
+          <SolidColorBrush x:Key="ServerGrayBrush" Color="#A3ABB5" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+          <SolidColorBrush x:Key="ServerRedBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="ServerOrangeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="ServerYellowBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="ServerGreenBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="ServerTealBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="ServerBlueBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="ServerPurpleBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="ServerPinkBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+          <SolidColorBrush x:Key="ServerGrayBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <Style x:Key="ServerRed" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource ServerRedBrush}" />
+      </Style>
+      <Style x:Key="ServerOrange" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource ServerOrangeBrush}" />
+      </Style>
+      <Style x:Key="ServerYellow" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource ServerYellowBrush}" />
+      </Style>
+      <Style x:Key="ServerGreen" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource ServerGreenBrush}" />
+      </Style>
+      <Style x:Key="ServerTeal" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource ServerTealBrush}" />
+      </Style>
+      <Style x:Key="ServerBlue" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource ServerBlueBrush}" />
+      </Style>
+      <Style x:Key="ServerPurple" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource ServerPurpleBrush}" />
+      </Style>
+      <Style x:Key="ServerPink" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource ServerPinkBrush}" />
+      </Style>
+      <Style x:Key="ServerGray" TargetType="FontIcon">
+        <Setter Property="Foreground" Value="{ThemeResource ServerGrayBrush}" />
+      </Style>
+
       <!-- Buttons that are nothing but an icon until the mouse is over them. -->
       <Style x:Key="QuietButton" TargetType="Button">
         <Setter Property="Background" Value="{ThemeResource SubtleFillColorTransparentBrush}" />

@@ -210,8 +210,16 @@ final class SidebarViewController: NSViewController {
     @objc private func editClicked() { clickedServer.map(onEdit) }
 
     @objc private func chooseIcon(_ item: NSMenuItem) {
+        changeClicked { $0.chosenIcon = item.representedObject as? ServerIcon }
+    }
+
+    @objc private func chooseIconColor(_ item: NSMenuItem) {
+        changeClicked { $0.chosenColor = item.representedObject as? ServerColor }
+    }
+
+    private func changeClicked(_ change: (inout SavedServer) -> Void) {
         guard var server = clickedServer.flatMap({ app.servers[$0.id] }) else { return }
-        server.chosenIcon = item.representedObject as? ServerIcon
+        change(&server)
         do { try app.servers.save(server) } catch { NSAlert(error: error).runModal() }
     }
 
@@ -316,6 +324,11 @@ extension SidebarViewController: NSOutlineViewDataSource, NSOutlineViewDelegate,
         return cell
     }
 
+    func outlineView(_ outlineView: NSOutlineView, tintConfigurationForItem item: Any) -> NSTintConfiguration? {
+        guard let row = item as? Row, row.folder == nil, let color = row.server.chosenColor else { return nil }
+        return NSTintConfiguration(fixedColor: color.color)
+    }
+
     func outlineViewSelectionDidChange(_ notification: Notification) {
         guard !isUpdating, rows.indices.contains(outline.selectedRow - 1) else { return }
         let row = rows[outline.selectedRow - 1]
@@ -349,13 +362,19 @@ extension SidebarViewController: NSOutlineViewDataSource, NSOutlineViewDelegate,
         }
         add(String(localized: "Edit…"), #selector(editClicked))
         if let saved = app.servers[server.id] {
-            let icons = NSMenu()
-            for item in ServerIcon.menuItems(selected: saved.chosenIcon) {
-                item.target = self
-                if !item.isSeparatorItem { item.action = #selector(chooseIcon) }
-                icons.addItem(item)
+            func add(_ title: String, _ items: [NSMenuItem], _ action: Selector) {
+                let choices = NSMenu()
+                for item in items {
+                    item.target = self
+                    if !item.isSeparatorItem { item.action = action }
+                    choices.addItem(item)
+                }
+                menu.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = choices
             }
-            menu.addItem(withTitle: String(localized: "Icon"), action: nil, keyEquivalent: "").submenu = icons
+            add(String(localized: "Icon"), ServerIcon.menuItems(selected: saved.chosenIcon), #selector(chooseIcon))
+            add(
+                String(localized: "Icon Color"), ServerColor.menuItems(selected: saved.chosenColor),
+                #selector(chooseIconColor))
         }
         if app.connections[server.id] != nil { add(String(localized: "Disconnect"), #selector(disconnectClicked)) }
         if app.servers[server.id] != nil { add(String(localized: "Remove…"), #selector(removeClicked)) }

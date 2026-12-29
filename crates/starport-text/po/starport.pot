@@ -140,6 +140,10 @@ msgid "Icon"
 msgstr ""
 
 #: apps/linux/src/connect.rs
+msgid "Icon Color"
+msgstr ""
+
+#: apps/linux/src/connect.rs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 msgid "Implicit TLS (legacy)"
 msgstr ""
@@ -526,11 +530,17 @@ msgstr ""
 
 #: apps/linux/src/icons.rs
 #: apps/linux/src/settings.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
 #: apps/windows/Starport/Windows/SettingsWindow.cs
 msgid "Automatic"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Blue"
 msgstr ""
 
 #: apps/linux/src/icons.rs
@@ -579,6 +589,16 @@ msgid "Globe"
 msgstr ""
 
 #: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Gray"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Green"
+msgstr ""
+
+#: apps/linux/src/icons.rs
 msgid "Hard Drive"
 msgstr ""
 
@@ -618,6 +638,11 @@ msgid "Office"
 msgstr ""
 
 #: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Orange"
+msgstr ""
+
+#: apps/linux/src/icons.rs
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 msgid "Package"
 msgstr ""
@@ -628,8 +653,28 @@ msgid "Photos"
 msgstr ""
 
 #: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Pink"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Purple"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Red"
+msgstr ""
+
+#: apps/linux/src/icons.rs
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 msgid "Star"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Teal"
 msgstr ""
 
 #: apps/linux/src/icons.rs
@@ -637,6 +682,11 @@ msgstr ""
 #: apps/windows/Starport.Model/Connect/ServerIcon.cs
 #: apps/windows/Starport/Windows/SettingsWindow.cs
 msgid "Terminal"
+msgstr ""
+
+#: apps/linux/src/icons.rs
+#: apps/windows/Starport.Model/Connect/ServerColor.cs
+msgid "Yellow"
 msgstr ""
 
 #: apps/linux/src/kinds.rs
@@ -3756,6 +3806,11 @@ msgstr ""
 
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 msgid "Guest"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+msgid "Icon color"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs

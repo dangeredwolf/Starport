@@ -22,6 +22,7 @@ nonisolated struct SyncedServer: Codable, Equatable, Sendable {
         var place = server
         place.name = ""
         place.icon = nil
+        place.iconColor = nil
         return place
     }
 
@@ -32,6 +33,8 @@ nonisolated struct SyncedServer: Codable, Equatable, Sendable {
         if mine.place != place { merged.server = mine.server }
         merged.server.name = mine.server.name == server.name ? theirs.server.name : mine.server.name
         merged.server.icon = mine.server.icon == server.icon ? theirs.server.icon : mine.server.icon
+        merged.server.iconColor = mine.server.iconColor == server.iconColor
+            ? theirs.server.iconColor : mine.server.iconColor
         merged.position = mine.position == position ? theirs.position : mine.position
         let unpinned = Set(pins).subtracting(mine.pins)
         merged.pins.removeAll(where: unpinned.contains)

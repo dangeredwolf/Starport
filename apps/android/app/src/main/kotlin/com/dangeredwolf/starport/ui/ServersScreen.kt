@@ -158,10 +158,11 @@ private fun ServerRow(
             },
         onLongClick = { isMenuOpen = true }, onLongClickLabel = localized(R.string.more),
         leadingContent = {
+            val tint = server.tint
             Surface(
                 Modifier.size(40.dp), MaterialTheme.shapes.medium,
-                if (isConnected) colors.primary else colors.secondaryContainer,
-                if (isConnected) colors.onPrimary else colors.onSecondaryContainer,
+                if (isConnected) tint ?: colors.primary else tint?.copy(alpha = 0.16f) ?: colors.secondaryContainer,
+                if (isConnected) tint?.let { colors.surface } ?: colors.onPrimary else tint ?: colors.onSecondaryContainer,
             ) { Box(contentAlignment = Alignment.Center) { Symbol(server.symbol, Modifier.size(22.dp)) } }
         },
         supportingContent = server.subtitle.takeIf { it != server.title }?.let {

@@ -25,13 +25,23 @@
       </Grid>
       <StackPanel x:Name="Way" />
       <TextBox x:Name="Region" IsSpellCheckEnabled="False" />
+      <TextBox x:Name="Title_" />
       <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-        <TextBox x:Name="Title_" />
-        <ComboBox x:Name="Symbol" Grid.Column="1" HorizontalAlignment="Stretch">
+        <ComboBox x:Name="Symbol" HorizontalAlignment="Stretch">
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="local:ServerIcon">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" />
+                <TextBlock Text="{x:Bind Title}" />
+              </StackPanel>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <ComboBox x:Name="SymbolColor" Grid.Column="1" HorizontalAlignment="Stretch">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="local:ServerColor">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" Style="{x:Bind local:IconStyles.Find(Style)}" />
                 <TextBlock Text="{x:Bind Title}" />
               </StackPanel>
             </DataTemplate>

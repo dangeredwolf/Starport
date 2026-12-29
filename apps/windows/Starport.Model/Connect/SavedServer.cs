@@ -136,6 +136,8 @@ public sealed record SavedServer
     public SavedJumps? Through { get; init; }
     /// <summary>The <see cref="ServerIcon.Id"/> that the user has chosen, which this version may not know.</summary>
     public string? Icon { get; init; }
+    /// <summary>The <see cref="ServerColor.Id"/> of the icon, in the same way.</summary>
+    public string? IconColor { get; init; }
 
     [JsonIgnore]
     public string Glyph => ServerIcon.Of(this) is { Id: not null } icon ? icon.Glyph : Kind.IsS3() ? "\uE753" : "\uE968";

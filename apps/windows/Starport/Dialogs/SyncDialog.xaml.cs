@@ -31,6 +31,7 @@ public sealed partial class SyncDialog : ContentDialog
         Title = Say("Synchronize");
         var source = sync.Place;
         SourceIcon.Glyph = source.Connection.Server.Glyph;
+        SourceIcon.Style = IconStyles.Of(source.Connection.Server);
         PlaceText.Text = source.Connection.Server.Title;
         SourcePath.Text = source.Folder.Text;
         ToolTipService.SetToolTip(SourcePath, SourcePath.Text);
@@ -44,7 +45,7 @@ public sealed partial class SyncDialog : ContentDialog
         AddDestination(Say("This computer"), "\uE770");
         foreach (var place in sync.Others) AddDestination(place.Title, "\uE8B7");
         foreach (var server in servers)
-            AddDestination(counts[server.Title] == 1 ? server.Title : $"{server.Title} ({server.Subtitle})", server.Glyph);
+            AddDestination(counts[server.Title] == 1 ? server.Title : $"{server.Title} ({server.Subtitle})", server.Glyph, IconStyles.Of(server));
         With.SelectedIndex = 0;
         Choose.Content = Say("Choose…");
         Mode.Header = Say("What to do");
@@ -125,12 +126,12 @@ public sealed partial class SyncDialog : ContentDialog
         PreviewKeyDown += (_, key) => key.Handled = key.Key == VirtualKey.Escape && sync.Stage == SyncStage.Working;
     }
 
-    private void AddDestination(string title, string glyph)
+    private void AddDestination(string title, string glyph, Style? style = null)
     {
         var panel = new Grid { ColumnSpacing = 8 };
         panel.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         panel.ColumnDefinitions.Add(new());
-        panel.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
+        panel.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16, Style = style });
         var label = new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis };
         Grid.SetColumn(label, 1);
         panel.Children.Add(label);

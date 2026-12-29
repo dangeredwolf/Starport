@@ -470,6 +470,9 @@
     "Back" : {
 
     },
+    "Blue" : {
+
+    },
     "Books" : {
 
     },
@@ -947,6 +950,12 @@
     "Go" : {
 
     },
+    "Gray" : {
+
+    },
+    "Green" : {
+
+    },
     "Group" : {
       "comment" : "The users that a file belongs to"
     },
@@ -966,6 +975,9 @@
 
     },
     "Icon" : {
+
+    },
+    "Icon Color" : {
 
     },
     "Icons" : {
@@ -1235,6 +1247,9 @@
     "Optional" : {
 
     },
+    "Orange" : {
+
+    },
     "Others" : {
       "comment" : "All other users"
     },
@@ -1313,6 +1328,9 @@
     "Pin Folder" : {
 
     },
+    "Pink" : {
+
+    },
     "Port" : {
 
     },
@@ -1328,6 +1346,9 @@
     "Public Key" : {
 
     },
+    "Purple" : {
+
+    },
     "Quick Look" : {
 
     },
@@ -1338,6 +1359,9 @@
 
     },
     "Recommended for most FTP servers. The server must support TLS." : {
+
+    },
+    "Red" : {
 
     },
     "Refresh" : {
@@ -1625,6 +1649,9 @@
     "Target path" : {
 
     },
+    "Teal" : {
+
+    },
     "Tells what is in a folder on a server." : {
 
     },
@@ -1844,6 +1871,9 @@
 
     },
     "Write" : {
+
+    },
+    "Yellow" : {
 
     },
     "You haven't connected to this server from here before. You can verify its fingerprint below." : {

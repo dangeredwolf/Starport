@@ -189,8 +189,8 @@ private fun MainScreen(stage: Stage, requests: Channel<Intent>) {
             try {
                 if (isKept) app.servers.save(server)
                 if (!request.isSaved) nav.switchTo(server)
-                // It may lead somewhere else now.
-                else app.connections[server.id]?.let(app.connections::close)
+                // What it looks like or where it starts is no reason to stop what is going on.
+                else app.connections[server.id]?.takeUnless { it.leadsTo(server) }?.let(app.connections::close)
             } catch (error: Exception) {
                 stage.say(localized(R.string.could_not_save_the_list_of_servers, error.reason))
             }

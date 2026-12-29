@@ -662,6 +662,9 @@
     "Background notifications" : {
 
     },
+    "Blue" : {
+
+    },
     "Books" : {
 
     },
@@ -1165,6 +1168,12 @@
     "Go to Folder…" : {
 
     },
+    "Gray" : {
+
+    },
+    "Green" : {
+
+    },
     "Group" : {
       "comment" : "The users that a file belongs to"
     },
@@ -1196,6 +1205,12 @@
 
     },
     "Icon:" : {
+
+    },
+    "Icon Color" : {
+
+    },
+    "Icon color:" : {
 
     },
     "If a file exists:" : {
@@ -1516,6 +1531,9 @@
     "Optional" : {
 
     },
+    "Orange" : {
+
+    },
     "Other…" : {
 
     },
@@ -1591,6 +1609,9 @@
     "Pin to Sidebar" : {
 
     },
+    "Pink" : {
+
+    },
     "Port leads" : {
 
     },
@@ -1604,6 +1625,9 @@
 
     },
     "Protocol:" : {
+
+    },
+    "Purple" : {
 
     },
     "Quick Look" : {
@@ -1631,6 +1655,9 @@
 
     },
     "Recommended for most FTP servers. The server must support TLS." : {
+
+    },
+    "Red" : {
 
     },
     "Redo" : {
@@ -1945,6 +1972,9 @@
     "Target path" : {
 
     },
+    "Teal" : {
+
+    },
     "Tells what is in a folder on a server." : {
 
     },
@@ -2214,6 +2244,9 @@
 
     },
     "Write" : {
+
+    },
+    "Yellow" : {
 
     },
     "You can temporarily enable sudo operations in this tab." : {

@@ -20,6 +20,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -38,6 +39,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -51,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dangeredwolf.starport.R
 import com.dangeredwolf.starport.model.PrivateKey
 import com.dangeredwolf.starport.model.SavedServer
+import com.dangeredwolf.starport.model.ServerColor
 import com.dangeredwolf.starport.model.ServerDraft
 import com.dangeredwolf.starport.model.ServerIcon
 import com.dangeredwolf.starport.model.ServerList
@@ -205,6 +208,22 @@ fun ServerForm(
                     }
                 }
             }
+            val color = ServerColor.of(draft.iconColor)
+            Menu(
+                localized(R.string.icon_color), color?.title ?: localized(R.string.automatic),
+                color?.let { R.drawable.ic_circle }, color?.tint,
+            ) { close ->
+                MenuEntry(localized(R.string.automatic)) {
+                    close()
+                    draft = draft.copy(iconColor = null)
+                }
+                ServerColor.entries.forEach {
+                    MenuEntry(it.title, R.drawable.ic_circle, iconTint = it.tint) {
+                        close()
+                        draft = draft.copy(iconColor = it.id)
+                    }
+                }
+            }
             if (!isSaved) Row(
                 Modifier.fillMaxWidth().toggleable(isKept, role = Role.Switch) { isKept = it }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -239,14 +258,15 @@ private fun KeyChoice(keys: List<PrivateKey>, chosen: String?, onAdd: () -> Unit
 /** A field with a menu. Its entries get what closes it. */
 @Composable
 private fun Menu(
-    label: String, value: String, @DrawableRes icon: Int? = null,
+    label: String, value: String, @DrawableRes icon: Int? = null, iconTint: Color? = null,
     entries: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     var isOpen by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(isOpen, { isOpen = it }) {
         OutlinedTextField(
             value, {}, Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
-            readOnly = true, label = { Text(label) }, singleLine = true, leadingIcon = icon?.let { { Symbol(it) } },
+            readOnly = true, label = { Text(label) }, singleLine = true,
+            leadingIcon = icon?.let { { Symbol(it, tint = iconTint ?: LocalContentColor.current) } },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(isOpen) },
         )
         ExposedDropdownMenu(isOpen, { isOpen = false }) { entries { isOpen = false } }

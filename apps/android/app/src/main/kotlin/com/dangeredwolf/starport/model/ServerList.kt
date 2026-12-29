@@ -83,7 +83,7 @@ class ServerList(folder: File) {
         val known = servers.value.firstOrNull { sought.means(it.serverAddress) } ?: return server
         return server.copy(
             id = known.id, name = known.name, user = known.user, region = known.region, sshKey = known.sshKey,
-            through = known.through, icon = known.icon,
+            through = known.through, icon = known.icon, iconColor = known.iconColor,
         )
     }
 

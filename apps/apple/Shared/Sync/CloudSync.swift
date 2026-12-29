@@ -58,12 +58,11 @@ final class CloudSync {
             return
         }
         sync.start()
-        if sync.state.isIncomplete {
-            sync.change {
-                $0.isIncomplete = false
-                $0.engine = nil
-            }
-        }
+        startEngine()
+    }
+
+    /// Goes on from where the last one has left off.
+    private func startEngine() {
         let state = sync.state.engine.flatMap {
             try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0)
         }
@@ -105,6 +104,11 @@ final class CloudSync {
     /// Now that we know what is there, it can have the rest.
     private func merged() {
         guard !sync.needsSaving else { return }
+        if sync.fetched() {
+            engine = nil
+            fetching = nil
+            return startEngine()
+        }
         if !sync.state.isMerged {
             engine?.state.add(pendingDatabaseChanges: [.saveZone(Self.zone)])
             sync.change { $0.isMerged = true }
@@ -184,7 +188,7 @@ extension CloudSync: CKSyncEngineDelegate {
             sent(changes, by: syncEngine)
         case .didFetchChanges:
             // There was no connection when we have tried that.
-            if !sync.state.isMerged, !sync.needsSaving { fetch() }
+            if !sync.state.isMerged || sync.state.refetch != nil, !sync.needsSaving { fetch() }
         case .willFetchChanges, .willFetchRecordZoneChanges, .didFetchRecordZoneChanges, .willSendChanges,
             .didSendChanges:
             break

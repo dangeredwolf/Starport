@@ -50,6 +50,8 @@ public sealed partial class ServerDialog : ContentDialog
         Title_.PlaceholderText = Say("Optional");
         Symbol.Header = Say("Icon");
         Symbol.ItemsSource = ServerIcon.All.ToList();
+        SymbolColor.Header = Say("Icon color");
+        SymbolColor.ItemsSource = ServerColor.All.ToList();
         Keep.Content = Say("Keep in sidebar");
         Keep.Visibility = isEditing ? Visibility.Collapsed : Visibility.Visible;
         Protocol.ItemsSource = protocols.Select(protocol => protocol.Title).ToList();
@@ -61,6 +63,16 @@ public sealed partial class ServerDialog : ContentDialog
         Encryption.SelectionChanged += (_, _) =>
         {
             if (!isFilling && Encryption.SelectedIndex >= 0) KindChanged();
+        };
+        // One that this version does not know stays, unless the user chooses something. Filling the form does not.
+        Symbol.SelectionChanged += (_, _) =>
+        {
+            if (Symbol.SelectedItem is ServerIcon icon && icon != ServerIcon.Of(server)) server = server with { Icon = icon.Id };
+        };
+        SymbolColor.SelectionChanged += (_, _) =>
+        {
+            if (SymbolColor.SelectedItem is ServerColor color && color != ServerColor.Of(server))
+                server = server with { IconColor = color.Id };
         };
         Host.TextChanged += (_, _) =>
         {
@@ -142,6 +154,7 @@ public sealed partial class ServerDialog : ContentDialog
         Region.Text = server.Region ?? "";
         Title_.Text = server.Name;
         Symbol.SelectedItem = ServerIcon.Of(server);
+        SymbolColor.SelectedItem = ServerColor.Of(server);
         KindChanged();
     }
 
@@ -263,8 +276,6 @@ public sealed partial class ServerDialog : ContentDialog
                 Region = Kind.IsS3() && region.Length > 0 ? region : null,
                 SshKey = Kind == ServerKind.Sftp && key.Length > 0 ? key : null,
                 Through = SavedJumps.From(Kind.CanJump() ? through.Entered ?? [] : []),
-                // One that this version does not know stays, unless another was chosen.
-                Icon = Symbol.SelectedItem is ServerIcon icon && icon != ServerIcon.Of(server) ? icon.Id : server.Icon,
             };
         }
     }

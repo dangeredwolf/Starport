@@ -530,6 +530,17 @@
     <string name="icon_books">Books</string>
     <string name="icon_games">Games</string>
     <string name="icon_star">Star</string>
+    <!-- Colors that those can have. -->
+    <string name="icon_color">Icon color</string>
+    <string name="color_red">Red</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_gray">Gray</string>
     <string name="jump_host">Jump host</string>
     <string name="separate_several_servers_with_commas">Separate several servers with commas.</string>
     <string name="optional">Optional</string>
