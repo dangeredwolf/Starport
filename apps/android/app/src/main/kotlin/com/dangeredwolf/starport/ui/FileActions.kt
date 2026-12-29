@@ -21,6 +21,8 @@ import com.dangeredwolf.starport.R
 import com.dangeredwolf.starport.core.EntryKind
 import com.dangeredwolf.starport.core.ErrorKind
 import com.dangeredwolf.starport.core.Existing
+import com.dangeredwolf.starport.core.HashAlgorithm
+import com.dangeredwolf.starport.core.Hashing
 import com.dangeredwolf.starport.core.ModeEdit
 import com.dangeredwolf.starport.core.StarportException
 import com.dangeredwolf.starport.core.localName
@@ -69,6 +71,7 @@ class FileActions(private val stage: Stage, private val model: FolderModel, priv
         data class Copy(val items: List<FileItem>) : Prompt
         data class Info(val items: List<FileItem>) : Prompt
         data class Link(val item: FileItem) : Prompt
+        data class Hash(val items: List<FileItem>) : Prompt
         data class NoApp(val item: FileItem) : Prompt
     }
 
@@ -357,6 +360,13 @@ class FileActions(private val stage: Stage, private val model: FolderModel, priv
         val link = stage.waiting(localized(R.string.creating_a_link_to, item.name)) { connection.session.link(item.path, hours) }
         copyText(context, link)
     }
+
+    /** A link may lead to a file, which only shows once it is followed. */
+    fun canCalculateHashes(items: List<FileItem>): Boolean =
+        items.isNotEmpty() && items.all { it.kind == EntryKind.FILE || it.kind == EntryKind.SYMLINK }
+
+    fun hashing(items: List<FileItem>, algorithm: HashAlgorithm): Hashing =
+        connection.session.hashing(items.map { it.path.remote }, algorithm)
 
     fun upload(uris: List<Uri>, folder: ServerPath? = null, onDone: () -> Unit = {}) =
         collect(folder, onDone) { staging -> uris.map { staging.take(it) } }

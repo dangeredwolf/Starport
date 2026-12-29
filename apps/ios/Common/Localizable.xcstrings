@@ -485,6 +485,15 @@
     "Bucket" : {
 
     },
+    "Calculate Hash" : {
+
+    },
+    "Calculated after downloading" : {
+
+    },
+    "Calculated on the server" : {
+
+    },
     "Cancel" : {
 
     },
@@ -555,6 +564,9 @@
 
     },
     "Copies files to a folder on a server, and tells their paths there." : {
+
+    },
+    "Copy" : {
 
     },
     "Copy Address" : {
@@ -780,6 +792,9 @@
 
     },
     "Downloading %@" : {
+
+    },
+    "Downloading to calculate the hash…" : {
 
     },
     "Ed25519 keys work with almost every server." : {

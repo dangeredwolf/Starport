@@ -680,6 +680,15 @@
     "Bucket:" : {
 
     },
+    "Calculate Hash" : {
+
+    },
+    "Calculated after downloading" : {
+
+    },
+    "Calculated on the server" : {
+
+    },
     "Cancel" : {
 
     },
@@ -819,6 +828,9 @@
 
     },
     "Copying %@ to “%@”" : {
+
+    },
+    "Couldn't calculate the hash of %@" : {
 
     },
     "Couldn't change the permissions of %@" : {
@@ -1008,6 +1020,9 @@
 
     },
     "Downloading…" : {
+
+    },
+    "Downloading to calculate the hash…" : {
 
     },
     "Edit" : {

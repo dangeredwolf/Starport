@@ -522,6 +522,22 @@ final class FileListViewController: NSViewController {
         }
     }
 
+    /// A link may lead to a file, which only shows once it is followed.
+    var canCalculateHashes: Bool {
+        connection != nil && !targets.isEmpty && targets.allSatisfy { [.file, .symlink].contains($0.item.kind) }
+    }
+
+    func calculateHashes(_ algorithm: HashAlgorithm) {
+        let targets = targets
+        guard canCalculateHashes, let connection, let window = view.window else { return }
+        let what = Words.nameOrCount(targets.map(\.item.name))
+        let hashing = connection.session.hashing(paths: targets.map(\.path), algorithm: algorithm)
+        let title = String(localized: "\(hashName(algorithm: algorithm)) of \(what)")
+        HashAlert(title: title, hashing: hashing, isSingle: targets.count == 1).begin(in: window) { [weak self] error in
+            self?.present(error, String(localized: "Couldn't calculate the hash of \(what)"))
+        }
+    }
+
     /// Goes to a folder. Files are opened in an app, by default the one that suits them.
     func openTargets(with app: URL? = nil, downloads: Bool = false) {
         let targets = targets

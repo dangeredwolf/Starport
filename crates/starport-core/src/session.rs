@@ -16,7 +16,8 @@ use tokio::{
 
 use crate::{
     BulkRemote, Connector, Entry, EntryKind, Error, ErrorKind, Existing, Expect, Fingerprint,
-    Interaction, Metadata, Progress, Purpose, Remote, RemotePath, Result, Secret, Space, Trail,
+    HashAlgorithm, Interaction, Metadata, Progress, Purpose, Remote, RemotePath, Result, Secret,
+    Space, Trail,
     error::deadline,
     remote::DirectDownload,
     vault::{self, Vaults},
@@ -614,6 +615,20 @@ impl Session {
             Box::pin(async move { Ok(remote.follow(&path).await?.fingerprint()) })
         })
         .await
+    }
+
+    /// See [`Connector::hash`].
+    pub(crate) async fn hash_there(
+        &self,
+        path: &RemotePath,
+        algorithm: HashAlgorithm,
+        metadata: &Metadata,
+    ) -> Result<Option<String>> {
+        let result = self.shared.connector.hash(path, algorithm, metadata).await;
+        if result.as_ref().is_err_and(Error::is_transient) {
+            self.shared.connector.suspect();
+        }
+        result
     }
 
     pub async fn make_dir(&self, path: &RemotePath) -> Result<()> {

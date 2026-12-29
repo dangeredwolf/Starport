@@ -623,6 +623,10 @@ extension BrowserWindowController: NSMenuItemValidation, NSToolbarItemValidation
     @objc func showLinks(_ sender: Any?) {}
     @objc func copyLink(_ sender: NSMenuItem) { files.copyLink(hours: sender.tag) }
 
+    /// Only opens the menu with these, like `showLinks`.
+    @objc func showHashes(_ sender: Any?) {}
+    @objc func calculateHashes(_ sender: NSMenuItem) { files.calculateHashes(hashAlgorithms()[sender.tag]) }
+
     @objc func toggleHiddenFiles(_ sender: Any?) { Preferences.showsHiddenFiles.toggle() }
     @objc func toggleFoldersOnTop(_ sender: Any?) { Preferences.foldersOnTop.toggle() }
 
@@ -763,6 +767,7 @@ extension BrowserWindowController: NSMenuItemValidation, NSToolbarItemValidation
         case #selector(lockVault): browser.openVault != nil
         case #selector(showOriginal): isReady && files.canShowOriginal
         case #selector(showLinks), #selector(copyLink): isReady && files.canCopyLink
+        case #selector(showHashes), #selector(calculateHashes): isReady && files.canCalculateHashes
         case #selector(showEnclosing): isReady && files.canShowEnclosing
         case #selector(renameSelection): isReady && files.targets.count == 1 && files.canChangeTargets
         case #selector(deleteSelection): isReady && !files.targets.isEmpty && files.canChangeTargets

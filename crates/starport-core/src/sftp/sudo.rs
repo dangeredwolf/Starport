@@ -31,7 +31,7 @@ fn ended() -> Error {
 
 // A raw russh channel needs an explicit close on cancellation, even before
 // the SFTP stream is attached (e.g. a server that requires a terminal).
-struct Opening(Option<russh::Channel<russh::client::Msg>>);
+pub(super) struct Opening(pub(super) Option<russh::Channel<russh::client::Msg>>);
 
 impl Drop for Opening {
     fn drop(&mut self) {

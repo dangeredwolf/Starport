@@ -14,11 +14,11 @@ use async_trait::async_trait;
 use clap::{Parser, Subcommand};
 use percent_encoding::percent_decode_str;
 use starport_core::{
-    CopyLedger, Entry, EntryKind, Error, ErrorKind, Existing, Forward, ForwardKind, Interaction,
-    JumpHost, Ledger, Origin, Problem, RemotePath, Result, Route, Secret, SecretRequest, Session,
+    CopyLedger, Entry, EntryKind, Error, ErrorKind, Existing, Forward, ForwardKind, HashAlgorithm,
+    Interaction, JumpHost, Ledger, Origin, Problem, RemotePath, Result, Route, Secret, SecretRequest, Session,
     Site, Tally, TrustDecision, TrustQuestion, Tunnel, TunnelStatus, copy_entry, download_tree,
     ftp::{FtpConnector, FtpTarget, Security},
-    local_name, move_entry,
+    hash_file, local_name, move_entry,
     nfs::{NfsConnector, NfsTarget},
     remove_tree,
     s3::{S3Connector, S3Target},
@@ -125,6 +125,13 @@ enum Command {
         #[arg(long, default_value_t = 1)]
         hours: u64,
     },
+    /// Print the hash of a file. The server calculates it if it can, otherwise the file is downloaded
+    /// without keeping it
+    Hash {
+        location: String,
+        #[arg(short, long, value_enum, default_value_t = Algorithm::Sha256)]
+        algorithm: Algorithm,
+    },
     /// Delete a file, or a folder with everything in it
     Rm { location: String },
     /// Rename within a server
@@ -150,6 +157,27 @@ enum Command {
         #[arg(long)]
         expose: bool,
     },
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum Algorithm {
+    Md5,
+    Sha1,
+    Sha256,
+    Sha512,
+    Blake3,
+}
+
+impl From<Algorithm> for HashAlgorithm {
+    fn from(algorithm: Algorithm) -> Self {
+        match algorithm {
+            Algorithm::Md5 => Self::Md5,
+            Algorithm::Sha1 => Self::Sha1,
+            Algorithm::Sha256 => Self::Sha256,
+            Algorithm::Sha512 => Self::Sha512,
+            Algorithm::Blake3 => Self::Blake3,
+        }
+    }
 }
 
 #[tokio::main]
@@ -288,6 +316,11 @@ async fn run(arguments: Arguments) -> Result<()> {
             let (session, path) = open(&location).await?;
             let lifetime = Duration::from_secs(hours.saturating_mul(60 * 60));
             println!("{}", session.link(&path, lifetime).await?);
+        }
+        Command::Hash { location, algorithm } => {
+            let (session, path) = open(&location).await?;
+            let hash = hash_file(&session, &path, algorithm.into(), |_| {}).await?;
+            println!("{}", hash.hex);
         }
         Command::Rm { location } => {
             let (session, path) = parse(&location)?;

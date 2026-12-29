@@ -515,6 +515,23 @@ public sealed class FileOperationTests
     });
 
     [TestMethod]
+    public Task Hashes_are_calculated() => MainThread.Run(async () =>
+    {
+        using var app = await TestApp.With("a.txt", "b.txt");
+        app.Select("a.txt");
+        await app.Files.CalculateHashes(HashAlgorithm.Md5);
+        var (title, hashes) = app.Interface.Hashes.Single();
+        Assert.AreEqual("MD5 of “a.txt”", title);
+        Assert.AreEqual(32, hashes.Text.Length);
+
+        app.Select("a.txt", "b.txt");
+        await app.Files.CalculateHashes(HashAlgorithm.Sha256);
+        (title, hashes) = app.Interface.Hashes.Last();
+        Assert.AreEqual("SHA-256 of 2 items", title);
+        Assert.HasCount(2, hashes.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+    });
+
+    [TestMethod]
     public Task Properties_add_up_what_is_in_folders() => MainThread.Run(async () =>
     {
         using var app = await TestApp.With(("a.txt", "12345"), ("folder/b", new string('b', 2000)), ("folder/inner/c", "c"));

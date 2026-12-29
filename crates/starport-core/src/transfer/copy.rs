@@ -47,10 +47,10 @@ pub(crate) async fn copy(
 }
 
 /// Goes away together with everything in it when dropped.
-struct PrivateFolder(PathBuf);
+pub(super) struct PrivateFolder(pub(super) PathBuf);
 
 impl PrivateFolder {
-    fn new() -> Result<Self> {
+    pub(super) fn new() -> Result<Self> {
         let name = format!("starport-{:016x}", rand::random::<u64>());
         let path = std::env::temp_dir().join(name);
         #[cfg_attr(not(unix), allow(unused_mut))]

@@ -11,6 +11,7 @@ mod bulk;
 pub(crate) mod config;
 pub(crate) mod connection;
 pub(crate) mod gateway;
+mod hash;
 mod keys;
 mod known_hosts;
 mod outbox;
@@ -59,8 +60,9 @@ pub use config::{OwnFiles, SshTarget};
 pub use keys::{HeldKey, KeyInfo, KeyKind, KeyRing, PublicInfo, describe_key, generate_key};
 
 use crate::{
-    BulkRemote, Capabilities, Connector, Entry, EntryKind, Error, ErrorKind, Interaction, Metadata,
-    Purpose, Remote, RemotePath, RemoteReader, RemoteWriter, Result, Secret, Space,
+    BulkRemote, Capabilities, Connector, Entry, EntryKind, Error, ErrorKind, HashAlgorithm,
+    Interaction, Metadata, Purpose, Remote, RemotePath, RemoteReader, RemoteWriter, Result, Secret,
+    Space,
     error::deadline,
     remote::{only_changes_case, replace_with_backup},
     route::Way,
@@ -982,6 +984,22 @@ impl Connector for SftpConnector {
                 result => return Ok(Box::new(result?)),
             }
         }
+    }
+
+    async fn hash(
+        &self,
+        path: &RemotePath,
+        algorithm: HashAlgorithm,
+        metadata: &Metadata,
+    ) -> Result<Option<String>> {
+        let connection = {
+            let state = self.core.state.lock().await;
+            let open = [&state.browsing, &state.transfers].into_iter().flatten();
+            open.filter(|connection| !connection.is_closed()).next().cloned()
+        };
+        // It was just used to look up the file.
+        let Some(connection) = connection else { return Ok(None) };
+        hash::hash(&connection, path, algorithm, metadata).await
     }
 
     async fn prepare_sudo(&self) -> Result<SudoRequest> {

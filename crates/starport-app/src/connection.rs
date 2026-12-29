@@ -4,8 +4,10 @@ use std::{
     time::Duration,
 };
 
-use starport_client::{Client, FileItem, Measure, Measured, ModeEdit, Search, SshSetup};
-use starport_core::{EntryKind, RemotePath, Result, Secret};
+use starport_client::{
+    Client, FileItem, Hashing, Measure, Measured, ModeEdit, Search, SshSetup,
+};
+use starport_core::{EntryKind, HashAlgorithm, RemotePath, Result, Secret};
 
 use crate::{App, Change, SavedServer, WeakApp, lock, questions::Questions};
 
@@ -208,6 +210,11 @@ impl Connection {
     /// An address where anyone can download a file until `lifetime` is over.
     pub async fn link(&self, path: &RemotePath, lifetime: Duration) -> Result<String> {
         self.client.link(path, lifetime).await
+    }
+
+    /// Prepares to calculate the hashes of these files, on the server if it can do that.
+    pub fn hashing(&self, paths: Vec<RemotePath>, algorithm: HashAlgorithm) -> Arc<Hashing> {
+        Arc::new(self.client.hashing(paths, algorithm))
     }
 
     pub async fn symlink(self: &Arc<Self>, path: &RemotePath, target: &str) -> Result<()> {

@@ -2,18 +2,18 @@
 
 use std::{io, path::Path, time::SystemTime};
 
-use sha2::{Digest, Sha256};
 use starport_text::{text, text_later};
 use tokio::{
     fs::File,
     io::{AsyncReadExt, AsyncSeekExt},
 };
 
-use super::{Activity, CHUNK, FINISH, Patience, STEP, StallTimer, look_up};
+use super::{Activity, CHUNK, FINISH, Patience, Progress, STEP, StallTimer, look_up};
 use crate::{
-    EntryKind, Error, ErrorKind, Fingerprint, Metadata, RemotePath, RemoteReader, Result, Session,
-    Staged,
+    EntryKind, Error, ErrorKind, Fingerprint, HashAlgorithm, Metadata, RemotePath, RemoteReader,
+    Result, Session, Staged,
     error::deadline,
+    hash::Hasher,
     session::{Lease, lease_both},
     tree::is_lasting,
 };
@@ -358,16 +358,19 @@ impl ServerSource<'_> {
     }
 }
 
-/// Reads a file on a server to its end, and returns the SHA-256 hash of it. None of it is kept.
+/// Reads a file on a server to its end, and returns the hash of it, in lower case. None of it is kept.
+/// Fails with `Unsupported` if the server does not say how large the file is, as nobody would notice then if
+/// some of it was missing.
 pub(crate) async fn digest(
     session: &Session,
     path: &RemotePath,
-    progress: impl Fn(u64) + Send + Sync,
-) -> Result<[u8; 32]> {
+    algorithm: HashAlgorithm,
+    progress: impl Fn(Progress) + Send + Sync,
+) -> Result<String> {
     session.enter(path).await?;
     let mut source = Source::Server(ServerSource::new(session, path, None, None));
     let mut patience = Patience::new(session);
-    let mut hash = Sha256::new();
+    let mut hash = Hasher::new(algorithm);
     let mut position = 0;
     let mut buffer = vec![0; CHUNK];
     let activity = Activity::default();
@@ -376,8 +379,9 @@ pub(crate) async fn digest(
             let Source::Server(server) = &mut source else { unreachable!() };
             server.lease = Some(session.transfer_lease().await?);
             if !source.prepare().await? {
-                (hash, position) = (Sha256::new(), 0);
+                (hash, position) = (Hasher::new(algorithm), 0);
             }
+            let size = source.size();
             source.open(position).await?;
             let mut stall = StallTimer::new(&activity);
             loop {
@@ -387,13 +391,13 @@ pub(crate) async fn digest(
                 }
                 hash.update(&buffer[..read]);
                 position += read as u64;
-                progress(position);
+                progress(Progress { transferred: position, total: Some(size) });
             }
         };
         let result = attempt.await;
         source.disconnect();
         match result {
-            Ok(()) => return Ok(hash.finalize().into()),
+            Ok(()) => return Ok(hash.finish()),
             Err(error) => patience.after(error, position).await?,
         }
     }

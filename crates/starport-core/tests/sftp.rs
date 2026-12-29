@@ -15,8 +15,9 @@ use std::{
 
 use common::*;
 use starport_core::{
-    AttemptOutcome, Connector, EntryKind, Error, ErrorKind, Expect, Metadata, Progress, Purpose,
-    Secret, SecretRequest, Session, TrustDecision, download, remove_tree,
+    AttemptOutcome, Connector, EntryKind, Error, ErrorKind, Expect, HashAlgorithm, Metadata,
+    Progress, Purpose, Secret, SecretRequest, Session, TrustDecision, download, hash_file,
+    remove_tree,
     sftp::{HeldKey, KeyKind, KeyRing, OwnFiles, SftpConnector, SshTarget, describe_key, generate_key},
     upload,
 };
@@ -1534,4 +1535,87 @@ async fn small_new_upload_fast_path_preserves_safety_and_edge_cases() {
     .await
     .unwrap_err();
     assert_eq!(err.kind, ErrorKind::InvalidInput);
+}
+
+fn hash_of(program: &str, path: &Path) -> Option<String> {
+    let output = Command::new(program).arg(path).output().ok()?;
+    let text = String::from_utf8_lossy(&output.stdout).into_owned();
+    Some(text.trim_start_matches('\\').split_whitespace().next()?.to_owned())
+}
+
+#[tokio::test]
+async fn the_server_calculates_hashes() {
+    let (server, session, _script) = connected().await;
+    let names = ["plain", "it's; $(a) `b` \"c\"", "new\nline \\ *", "-rf"];
+    for name in names {
+        let path = server.files().join(name);
+        fs::write(&path, noise(100_000)).unwrap();
+        for (algorithm, program) in [
+            (HashAlgorithm::Md5, "md5sum"),
+            (HashAlgorithm::Sha1, "sha1sum"),
+            (HashAlgorithm::Sha256, "sha256sum"),
+            (HashAlgorithm::Sha512, "sha512sum"),
+        ] {
+            let progress = |_| panic!("nothing has to be downloaded");
+            let hash = hash_file(&session, &remote(&path), algorithm, progress).await.unwrap();
+            assert!(hash.by_server, "{name} {algorithm:?}");
+            // Not every Mac has these.
+            if let Some(expected) = hash_of(program, &path) {
+                assert_eq!(hash.hex, expected, "{name}");
+            }
+        }
+    }
+
+    let link = server.files().join("link");
+    symlink("plain", &link).unwrap();
+    let followed = hash_file(&session, &remote(&link), HashAlgorithm::Md5, |_| {}).await.unwrap();
+    let plain = remote(&server.files().join("plain"));
+    assert_eq!(followed, hash_file(&session, &plain, HashAlgorithm::Md5, |_| {}).await.unwrap());
+
+    let missing = remote(&server.files().join("missing"));
+    let error = hash_file(&session, &missing, HashAlgorithm::Md5, |_| {}).await.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::NotFound);
+    let folder = remote(&server.files());
+    let error = hash_file(&session, &folder, HashAlgorithm::Md5, |_| {}).await.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::InvalidInput);
+}
+
+#[tokio::test]
+async fn hashes_are_calculated_here_if_there_is_no_shell() {
+    for options in ["ForceCommand internal-sftp", "MaxSessions 1"] {
+        let server = Sshd::start(options).await;
+        server.introduce(server.port);
+        let session = server.session(server.port, "", &Script::silent());
+        let path = server.files().join("a");
+        fs::write(&path, "hello").unwrap();
+        let hash = hash_file(&session, &remote(&path), HashAlgorithm::Sha1, |_| {}).await;
+        let hash = hash.unwrap();
+        assert_eq!(hash.hex, "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d", "{options}");
+        assert!(!hash.by_server, "{options}");
+    }
+}
+
+/// Whoever gives up on a large file should not keep the server busy with it.
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn giving_up_on_a_hash_ends_it_on_the_server() {
+    let (server, session, _script) = connected().await;
+    let path = server.files().join("huge");
+    // Takes no space, but a long time to read.
+    fs::File::create(&path).unwrap().set_len(1 << 42).unwrap();
+    let readers = || {
+        let is_open = |process: &fs::DirEntry| {
+            fs::read_link(process.path().join("fd/0")).is_ok_and(|open| open == path)
+        };
+        fs::read_dir("/proc").unwrap().flatten().filter(is_open).count()
+    };
+    let path = remote(&path);
+    let work = hash_file(&session, &path, HashAlgorithm::Sha256, |_| {});
+    assert!(tokio::time::timeout(Duration::from_secs(2), work).await.is_err());
+    assert_eq!(readers(), 1);
+    let given_up = Instant::now();
+    while readers() > 0 {
+        assert!(given_up.elapsed() < Duration::from_secs(15), "it is still at it");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
 }

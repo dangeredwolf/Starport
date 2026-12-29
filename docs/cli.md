@@ -25,6 +25,16 @@ SFTP reads `~/.ssh/config`. Use `-F` to select another configuration or
 `-i ~/.ssh/work` to offer a single key. Paths are absolute unless they begin with `/~/`,
 which starts at the user’s home folder.
 
+## Hashes
+
+```sh
+starport hash sftp://user@example.com/var/www/site.zip
+starport hash -a md5 ftp://user@example.com/site.zip
+```
+
+`-a` takes `md5`, `sha1`, `sha256`, `sha512`, or `blake3`. The default is `sha256`. SFTP servers calculate the hash
+themselves [if they can](guide.md#calculate-hashes). Otherwise the file is downloaded for it, but not kept.
+
 ## Passwords
 
 Starport prompts for a password when needed. To run it unattended, set `STARPORT_PASSWORD`:

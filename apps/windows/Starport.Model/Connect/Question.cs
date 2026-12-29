@@ -45,6 +45,11 @@ public interface IUserInterface
     /// </summary>
     Task<ModeEdit?> ShowProperties(FileProperties properties, Connection? connection);
 
+    /// <summary>
+    /// Calculates hashes and shows them until the user has seen enough. Fails if there are none.
+    /// </summary>
+    Task ShowHashes(string title, Hashing hashing, Connection? connection);
+
     /// <summary>Where to save something. Asks whether to replace what is there.</summary>
     Task<string?> AskWhereToSave(string name, Connection? connection);
 

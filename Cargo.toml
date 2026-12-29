@@ -46,6 +46,8 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.aes-siv]
 opt-level = 3
+[profile.release.package.blake3]
+opt-level = 3
 [profile.release.package.ccm]
 opt-level = 3
 [profile.release.package.chacha20]
@@ -61,6 +63,8 @@ opt-level = 3
 [profile.release.package.lz4rip-decode]
 opt-level = 3
 [profile.release.package.lz4rip-encode]
+opt-level = 3
+[profile.release.package.md-5]
 opt-level = 3
 [profile.release.package.poly1305]
 opt-level = 3

@@ -259,6 +259,13 @@
     <string name="valid_for_7_days">Valid for 7 days</string>
     <string name="creating_a_link_to">Creating a link to “%1$s”</string>
     <string name="could_not_create_a_link_to">Couldn\'t create a link to “%1$s”</string>
+    <string name="calculate_hash">Calculate hash</string>
+    <!-- An algorithm such as MD5, and the name of a file or how many there are. -->
+    <string name="hash_of">%1$s of %2$s</string>
+    <string name="downloading_to_calculate_the_hash">Downloading to calculate the hash…</string>
+    <string name="calculated_on_the_server">Calculated on the server</string>
+    <string name="calculated_after_downloading">Calculated after downloading</string>
+    <string name="copy">Copy</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
     <string name="contents_of">Contents of %1$s</string>

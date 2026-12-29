@@ -13,7 +13,7 @@ use starport_app::{
     Change, Connection, DriveNote, DriveNoteKind, Kind, Location, SavedServer, SettingChange,
     Transfer, display_name, run,
 };
-use starport_core::RemotePath;
+use starport_core::{HashAlgorithm, RemotePath};
 use starport_text::text;
 use uuid::Uuid;
 
@@ -170,6 +170,13 @@ impl Window {
         let copy_menu = gio::Menu::new();
         copy_menu.append(Some(&text!("_Copy Path")), Some("win.copy-path"));
         copy_menu.append(Some(&text!("Show in File Mana_ger")), Some("win.reveal"));
+        let hashes = gio::Menu::new();
+        for (index, algorithm) in (0_u32..).zip(HashAlgorithm::ALL) {
+            let item = gio::MenuItem::new(Some(algorithm.name()), None);
+            item.set_action_and_target_value(Some("win.hash"), Some(&index.to_variant()));
+            hashes.append_item(&item);
+        }
+        copy_menu.append_submenu(Some(&text!("Calculate _Hash")), &hashes);
         file_menu.append_section(None, &copy_menu);
         let editor_menu = gio::Menu::new();
         file_menu.insert_section(3, None, &editor_menu);
@@ -1325,6 +1332,20 @@ impl Window {
         ));
         self.window.add_action(&copy_link);
 
+        let hash = gio::SimpleAction::new("hash", Some(&u32::static_variant_type()));
+        hash.connect_activate(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            move |_, index| {
+                let index = index.and_then(|index| index.get::<u32>());
+                let algorithm = index.and_then(|index| HashAlgorithm::ALL.get(index as usize));
+                if let (Some(page), Some(algorithm)) = (window.selected(), algorithm) {
+                    page.files.calculate_hashes(*algorithm);
+                }
+            }
+        ));
+        self.window.add_action(&hash);
+
         self.place_action("server-open", |window, place| window.open_place(place));
         self.place_action("server-open-in-tab", |window, place| {
             window.new_tab(true).open(place.server, place.folder);
@@ -1473,6 +1494,7 @@ impl Window {
             ("download-to", is_any),
             ("copy-path", is_any),
             ("copy-link", can_link),
+            ("hash", is_ready && page.files.can_calculate_hashes()),
             ("rename", can_change && selected.len() == 1),
             ("properties", is_any),
             ("delete", can_change),

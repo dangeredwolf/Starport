@@ -2,13 +2,13 @@ use std::{fmt, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
 use starport_core::{
-    Connector, CopyLedger, EntryKind, Error, ErrorKind, Origin, Purpose, Remote, RemotePath,
-    Result, Secret, Session, move_entry_to, vault,
+    Connector, CopyLedger, EntryKind, Error, ErrorKind, HashAlgorithm, Origin, Purpose, Remote,
+    RemotePath, Result, Secret, Session, move_entry_to, vault,
 };
 use starport_text::text;
 
 use crate::{
-    Address, FileItem, KnownServer, Listing, Measure, Measured, Prompter, Search, SshSetup,
+    Address, FileItem, Hashing, KnownServer, Listing, Measure, Measured, Prompter, Search, SshSetup,
     auth::{Authenticator, Hop},
     detach, enter,
     listings::{Lister, Listings},
@@ -320,6 +320,15 @@ impl Client {
     /// An address where anyone can download a file until `lifetime` is over.
     pub async fn link(&self, path: &RemotePath, lifetime: Duration) -> Result<String> {
         self.note(self.session().link(path, lifetime).await)
+    }
+
+    /// Prepares to calculate the hashes of these files, on the server if it can do that.
+    pub fn hashing(
+        self: &Arc<Self>,
+        paths: Vec<RemotePath>,
+        algorithm: HashAlgorithm,
+    ) -> Hashing {
+        Hashing::new(self.clone(), paths, algorithm)
     }
 
     pub async fn version(&self, path: &RemotePath) -> Result<String> {

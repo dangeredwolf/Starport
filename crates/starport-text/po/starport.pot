@@ -59,6 +59,7 @@ msgstr ""
 
 #: apps/linux/src/bookmarks.rs
 #: apps/linux/src/connect.rs
+#: apps/linux/src/hashes.rs
 #: apps/linux/src/questions.rs
 #: apps/linux/src/sync.rs
 #: apps/linux/src/tunnels.rs
@@ -387,6 +388,12 @@ msgstr ""
 #: apps/linux/src/files.rs
 #: apps/windows/Starport.Model/Browser/FileList.cs
 #, python-brace-format
+msgid "Couldn't calculate the hash of {what}"
+msgstr ""
+
+#: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
 msgid "Couldn't change the permissions of {what}"
 msgstr ""
 
@@ -524,8 +531,47 @@ msgid "_Delete"
 msgstr ""
 
 #: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "{algorithm} of {what}"
+msgstr ""
+
+#: apps/linux/src/files.rs
 #, python-brace-format
 msgid "{count} items"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
+msgid "Calculated after downloading"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
+msgid "Calculated on the server"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
+#: crates/starport-app/src/properties.rs
+msgid "Calculating…"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
+msgid "Downloading to calculate the hash…"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+#: apps/linux/src/properties.rs
+#: apps/linux/src/questions.rs
+msgid "_Close"
+msgstr ""
+
+#: apps/linux/src/hashes.rs
+msgid "_Copy"
 msgstr ""
 
 #: apps/linux/src/icons.rs
@@ -732,6 +778,7 @@ msgstr ""
 #: apps/windows/Starport.Model/Browser/Message.cs
 #: apps/windows/Starport.Model/Connect/Question.cs
 #: apps/windows/Starport/Browser/BrowserView.cs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
 #: apps/windows/Starport/Dialogs/ImportDialog.cs
 #: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
@@ -882,11 +929,6 @@ msgstr ""
 
 #: apps/linux/src/properties.rs
 msgid "_Apply"
-msgstr ""
-
-#: apps/linux/src/properties.rs
-#: apps/linux/src/questions.rs
-msgid "_Close"
 msgstr ""
 
 #: apps/linux/src/questions.rs
@@ -1883,6 +1925,10 @@ msgid "Back"
 msgstr ""
 
 #: apps/linux/src/window.rs
+msgid "Calculate _Hash"
+msgstr ""
+
+#: apps/linux/src/window.rs
 msgid "Copy Lin_k"
 msgstr ""
 
@@ -2265,12 +2311,6 @@ msgstr ""
 #: apps/windows/Starport.Model/Browser/FilePermissions.cs
 #: crates/starport-app/src/words.rs
 msgid "Write"
-msgstr ""
-
-#: apps/windows/Starport.Model/Browser/FileProperties.cs
-#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
-#: crates/starport-app/src/properties.rs
-msgid "Calculating…"
 msgstr ""
 
 #: apps/windows/Starport.Model/Browser/FileProperties.cs
@@ -2971,6 +3011,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: apps/windows/Starport.Model/Transfers/Activity.cs
+#: apps/windows/Starport/Dialogs/HashDialog.cs
 #: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 #: apps/windows/Starport/Windows/MainWindow.xaml.cs
 msgid "Close"
@@ -3510,6 +3551,10 @@ msgid "Ascending"
 msgstr ""
 
 #: apps/windows/Starport/Browser/Menus.cs
+msgid "Calculate hash"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Menus.cs
 msgid "Choose an app on this PC…"
 msgstr ""
 
@@ -3738,6 +3783,10 @@ msgstr ""
 
 #: apps/windows/Starport/Commands.cs
 msgid "Upload folder…"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/HashDialog.cs
+msgid "Copy"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/ImportDialog.cs
@@ -5512,6 +5561,7 @@ msgid "cannot read the local file"
 msgstr ""
 
 #: crates/starport-core/src/s3/upload.rs
+#: crates/starport-core/src/transfer/hash.rs
 #: crates/starport-core/src/transfer/source.rs
 #: crates/starport-core/src/tree/exchange.rs
 #: crates/starport-core/src/tree/place.rs
@@ -5830,6 +5880,14 @@ msgstr ""
 #: crates/starport-core/src/sftp/gateway.rs
 #, python-brace-format
 msgid "could not get through the jump host {name}"
+msgstr ""
+
+#: crates/starport-core/src/sftp/hash.rs
+msgid "calculating the hash"
+msgstr ""
+
+#: crates/starport-core/src/sftp/hash.rs
+msgid "the connection was lost"
 msgstr ""
 
 #: crates/starport-core/src/sftp/keys.rs
@@ -6214,6 +6272,11 @@ msgstr ""
 #: crates/starport-core/src/transfer/download.rs
 #, python-brace-format
 msgid "{local} is not a file name"
+msgstr ""
+
+#: crates/starport-core/src/transfer/hash.rs
+#, python-brace-format
+msgid "{path} is not a file"
 msgstr ""
 
 #: crates/starport-core/src/transfer/source.rs

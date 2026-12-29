@@ -36,6 +36,17 @@ how large files and folders are. Folders are added up in the background with eve
 links. You can keep browsing and transferring in the meantime. Folders that you may not open are not included. On
 SFTP, FTP, and NFS you can also change Unix permissions there.
 
+### Calculate hashes
+
+To check a file against a published checksum, choose **Calculate Hash** from its menu, then MD5, SHA-1, SHA-256,
+SHA-512, or BLAKE3. If you select several files, the result has a line for each, which tools such as
+`sha256sum --check` can read. Files from different folders are listed with their path below the folder they share.
+
+Over SFTP, the server calculates the hash itself, so the file is not downloaded. This takes shell access and a
+program such as `sha256sum`, or `b3sum` for BLAKE3. Otherwise, and with all other protocols, Starport downloads the
+file to calculate the hash on your device, and keeps no copy. This is also done in sudo mode, in vaults, and with
+Windows servers. The result says which one it was.
+
 ### Sync with iCloud
 
 On Mac, iPhone, and iPad, turn on **Sync with iCloud** in **Settings** on each device to share your

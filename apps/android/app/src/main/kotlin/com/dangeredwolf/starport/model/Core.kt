@@ -6,6 +6,8 @@ import com.dangeredwolf.starport.core.Cancellation
 import com.dangeredwolf.starport.core.CoreJob
 import com.dangeredwolf.starport.core.EntryKind
 import com.dangeredwolf.starport.core.ErrorKind
+import com.dangeredwolf.starport.core.Hashes
+import com.dangeredwolf.starport.core.Hashing
 import com.dangeredwolf.starport.core.Measure
 import com.dangeredwolf.starport.core.MeasuredItem
 import com.dangeredwolf.starport.core.MeasuredTotals
@@ -105,6 +107,8 @@ suspend fun Session.modes(paths: List<ServerPath>): ModeEdit = cancellable { mod
 /** Goes on with the others if one of them cannot be changed. */
 suspend fun Session.setModes(paths: List<ServerPath>, edit: ModeEdit) =
     cancellable { setModes(paths.map(ServerPath::remote), edit, it) }
+
+suspend fun Hashing.calculate(): Hashes = cancellable { calculate(it) }
 
 /** Adds up how large these are, with everything in them. Runs from the start, until it is ended. */
 fun Session.measure(items: List<FileItem>): Measure =
