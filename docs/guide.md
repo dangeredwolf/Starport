@@ -29,7 +29,12 @@ Its pinned folders move along with it.
 
 On SFTP and NFS, choose **New Symbolic Link** and enter a name and a server path.
 A relative path such as `../photos` starts in the link’s folder. The target can be created
-later. **Show Original** reveals the target. On SFTP, FTP, and NFS you can also change Unix permissions.
+later. **Show Original** reveals the target.
+
+Choose **Properties** on Windows and Linux, **Get Info** on Mac, iPhone, and iPad, or **Info** on Android to see
+how large files and folders are. Folders are added up in the background with everything in them, without following
+links. You can keep browsing and transferring in the meantime. Folders that you may not open are not included. On
+SFTP, FTP, and NFS you can also change Unix permissions there.
 
 ### Sync with iCloud
 

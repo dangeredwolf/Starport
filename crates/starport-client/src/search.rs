@@ -6,13 +6,14 @@ use std::{
     time::Duration,
 };
 
-use starport_core::{Entry, ErrorKind, RemotePath, Result, Visit, walk};
-use tokio::{sync::watch, time::MissedTickBehavior};
+use starport_core::{Entry, ErrorKind, RemotePath, Result, Visit};
+use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 use unicode_normalization::{UnicodeNormalization, char::canonical_combining_class};
 
 use crate::{
-    Client, FileItem, cancelled, caught, detach,
+    Client, FileItem, cancelled, detach,
+    explore::explore,
     listings::{Event, Listings},
     lock,
 };
@@ -21,10 +22,6 @@ use crate::{
 const LIMIT: usize = 5000;
 /// Whoever is still typing does not want to know yet.
 const PATIENCE: Duration = Duration::from_millis(250);
-/// How often there is something new to show. Each time, apps look at everything again.
-const PACE: Duration = Duration::from_millis(250);
-/// How long to wait for answers that nobody needs any more, as not doing so costs a connection.
-const GRACE: Duration = Duration::from_secs(10);
 
 /// Something that was found.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -188,35 +185,14 @@ impl Shared {
             return;
         }
         let enters = |entry: &Entry| self.shows_hidden || !entry.name.starts_with(b".");
-        let look = async {
-            let visit = |visit| self.visited(visit, stop);
-            client.note(walk(client.session(), folders, enters, stop, visit).await)
-        };
-        let overdue = async {
-            stop.cancelled().await;
-            tokio::time::sleep(GRACE).await;
-        };
-        let work = async {
-            tokio::select! {
-                result = caught(look) => result.and_then(|result| result),
-                () = overdue => Err(cancelled()),
-                () = client.closed() => Err(cancelled()),
+        let visit = |visit| self.visited(visit, stop);
+        let publish = || {
+            let mut inner = lock(&self.inner);
+            if inner.has_news && !stop.is_cancelled() {
+                self.publish(&mut inner);
             }
         };
-        let mut pace = tokio::time::interval(PACE);
-        pace.set_missed_tick_behavior(MissedTickBehavior::Delay);
-        let mut work = std::pin::pin!(work);
-        let result = loop {
-            tokio::select! {
-                result = &mut work => break result,
-                _ = pace.tick() => {
-                    let mut inner = lock(&self.inner);
-                    if inner.has_news && !stop.is_cancelled() {
-                        self.publish(&mut inner);
-                    }
-                }
-            }
-        };
+        let result = explore(client, folders, enters, stop, visit, publish).await;
         let mut inner = lock(&self.inner);
         // If it was stopped, that was said already, and another one may be running by now. Except if there
         // was enough, which is no failure.

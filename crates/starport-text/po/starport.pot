@@ -409,6 +409,12 @@ msgid "Couldn't rename “{name}”"
 msgstr ""
 
 #: apps/linux/src/files.rs
+#: apps/windows/Starport.Model/Browser/FileList.cs
+#, python-brace-format
+msgid "Couldn't show the properties of {what}"
+msgstr ""
+
+#: apps/linux/src/files.rs
 #, python-brace-format
 msgid "Creating “{path}”"
 msgstr ""
@@ -447,6 +453,8 @@ msgid "Kind"
 msgstr ""
 
 #: apps/linux/src/files.rs
+#: apps/linux/src/properties.rs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 msgid "Modified"
 msgstr ""
 
@@ -473,14 +481,10 @@ msgid "New Folder"
 msgstr ""
 
 #: apps/linux/src/files.rs
+#: apps/linux/src/properties.rs
 #: apps/windows/Starport/Browser/ColumnLayout.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 msgid "Permissions"
-msgstr ""
-
-#: apps/linux/src/files.rs
-#: apps/windows/Starport.Model/Browser/FileList.cs
-#, python-brace-format
-msgid "Permissions of {what}"
 msgstr ""
 
 #: apps/linux/src/files.rs
@@ -494,7 +498,9 @@ msgid "Renaming “{from}” to “{name}”"
 msgstr ""
 
 #: apps/linux/src/files.rs
+#: apps/linux/src/properties.rs
 #: apps/windows/Starport/Browser/ColumnLayout.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 msgid "Size"
 msgstr ""
 
@@ -642,9 +648,7 @@ msgid "Document"
 msgstr ""
 
 #: apps/linux/src/kinds.rs
-#: apps/linux/src/sync.rs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "Folder"
 msgstr ""
 
@@ -679,7 +683,7 @@ msgstr ""
 #: apps/windows/Starport.Model/Connect/Question.cs
 #: apps/windows/Starport/Browser/BrowserView.cs
 #: apps/windows/Starport/Dialogs/ImportDialog.cs
-#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
@@ -704,7 +708,9 @@ msgid "In “{folder}” and all folders in it"
 msgstr ""
 
 #: apps/linux/src/page.rs
+#: apps/linux/src/sync.rs
 #: apps/windows/Starport.Model/Browser/Message.cs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "Loading…"
 msgstr ""
 
@@ -788,22 +794,49 @@ msgid "{text}, {size}"
 msgstr ""
 
 #: apps/linux/src/permissions.rs
-#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+#: apps/windows/Starport/Dialogs/PermissionsEditor.cs
 msgid "Mixed"
 msgstr ""
 
 #: apps/linux/src/permissions.rs
-#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+#: apps/windows/Starport/Dialogs/PermissionsEditor.cs
 msgid "Octal"
-msgstr ""
-
-#: apps/linux/src/permissions.rs
-msgid "_Apply"
 msgstr ""
 
 #: apps/linux/src/permissions.rs
 #, python-brace-format
 msgid "{class}: {right}"
+msgstr ""
+
+#: apps/linux/src/properties.rs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
+msgid "Contains"
+msgstr ""
+
+#: apps/linux/src/properties.rs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
+msgid "Location"
+msgstr ""
+
+#: apps/linux/src/properties.rs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
+#, python-brace-format
+msgid "Properties of {what}"
+msgstr ""
+
+#: apps/linux/src/properties.rs
+#: apps/windows/Starport/Browser/ColumnLayout.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
+msgid "Type"
+msgstr ""
+
+#: apps/linux/src/properties.rs
+msgid "_Apply"
+msgstr ""
+
+#: apps/linux/src/properties.rs
+#: apps/linux/src/questions.rs
+msgid "_Close"
 msgstr ""
 
 #: apps/linux/src/questions.rs
@@ -880,10 +913,6 @@ msgstr ""
 #: apps/linux/src/questions.rs
 #: apps/windows/Starport/Browser/BrowserView.cs
 msgid "You can temporarily enable sudo operations in this tab."
-msgstr ""
-
-#: apps/linux/src/questions.rs
-msgid "_Close"
 msgstr ""
 
 #: apps/linux/src/questions.rs
@@ -1161,11 +1190,25 @@ msgid "Changes"
 msgstr ""
 
 #: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Choose a folder or select a server above."
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Choose separate folders. Neither can contain the other."
+msgstr ""
+
+#: apps/linux/src/sync.rs
 msgid "Co_mpare"
 msgstr ""
 
 #: apps/linux/src/sync.rs
 msgid "Compare by Size Only"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "Compare folders, then review changes before synchronizing."
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1200,6 +1243,17 @@ msgstr ""
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 #, python-brace-format
 msgid "Delete most files on {place}?"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+#: apps/windows/Starport/Dialogs/TunnelDialog.cs
+msgid "Destination"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Destination files"
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1264,6 +1318,10 @@ msgid "Nothing Had to Be Done"
 msgstr ""
 
 #: apps/linux/src/sync.rs
+msgid "Open a share or bucket to synchronize."
+msgstr ""
+
+#: apps/linux/src/sync.rs
 #: apps/windows/Starport.Model/Sync/FolderSync.cs
 #, python-brace-format
 msgid "Reading files that look alike: {done} of {all}"
@@ -1321,6 +1379,10 @@ msgid "This deletes all files in this folder, or most of them. Is the folder on 
 msgstr ""
 
 #: apps/linux/src/sync.rs
+msgid "Up One Level"
+msgstr ""
+
+#: apps/linux/src/sync.rs
 #, python-brace-format
 msgid "Update {place}"
 msgstr ""
@@ -1340,21 +1402,15 @@ msgid "What you add, change, or delete on either side is done on the other as we
 msgstr ""
 
 #: apps/linux/src/sync.rs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
-msgid "With"
-msgstr ""
-
-#: apps/linux/src/sync.rs
-#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
-msgid "You will see what is going to happen before anything does."
-msgstr ""
-
-#: apps/linux/src/sync.rs
 msgid "_Back"
 msgstr ""
 
 #: apps/linux/src/sync.rs
 msgid "_Done"
+msgstr ""
+
+#: apps/linux/src/sync.rs
+msgid "_Minimize to Transfers"
 msgstr ""
 
 #: apps/linux/src/sync.rs
@@ -1509,6 +1565,11 @@ msgstr ""
 msgid "“{name}”"
 msgstr ""
 
+#: apps/linux/src/sync/listing.rs
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Empty folder"
+msgstr ""
+
 #: apps/linux/src/through.rs
 #: apps/windows/Starport/Dialogs/JumpFields.cs
 msgid "Separate several servers with commas. SSH aliases work as well."
@@ -1581,6 +1642,10 @@ msgstr ""
 
 #: apps/linux/src/transfers.rs
 msgid "Show Problems"
+msgstr ""
+
+#: apps/linux/src/transfers.rs
+msgid "Show Synchronization"
 msgstr ""
 
 #: apps/linux/src/transfers.rs
@@ -1868,12 +1933,12 @@ msgid "Open in {app}"
 msgstr ""
 
 #: apps/linux/src/window.rs
-#: apps/windows/Starport/Windows/AddressBar.xaml.cs
-msgid "Path"
+msgid "P_roperties"
 msgstr ""
 
 #: apps/linux/src/window.rs
-msgid "Permi_ssions…"
+#: apps/windows/Starport/Windows/AddressBar.xaml.cs
+msgid "Path"
 msgstr ""
 
 #: apps/linux/src/window.rs
@@ -1934,7 +1999,7 @@ msgid "Show in _Enclosing Folder"
 msgstr ""
 
 #: apps/linux/src/window.rs
-msgid "Transfers from and to this server are not finished. They go on the next time you connect to it."
+msgid "Transfers resume when you reconnect. If a folder sync stops, synchronize again to finish it."
 msgstr ""
 
 #: apps/linux/src/window.rs
@@ -2150,6 +2215,57 @@ msgstr ""
 #: apps/windows/Starport.Model/Browser/FilePermissions.cs
 #: crates/starport-app/src/words.rs
 msgid "Write"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
+#: crates/starport-app/src/properties.rs
+msgid "Calculating…"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#, python-brace-format
+msgid "The server doesn't say how large {number} file is."
+msgid_plural "The server doesn't say how large {number} files are."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#, python-brace-format
+msgid "The size couldn't be calculated: {message}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#, python-brace-format
+msgid "{file_count} file"
+msgid_plural "{file_count} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "{files}, {folders}"
+msgstr ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#, python-brace-format
+msgid "{folder_count} folder"
+msgid_plural "{folder_count} folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#, python-brace-format
+msgid "{number} folder couldn't be opened and is not included."
+msgid_plural "{number} folders couldn't be opened and are not included."
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/windows/Starport.Model/Browser/FileProperties.cs
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "{size} ({exact})"
 msgstr ""
 
 #: apps/windows/Starport.Model/Browser/Message.cs
@@ -2741,6 +2857,7 @@ msgid "“{path}” couldn't be moved to the Recycle Bin ({result})."
 msgstr ""
 
 #: apps/windows/Starport.Model/Shell/Text.cs
+#: crates/starport-app/src/properties.rs
 #: crates/starport-app/src/words.rs
 #, python-brace-format
 msgid "{count} byte"
@@ -2780,6 +2897,10 @@ msgid "Nothing had to be done"
 msgstr ""
 
 #: apps/windows/Starport.Model/Sync/FolderSync.cs
+msgid "Open a share or bucket to sync."
+msgstr ""
+
+#: apps/windows/Starport.Model/Sync/FolderSync.cs
 msgid "Review changes"
 msgstr ""
 
@@ -2800,6 +2921,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: apps/windows/Starport.Model/Transfers/Activity.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 #: apps/windows/Starport/Windows/MainWindow.xaml.cs
 msgid "Close"
 msgstr ""
@@ -3104,6 +3226,7 @@ msgid "Replaces only files with matching names."
 msgstr ""
 
 #: apps/windows/Starport.Model/Transfers/Transfer.cs
+#: crates/starport-app/src/properties.rs
 #: crates/starport-app/src/words.rs
 #, python-brace-format
 msgid "{count} file"
@@ -3285,10 +3408,6 @@ msgstr[1] ""
 
 #: apps/windows/Starport/Browser/ColumnLayout.cs
 msgid "Date modified"
-msgstr ""
-
-#: apps/windows/Starport/Browser/ColumnLayout.cs
-msgid "Type"
 msgstr ""
 
 #: apps/windows/Starport/Browser/Drops.cs
@@ -3510,15 +3629,15 @@ msgid "Paste"
 msgstr ""
 
 #: apps/windows/Starport/Commands.cs
-msgid "Permissions…"
-msgstr ""
-
-#: apps/windows/Starport/Commands.cs
 msgid "Pin to sidebar"
 msgstr ""
 
 #: apps/windows/Starport/Commands.cs
 msgid "Previous tab"
+msgstr ""
+
+#: apps/windows/Starport/Commands.cs
+msgid "Properties"
 msgstr ""
 
 #: apps/windows/Starport/Commands.cs
@@ -3591,7 +3710,7 @@ msgstr ""
 msgid "Import bookmarks"
 msgstr ""
 
-#: apps/windows/Starport/Dialogs/PermissionsDialog.cs
+#: apps/windows/Starport/Dialogs/PropertiesDialog.cs
 msgid "Apply"
 msgstr ""
 
@@ -3710,6 +3829,10 @@ msgid "Delete them"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Disconnected"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "If both were changed"
 msgstr ""
 
@@ -3722,7 +3845,15 @@ msgid "Stop synchronizing before you close this window."
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "Up"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
 msgid "What to do"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/SyncDialog.xaml.cs
+msgid "You will see what is going to happen before anything does."
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
@@ -3731,10 +3862,6 @@ msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
 msgid "Connect when Starport starts"
-msgstr ""
-
-#: apps/windows/Starport/Dialogs/TunnelDialog.cs
-msgid "Destination"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/TunnelDialog.cs
@@ -4158,6 +4285,32 @@ msgstr ""
 #: crates/starport-app/src/offers.rs
 msgid "the app is gone"
 msgstr ""
+
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "The server doesn't say how large {count} file is."
+msgid_plural "The server doesn't say how large {count} files are."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "The size couldn't be calculated: {error}"
+msgstr ""
+
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "{count} folder"
+msgid_plural "{count} folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/starport-app/src/properties.rs
+#, python-brace-format
+msgid "{count} folder couldn't be opened and is not included."
+msgid_plural "{count} folders couldn't be opened and are not included."
+msgstr[0] ""
+msgstr[1] ""
 
 #: crates/starport-app/src/questions.rs
 msgid "Connect Anyway"

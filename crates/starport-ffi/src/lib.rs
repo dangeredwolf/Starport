@@ -13,6 +13,7 @@ mod drive;
 mod edits;
 mod interaction;
 mod keys;
+mod measure;
 #[cfg(target_os = "ios")]
 mod mirror;
 mod pins;
@@ -48,6 +49,7 @@ pub use bookmarks::*;
 pub use drive::*;
 pub use interaction::*;
 pub use keys::*;
+pub use measure::*;
 #[cfg(target_os = "ios")]
 pub use mirror::*;
 pub use pins::*;
@@ -501,6 +503,11 @@ impl Session {
     ) -> Arc<Search> {
         let previous = previous.as_ref().map(|search| &search.0);
         Arc::new(Search(self.0.search(folder.into(), &text, shows_hidden, previous)))
+    }
+
+    /// Adds up the sizes of these, with everything in them. Goes on by itself, next to everything else.
+    pub fn measure(&self, items: Vec<MeasuredItem>) -> Arc<Measure> {
+        Arc::new(Measure(self.0.measure(items.into_iter().map(Into::into).collect())))
     }
 
     /// Whether this is a folder, or a link to one.

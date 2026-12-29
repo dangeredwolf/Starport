@@ -535,21 +535,35 @@ public sealed class FileList : IDisposable
     /// <summary>Not every server has them.</summary>
     public bool CanEditPermissions => Connection is not null && Connection.Server.Kind.HasPermissions();
 
-    public void EditPermissions()
+    /// <summary>Shows what there is to know about the selection, where permissions can be changed as well.</summary>
+    public void ShowProperties()
     {
-        if (!CanEditPermissions || Selection.Count == 0 || Folder is not { } folder || Connection is not { } connection)
+        if (Selection.Count == 0 || Folder is not { } folder || Connection is not { } connection) return;
+        var items = Selection;
+        var what = Format.NameOrCount(items, item => item.Name);
+        RemotePath[] paths = [.. items.Select(PathOf)];
+        var folders = items.Select(item => item.FolderIn(folder)).ToHashSet();
+        if (!CanEditPermissions)
+        {
+            Show(null, null).Forget();
             return;
-        var what = Format.NameOrCount(Selection, item => item.Name);
-        var failure = Say($"Couldn't change the permissions of {what}");
-        RemotePath[] paths = [.. Selection.Select(PathOf)];
-        var folders = Selection.Select(item => item.FolderIn(folder)).ToHashSet();
-        Perform(failure, async cancellation => Ask(await connection.Session.Modes(paths, cancellation)).Forget());
+        }
+        Perform(Say($"Couldn't show the properties of {what}"), async cancellation =>
+        {
+            ModeEdit? modes = null;
+            string? problem = null;
+            try { modes = await connection.Session.Modes(paths, cancellation); }
+            // Such as of a link that leads nowhere. There is more to see than that.
+            catch (StarportException error) when (!error.IsTransient && !error.IsCancellation()) { problem = error.Message; }
+            Show(modes, problem).Forget();
+        });
 
         // Nobody is waiting for the server meanwhile, but for the user.
-        async Task Ask(ModeEdit modes)
+        async Task Show(ModeEdit? modes, string? problem)
         {
-            if (await app.Interface.AskForPermissions(Say($"Permissions of {what}"), modes, connection) is not { } edit) return;
-            Perform(failure, async cancellation =>
+            using var properties = new FileProperties(items, folder, connection.Session, modes, problem);
+            if (await app.Interface.ShowProperties(properties, connection) is not { } edit) return;
+            Perform(Say($"Couldn't change the permissions of {what}"), async cancellation =>
             {
                 // Those that were changed already stay as they are if it is done again.
                 await Change(connection, Say($"Changing the permissions of {what}"), async connection =>

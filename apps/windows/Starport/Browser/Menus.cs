@@ -16,7 +16,6 @@ internal static class Menus
         if (window.IsPossible(Command.ShowOriginal)) menu.Items.Add(Command.ShowOriginal.MenuItem(window));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Command.Rename.MenuItem(window));
-        if (files.CanEditPermissions) menu.Items.Add(Command.Permissions.MenuItem(window));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Command.Download.MenuItem(window));
         menu.Items.Add(Command.DownloadTo.MenuItem(window));
@@ -31,6 +30,8 @@ internal static class Menus
             menu.Items.Add(new MenuFlyoutSeparator());
             AddPin(menu, window);
         }
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Command.Properties.MenuItem(window));
         return menu;
     }
 

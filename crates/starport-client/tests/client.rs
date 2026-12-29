@@ -17,8 +17,8 @@ use async_trait::async_trait;
 use common::{Link, Proxy, Sshd, names, noise, until};
 use nobody::Nobody;
 use starport_client::{
-    Address, Answer, Attempt, Client, ConflictAnswer, Conflicts, ModeEdit, Prompter, Resolution,
-    Search, SecretPurpose, SshSetup, State, Transfer, Work,
+    Address, Answer, Attempt, Client, ConflictAnswer, Conflicts, Measured, ModeEdit, Prompter,
+    Resolution, Search, SecretPurpose, SshSetup, State, Transfer, Work,
 };
 use starport_core::{
     EntryKind, ErrorKind, Existing, RemotePath, Secret, SecretRequest, TrustDecision, TrustQuestion,
@@ -619,6 +619,51 @@ async fn found(search: &Search) -> (Vec<String>, usize) {
         state.hits.iter().map(|hit| format!("{}/{}", hit.location, hit.item.name)).collect();
     names.sort();
     (names, state.missed)
+}
+
+#[tokio::test]
+async fn measures_everything_in_folders() {
+    let setup = Setup::new(None).await;
+    let files = setup.server.files();
+    for folder in ["a/b/empty", "private", ".git"] {
+        fs::create_dir_all(files.join(folder)).unwrap();
+    }
+    for (file, size) in [("top", 1), ("a/x", 10), ("a/b/y", 100), (".git/z", 1000)] {
+        fs::write(files.join(file), vec![0; size]).unwrap();
+    }
+    // Would go on forever.
+    symlink(&files, files.join("a/loop")).unwrap();
+    let mode = |mode| fs::Permissions::from_mode(mode);
+    fs::set_permissions(files.join("private"), mode(0o000)).unwrap();
+
+    let (client, folder) = (&setup.client, setup.folder());
+    let done = async |items: Vec<(RemotePath, EntryKind, Option<u64>)>| {
+        let items = items.into_iter().map(|(path, kind, size)| Measured { path, kind, size });
+        let measure = client.measure(items.collect());
+        let mut state = measure.state();
+        while state.is_running {
+            state = measure.changed(state.revision).await.unwrap();
+        }
+        assert!(state.error.is_none(), "{:?}", state.error);
+        state
+    };
+    let all = done(vec![(folder.clone(), EntryKind::Directory, Some(4096))]).await;
+    assert_eq!((all.bytes, all.files, all.folders, all.missed), (1111, 5, 5, 1));
+    assert!(all.was_denied);
+
+    let several = vec![
+        (folder.join("top"), EntryKind::File, Some(1)),
+        (folder.join("a"), EntryKind::Directory, None),
+        (folder.join("a").join("x"), EntryKind::File, Some(10)),
+    ];
+    let several = done(several).await;
+    assert_eq!((several.bytes, several.files, several.folders), (111, 4, 3));
+
+    let file = done(vec![(folder.join("top"), EntryKind::File, Some(1))]).await;
+    assert_eq!((file.revision, file.bytes, file.files, file.folders), (0, 1, 1, 0));
+    let gone = done(vec![(folder.join("gone"), EntryKind::Directory, None)]).await;
+    assert_eq!((gone.missed, gone.was_denied), (1, false));
+    fs::set_permissions(files.join("private"), mode(0o755)).unwrap();
 }
 
 #[tokio::test]

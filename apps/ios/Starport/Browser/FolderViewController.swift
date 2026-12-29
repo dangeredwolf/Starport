@@ -706,7 +706,7 @@ final class FolderViewController: UICollectionViewController, Commands {
         let single = items.count == 1 ? items.first : nil
         var groups: [[UIMenuElement]] = []
         if let item = single {
-            var inspect: [UIMenuElement] = [action("Get Info", "info.circle") { $0.showInfo(item) }]
+            var inspect: [UIMenuElement] = [action("Get Info", "info.circle") { $0.showInfo([item]) }]
             if item.path != nil {
                 inspect.append(action("Show in Enclosing Folder", "folder") { $0.showEnclosing(item) })
             }
@@ -722,6 +722,8 @@ final class FolderViewController: UICollectionViewController, Commands {
                     UIWindowScene.ActivationAction { _ in .init(userActivity: MainViewController.activity(server, [path])) })
             }
             groups.append(inspect)
+        } else {
+            groups.append([action("Get Info", "info.circle") { $0.showInfo(items) }])
         }
         var modify: [UIMenuElement] = []
         if let item = single { modify.append(action("Rename…", "pencil", change) { $0.rename(item) }) }
@@ -790,7 +792,7 @@ final class FolderViewController: UICollectionViewController, Commands {
         case #selector(moveSelection), #selector(deleteSelection): canChange(selection) && !selection.isEmpty
         case #selector(renameSelection): canChange(selection) && selection.count == 1
         case #selector(editPermissions): canEditPermissions && !selection.isEmpty
-        case #selector(showInfo as () -> Void): selection.count == 1
+        case #selector(showInfo as () -> Void): !selection.isEmpty
         case #selector(showOriginalSelection):
             selection.count == 1 && selection[0].kind == .symlink && connection?.session.supportsSymlinks() == true
         case #selector(downloadSelection), #selector(shareSelection): !selection.isEmpty
@@ -811,7 +813,7 @@ final class FolderViewController: UICollectionViewController, Commands {
         }
     }
 
-    func showInfo() { selection.first.map(showInfo) }
+    func showInfo() { showInfo(selection) }
     func showOriginalSelection() { selection.first.map(showOriginal) }
     @objc func shareSelection() { share(selection, from: share) }
     @objc func downloadSelection() { download(selection) }

@@ -149,6 +149,20 @@ extension AppTests {
             try await eventually("they are shown") { try app.item("a.txt").permissions == "rw-rw-r--" }
         }
 
+        @Test func infoAddsUpWhatIsInFolders() async throws {
+            let app = try await start()
+            try app.folder.showInfo([app.item("a.txt"), app.item("folder")])
+            let sheet = try await app.presented(UIHostingController<InfoView>.self)
+            #expect(sheet.rootView.files.map(\.item.name).sorted() == ["a.txt", "folder"])
+            #expect(sheet.rootView.onPermissions != nil)
+            let measure = sheet.rootView.session.measure(sheet.rootView.files)
+            defer { measure.end() }
+            var totals = measure.state()
+            while totals.isRunning { totals = try await measure.changed(after: totals) }
+            #expect(totals.folders == 1 && totals.missed == 0)
+            #expect(totals.contentsText(of: sheet.rootView.files.map(\.item))?.hasSuffix("1 folder") == true)
+        }
+
         @Test func deletingAsksFirst() async throws {
             let app = try await start()
             try app.folder.delete([app.item("a.txt"), app.item("folder")])

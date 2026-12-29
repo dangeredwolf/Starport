@@ -541,7 +541,7 @@ extension BrowserWindowController: NSMenuItemValidation, NSToolbarItemValidation
     }
 
     @objc func renameSelection(_ sender: Any?) { files.renameSelected() }
-    @objc func editPermissions(_ sender: Any?) { files.editPermissions() }
+    @objc func showInfo(_ sender: Any?) { files.showInfo() }
     @objc func deleteSelection(_ sender: Any?) { files.deleteTargets() }
     @objc func download(_ sender: Any?) { files.downloadTargets(to: nil) }
 
@@ -765,13 +765,13 @@ extension BrowserWindowController: NSMenuItemValidation, NSToolbarItemValidation
         case #selector(showLinks), #selector(copyLink): isReady && files.canCopyLink
         case #selector(showEnclosing): isReady && files.canShowEnclosing
         case #selector(renameSelection): isReady && files.targets.count == 1 && files.canChangeTargets
-        case #selector(editPermissions): isReady && !files.targets.isEmpty && files.canEditPermissions
         case #selector(deleteSelection): isReady && !files.targets.isEmpty && files.canChangeTargets
         case #selector(openWith), #selector(alwaysOpenWith), #selector(openWithOther),
             #selector(alwaysOpenWithOther):
             isReady && !files.filesToOpen.isEmpty
         case #selector(previewSelection): QuickLook.isOpen || isReady && !files.targets.isEmpty
-        case #selector(openSelection), #selector(download), #selector(downloadTo), #selector(copyPath):
+        case #selector(openSelection), #selector(download), #selector(downloadTo), #selector(copyPath),
+            #selector(showInfo):
             isReady && !files.targets.isEmpty
         default: true
         }

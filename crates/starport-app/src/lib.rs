@@ -17,6 +17,7 @@ mod host;
 mod keyring;
 #[cfg(target_os = "linux")]
 mod offers;
+mod properties;
 mod questions;
 mod secrets;
 mod servers;
@@ -43,13 +44,14 @@ pub use history::{History, Location};
 pub use host::{Change, Choice, Host, Picked, Question, SecretQuestion, Style};
 #[cfg(target_os = "linux")]
 pub use keyring::Keyring;
+pub use properties::{contents_text, size_note, size_text};
 pub use secrets::SecretStore;
 pub use servers::SavedServer;
 pub use starport_client::{
     Answer as SecretAnswer, AppSettings, Bookmark, Bookmarks, ClearRule, ClickAction, ConflictRule,
-    DriveMode, FileItem, Item as TransferItem, Jump, JumpChoices, LaunchMode, ModeEdit, Running,
-    SavedTunnel, Scheme as Kind, Search, SearchState, SecretPurpose, SettingChange, TunnelPhase,
-    TunnelReport, folder_editors, run, terminals,
+    DriveMode, FileItem, Item as TransferItem, Jump, JumpChoices, LaunchMode, Measure, Measured,
+    Measurement, ModeEdit, Running, SavedTunnel, Scheme as Kind, Search, SearchState,
+    SecretPurpose, SettingChange, TunnelPhase, TunnelReport, folder_editors, run, terminals,
 };
 pub use starport_client::{Direction, HistoryRule, MOST_TRANSFERS, Need, Status as Phase};
 pub use starport_sync::{

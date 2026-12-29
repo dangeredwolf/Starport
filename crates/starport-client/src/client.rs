@@ -8,7 +8,7 @@ use starport_core::{
 use starport_text::text;
 
 use crate::{
-    Address, FileItem, KnownServer, Listing, Prompter, Search, SshSetup,
+    Address, FileItem, KnownServer, Listing, Measure, Measured, Prompter, Search, SshSetup,
     auth::{Authenticator, Hop},
     detach, enter,
     listings::{Lister, Listings},
@@ -284,6 +284,11 @@ impl Client {
         previous: Option<&Search>,
     ) -> Search {
         Search::new(self, folder, text, shows_hidden, previous)
+    }
+
+    /// Adds up the sizes of these, with everything in them. Goes on by itself, next to everything else.
+    pub fn measure(self: &Arc<Self>, items: Vec<Measured>) -> Measure {
+        Measure::new(self, items)
     }
 
     // Single steps

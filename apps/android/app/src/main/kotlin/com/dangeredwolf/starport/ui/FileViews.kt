@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -27,6 +28,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,15 +60,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dangeredwolf.starport.R
 import com.dangeredwolf.starport.core.EntryKind
+import com.dangeredwolf.starport.core.MeasuredTotals
+import com.dangeredwolf.starport.model.Connection
 import com.dangeredwolf.starport.model.FileItem
 import com.dangeredwolf.starport.model.FileKinds
 import com.dangeredwolf.starport.model.SavedServer
 import com.dangeredwolf.starport.model.ServerPath
+import com.dangeredwolf.starport.model.changed
+import com.dangeredwolf.starport.model.contentsText
 import com.dangeredwolf.starport.model.exactTimeText
 import com.dangeredwolf.starport.model.localized
 import com.dangeredwolf.starport.model.localizedCount
+import com.dangeredwolf.starport.model.measure
 import com.dangeredwolf.starport.model.sizeText
 import com.dangeredwolf.starport.model.summary
+import com.dangeredwolf.starport.model.warning
 
 /** Says what kind of file it is at a glance. */
 @Composable
@@ -275,29 +283,53 @@ fun Modifier.fileDropTarget(state: DropState, folder: ServerPath?): Modifier = c
         .then(if (isTarget) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large) else Modifier)
 }
 
+/** Adds up how large these are for as long as this is shown. */
 @Composable
-fun InfoSheet(item: FileItem, server: SavedServer, onDismiss: () -> Unit) = ModalBottomSheet(onDismiss) {
+private fun measured(items: List<FileItem>, connection: Connection): MeasuredTotals? {
+    var totals by remember(items, connection) { mutableStateOf<MeasuredTotals?>(null) }
+    LaunchedEffect(items, connection) {
+        val measure = connection.session.measure(items)
+        try {
+            var state = measure.state()
+            totals = state
+            while (state.isRunning) {
+                state = measure.changed(state)
+                totals = state
+            }
+        } finally {
+            measure.end()
+            measure.close()
+        }
+    }
+    return totals
+}
+
+/** What there is to know about files and folders. `onPermissions` is `null` if there are none to change. */
+@Composable
+fun InfoSheet(
+    items: List<FileItem>, connection: Connection, server: SavedServer, onPermissions: (() -> Unit)?, onDismiss: () -> Unit,
+) = ModalBottomSheet(onDismiss) {
     val context = LocalContext.current
+    val item = items.singleOrNull()
+    val totals = measured(items, connection)
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        FileIcon(item, 72, false)
+        if (item != null) FileIcon(item, 72, false)
         SelectionContainer {
             Text(
-                item.name, Modifier.padding(16.dp), textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleLargeEmphasized,
+                item?.name ?: localizedCount(R.plurals.items, items.size.toLong()), Modifier.padding(16.dp),
+                textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLargeEmphasized,
             )
-        }
-        val size = item.size.takeIf { item.kind == EntryKind.FILE }?.let {
-            if (it < 1000) sizeText(it) else localizedCount(R.plurals.bytes, it, sizeText(it))
         }
         val permissions = localized(R.string.permissions)
         val facts = listOfNotNull(
-            localized(R.string.kind) to FileKinds.describe(item),
-            size?.let { localized(R.string.size) to it },
-            item.modified?.let { localized(R.string.modified) to exactTimeText(it) },
-            item.permissions?.let { permissions to it },
+            item?.let { localized(R.string.kind) to FileKinds.describe(it) },
+            totals?.sizeText(items)?.let { localized(R.string.size) to it },
+            totals?.contentsText(items)?.let { localized(R.string.contains) to it },
+            item?.modified?.let { localized(R.string.modified) to exactTimeText(it) },
+            item?.permissions?.let { permissions to it },
             localized(R.string.server) to server.title,
         )
         facts.forEachIndexed { index, (title, value) ->
@@ -307,11 +339,33 @@ fun InfoSheet(item: FileItem, server: SavedServer, onDismiss: () -> Unit) = Moda
                 colors = rowColors(),
             ) { Text(value, fontFamily = if (title == permissions) FontFamily.Monospace else null) }
         }
-        Box(Modifier.size(12.dp))
-        GroupRow(0, 2, localized(R.string.copy_path), detail = item.path.text, icon = R.drawable.ic_copy) { copyText(context, item.path.text) }
-        GroupRow(1, 2, localized(R.string.copy_address), detail = server.address(item.path), icon = R.drawable.ic_link) {
-            copyText(context, server.address(item.path))
+        if (totals?.isRunning == true) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+        totals?.warning(items)?.let {
+            Text(
+                it, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
+        Box(Modifier.size(12.dp))
+        val rows = buildList<@Composable (index: Int, count: Int) -> Unit> {
+            if (onPermissions != null) add { index, count ->
+                GroupRow(index, count, localized(R.string.change_permissions), icon = R.drawable.ic_lock, onClick = onPermissions)
+            }
+            if (item != null) {
+                add { index, count ->
+                    GroupRow(index, count, localized(R.string.copy_path), detail = item.path.text, icon = R.drawable.ic_copy) {
+                        copyText(context, item.path.text)
+                    }
+                }
+                add { index, count ->
+                    val address = server.address(item.path)
+                    GroupRow(index, count, localized(R.string.copy_address), detail = address, icon = R.drawable.ic_link) {
+                        copyText(context, address)
+                    }
+                }
+            }
+        }
+        rows.forEachIndexed { index, row -> row(index, rows.size) }
         Box(Modifier.size(24.dp))
     }
 }

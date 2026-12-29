@@ -495,23 +495,60 @@ public sealed class FileOperationTests
     });
 
     [TestMethod]
-    public Task Permissions_are_asked_for() => MainThread.Run(async () =>
+    public Task Properties_have_permissions() => MainThread.Run(async () =>
     {
         using var app = await TestApp.With("a.txt", "b.txt");
-        List<string> titles = [];
-        app.Interface.Permissions = (title, _) =>
+        List<(string What, bool HasPermissions)> shown = [];
+        app.Interface.Properties = properties =>
         {
-            titles.Add(title);
-            return null;
+            shown.Add((properties.What, properties.Permissions is not null));
+            return Task.FromResult<ModeEdit?>(null);
         };
         app.Select("a.txt");
-        app.Files.EditPermissions();
-        await TestServer.Eventually("they are shown", () => titles is ["Permissions of “a.txt”"]);
+        app.Files.ShowProperties();
+        await TestServer.Eventually("they are shown", () => shown is [("“a.txt”", true)]);
         app.Select("a.txt", "b.txt");
-        app.Files.EditPermissions();
-        await TestServer.Eventually("they are shown", () => titles is [_, "Permissions of 2 items"]);
+        app.Files.ShowProperties();
+        await TestServer.Eventually("they are shown", () => shown is [_, ("2 items", true)]);
         await TestServer.Eventually("nothing goes on", () => !app.Files.IsWorking);
         Assert.IsNull(app.Interface.Current);
+    });
+
+    [TestMethod]
+    public Task Properties_add_up_what_is_in_folders() => MainThread.Run(async () =>
+    {
+        using var app = await TestApp.With(("a.txt", "12345"), ("folder/b", new string('b', 2000)), ("folder/inner/c", "c"));
+        FileProperties? shown = null;
+        var isSeen = new TaskCompletionSource<ModeEdit?>();
+        app.Interface.Properties = properties =>
+        {
+            shown = properties;
+            return isSeen.Task;
+        };
+        async Task<FileProperties> Of(params string[] names)
+        {
+            shown = null;
+            app.Select(names);
+            app.Files.ShowProperties();
+            await TestServer.Eventually("all is added up", () => shown is { Contents.IsRunning: false });
+            return shown!;
+        }
+
+        var file = await Of("a.txt");
+        Assert.AreEqual("5 bytes", file.Size);
+        Assert.IsNull(file.Contains);
+        Assert.IsNull(file.Note);
+
+        var folder = await Of("folder");
+        Assert.AreEqual(2001ul, folder.Contents.Bytes);
+        Assert.MatchesRegex(@"^1[.,]95 KB \(2\D?001 bytes\)$", folder.Size!);
+        Assert.AreEqual("2 files, 1 folder", folder.Contains);
+
+        var both = await Of("a.txt", "folder");
+        Assert.AreEqual(2006ul, both.Contents.Bytes);
+        Assert.AreEqual("3 files, 2 folders", both.Contains);
+        Assert.IsNull(both.Kind);
+        isSeen.SetResult(null);
     });
 
     [TestMethod]

@@ -340,10 +340,9 @@ internal sealed class TestInterface : IUserInterface
     }
 
     /// <summary>What the user is shown, and what they make of it.</summary>
-    public Func<string, ModeEdit, ModeEdit?> Permissions { get; set; } = (_, _) => null;
+    public Func<FileProperties, Task<ModeEdit?>> Properties { get; set; } = _ => Task.FromResult<ModeEdit?>(null);
 
-    public Task<ModeEdit?> AskForPermissions(string title, ModeEdit edit, Connection? connection) =>
-        Task.FromResult(Permissions(title, edit));
+    public Task<ModeEdit?> ShowProperties(FileProperties properties, Connection? connection) => Properties(properties);
 
     public Task<string?> AskWhereToSave(string name, Connection? connection) => Task.FromResult(SaveTarget);
 

@@ -6,6 +6,9 @@ import com.dangeredwolf.starport.core.Cancellation
 import com.dangeredwolf.starport.core.CoreJob
 import com.dangeredwolf.starport.core.EntryKind
 import com.dangeredwolf.starport.core.ErrorKind
+import com.dangeredwolf.starport.core.Measure
+import com.dangeredwolf.starport.core.MeasuredItem
+import com.dangeredwolf.starport.core.MeasuredTotals
 import com.dangeredwolf.starport.core.ModeEdit
 import com.dangeredwolf.starport.core.Outcome
 import com.dangeredwolf.starport.core.Session
@@ -102,5 +105,12 @@ suspend fun Session.modes(paths: List<ServerPath>): ModeEdit = cancellable { mod
 /** Goes on with the others if one of them cannot be changed. */
 suspend fun Session.setModes(paths: List<ServerPath>, edit: ModeEdit) =
     cancellable { setModes(paths.map(ServerPath::remote), edit, it) }
+
+/** Adds up how large these are, with everything in them. Runs from the start, until it is ended. */
+fun Session.measure(items: List<FileItem>): Measure =
+    measure(items.map { MeasuredItem(it.path.remote, it.kind, it.size?.toULong()) })
+
+/** Waits for something newer than `totals`, for as long as it takes. */
+suspend fun Measure.changed(totals: MeasuredTotals): MeasuredTotals = cancellable { changed(totals.revision, it) }
 
 suspend fun CoreJob.run(): Outcome = cancellable { run(it) }

@@ -300,8 +300,8 @@ public sealed partial class App : Application, IUserInterface
         return window.Dialogs.Ask(question, cancellation);
     }
 
-    public Task<ModeEdit?> AskForPermissions(string title, ModeEdit edit, Connection? connection) =>
-        WindowFor(connection).Dialogs.Show(show => PermissionsDialog.Show(title, edit, show), null, default);
+    public Task<ModeEdit?> ShowProperties(FileProperties properties, Connection? connection) =>
+        WindowFor(connection).Dialogs.Show(show => PropertiesDialog.Show(properties, show), null, default);
 
     public async Task<string?> AskWhereToSave(string name, Connection? connection)
     {
