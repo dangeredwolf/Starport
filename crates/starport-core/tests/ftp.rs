@@ -3,18 +3,22 @@
 mod common;
 
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     net::Ipv4Addr,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering::SeqCst},
+    },
 };
 
 use common::*;
 use starport_core::{
     EntryKind, ErrorKind, Exchange, Existing, Ledger, Session, Site, download_tree,
     ftp::{FtpConnector, FtpTarget, Security},
+    upload_tree,
 };
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     net::{TcpListener, TcpStream},
 };
 
@@ -166,6 +170,19 @@ impl State {
                     }
                     data.shutdown().await?;
                     "226 done".into()
+                }
+                "RETR" if path == DATED => {
+                    let exists = self.changed.lock().unwrap().is_some();
+                    if !exists {
+                        passive.take();
+                        "550 no such file".into()
+                    } else {
+                        let (mut data, _) = passive.take().unwrap().accept().await?;
+                        write.write_all(b"150 here it comes\r\n").await?;
+                        data.write_all(b"12345678").await?;
+                        data.shutdown().await?;
+                        "226 done".into()
+                    }
                 }
                 _ => "502 what?".into(),
             };
@@ -325,10 +342,493 @@ async fn changes_show_whatever_time_zone_listings_are_in() {
     assert_eq!(error.kind, ErrorKind::RemoteChanged);
     let sent = exchange.send(1, &sites[0], &sites[1], &listed, None, |_| {}).await;
     assert_eq!(sent.unwrap_err().kind, ErrorKind::RemoteChanged);
-    assert_eq!(server.count("DELE") + server.count("RETR"), 0);
+    assert_eq!(server.count("DELE"), 0);
+    assert!(!local.path().join("file").exists());
 
     change(1);
     assert!(server.count("MDTM") > 0, "nothing was more precise than the listing");
     exchange.remove_file(0, &sites[0], &known).await.unwrap();
     assert!(server.state.changed.lock().unwrap().is_none());
+}
+
+/// Minimal in-memory FTP server with files, folders, and an optional connection limit.
+struct FileServer {
+    port: u16,
+    state: Arc<FileState>,
+}
+
+struct FileState {
+    folders: Mutex<BTreeSet<String>>,
+    files: Mutex<BTreeMap<String, Vec<u8>>>,
+    /// Dangling symlinks (`path -> target`) visible in `LIST` / `MLST`, missed by `SIZE` / `CWD`.
+    dangling_links: Mutex<BTreeMap<String, String>>,
+    commands: Mutex<Vec<String>>,
+    active: AtomicUsize,
+    max_connections: usize,
+    has_facts: bool,
+    vsftpd: bool,
+    /// Optional `(path, bytes)` injected into `files` the moment its parent folder is created via
+    /// `MKD`, simulating another writer placing a file in a freshly created directory.
+    inject_on_mkd: Mutex<Option<(String, Vec<u8>)>>,
+    /// When set, the next `RETR` truncates its payload to this many bytes before replying `226`.
+    truncate_next_retr: Mutex<Option<usize>>,
+}
+
+impl FileServer {
+    async fn start(max_connections: usize, has_facts: bool) -> Self {
+        Self::start_with(max_connections, has_facts, false).await
+    }
+
+    async fn start_with(max_connections: usize, has_facts: bool, vsftpd: bool) -> Self {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let folders = ["/", "/home", HOME].into_iter().map(ToString::to_string).collect();
+        let state = Arc::new(FileState {
+            folders: Mutex::new(folders),
+            files: Mutex::default(),
+            dangling_links: Mutex::default(),
+            commands: Mutex::default(),
+            active: AtomicUsize::new(0),
+            max_connections,
+            has_facts,
+            vsftpd,
+            inject_on_mkd: Mutex::default(),
+            truncate_next_retr: Mutex::default(),
+        });
+        let shared = state.clone();
+        tokio::spawn(async move {
+            while let Ok((stream, _)) = listener.accept().await {
+                let state = shared.clone();
+                tokio::spawn(async move {
+                    let prev = state.active.fetch_add(1, SeqCst);
+                    struct DropActive(Arc<FileState>);
+                    impl Drop for DropActive {
+                        fn drop(&mut self) {
+                            self.0.active.fetch_sub(1, SeqCst);
+                        }
+                    }
+                    let _guard = DropActive(state.clone());
+                    let _ = state.serve(stream, prev >= state.max_connections).await;
+                });
+            }
+        });
+        Self { port, state }
+    }
+
+    fn session(&self) -> Session {
+        let target = FtpTarget {
+            host: "127.0.0.1".into(),
+            port: Some(self.port),
+            user: None,
+            security: Security::None,
+        };
+        Session::batch(FtpConnector::new(target, Script::silent()).unwrap(), 4)
+    }
+
+    fn count(&self, verb: &str) -> usize {
+        self.state
+            .commands
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|line| line.split(' ').next() == Some(verb))
+            .count()
+    }
+}
+
+impl FileState {
+    async fn serve(&self, mut stream: TcpStream, refuse: bool) -> std::io::Result<()> {
+        if refuse {
+            return stream.write_all(b"421 Too many connections from this IP\r\n").await;
+        }
+        let (read, mut write) = stream.into_split();
+        let mut lines = BufReader::new(read).lines();
+        let mut current = HOME.to_owned();
+        let mut passive: Option<TcpListener> = None;
+        let mut rename_from: Option<String> = None;
+        let greeting =
+            if self.vsftpd { b"220 (vsFTPd 3.0.5)\r\n".as_slice() } else { b"220 hello\r\n" };
+        write.write_all(greeting).await?;
+        while let Some(line) = lines.next_line().await? {
+            self.commands.lock().unwrap().push(line.clone());
+            let (verb, argument) = line.split_once(' ').unwrap_or((&line, ""));
+            let path = absolute(&current, argument);
+            let reply = match verb {
+                "USER" => "331 go on".into(),
+                "PASS" => "230 welcome".into(),
+                "FEAT" if self.has_facts => {
+                    "211-features\r\n MLST type*;size*;\r\n EPSV\r\n SIZE\r\n211 end".into()
+                }
+                "FEAT" => "211-features\r\n EPSV\r\n SIZE\r\n211 end".into(),
+                "OPTS" | "TYPE" | "NOOP" => "200 fine".into(),
+                "PWD" => format!("257 \"{current}\" is where you are"),
+                "SIZE" => match self.files.lock().unwrap().get(&path) {
+                    Some(data) => format!("213 {}", data.len()),
+                    None => "550 Could not get file size.".into(),
+                },
+                "CWD" => {
+                    if self.folders.lock().unwrap().contains(&path) {
+                        current = path;
+                        "250 fine".into()
+                    } else {
+                        "550 no such folder".into()
+                    }
+                }
+                "MKD" => {
+                    let mut folders = self.folders.lock().unwrap();
+                    let file_exists = self.files.lock().unwrap().contains_key(&path);
+                    if folders.contains(&path) || file_exists {
+                        "550 file exists".into()
+                    } else {
+                        folders.insert(path.clone());
+                        if let Some((injected, bytes)) = self.inject_on_mkd.lock().unwrap().clone()
+                            && injected.rsplit_once('/').map(|(p, _)| p) == Some(path.as_str())
+                        {
+                            self.files.lock().unwrap().insert(injected, bytes);
+                        }
+                        format!("257 \"{path}\" created")
+                    }
+                }
+                "DELE" => match self.files.lock().unwrap().remove(&path) {
+                    Some(_) => "250 deleted".into(),
+                    None => "550 no such file".into(),
+                },
+                "RNFR" => {
+                    if self.files.lock().unwrap().contains_key(&path) {
+                        rename_from = Some(path);
+                        "350 ready".into()
+                    } else {
+                        "550 no such file".into()
+                    }
+                }
+                "RNTO" => match rename_from.take() {
+                    Some(from) => {
+                        let mut files = self.files.lock().unwrap();
+                        if let Some(data) = files.remove(&from) {
+                            files.insert(path, data);
+                            "250 renamed".into()
+                        } else {
+                            "550 no such file".into()
+                        }
+                    }
+                    None => "503 need RNFR".into(),
+                },
+                "MLST" if self.has_facts => {
+                    if self.folders.lock().unwrap().contains(&path) {
+                        let name = path.rsplit('/').next().unwrap_or("");
+                        format!("250-Listing\r\n type=dir; {name}\r\n250 End")
+                    } else if let Some(data) = self.files.lock().unwrap().get(&path) {
+                        let name = path.rsplit('/').next().unwrap_or("");
+                        format!("250-Listing\r\n type=file;size={}; {name}\r\n250 End", data.len())
+                    } else {
+                        "550 no such file".into()
+                    }
+                }
+                "EPSV" => {
+                    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
+                    let port = listener.local_addr()?.port();
+                    passive = Some(listener);
+                    format!("229 go ahead (|||{port}|)")
+                }
+                "STOR" => {
+                    let (mut data, _) = passive.take().unwrap().accept().await?;
+                    write.write_all(b"150 ok\r\n").await?;
+                    let mut buf = Vec::new();
+                    data.read_to_end(&mut buf).await?;
+                    self.files.lock().unwrap().insert(path, buf);
+                    "226 done".into()
+                }
+                "RETR" => {
+                    let body = self.files.lock().unwrap().get(&path).cloned();
+                    match body {
+                        Some(body) => {
+                            let (mut data, _) = passive.take().unwrap().accept().await?;
+                            write.write_all(b"150 ok\r\n").await?;
+                            let send = match self.truncate_next_retr.lock().unwrap().take() {
+                                Some(limit) => &body[..limit.min(body.len())],
+                                None => &body[..],
+                            };
+                            data.write_all(send).await?;
+                            data.shutdown().await?;
+                            "226 done".into()
+                        }
+                        None => {
+                            passive.take();
+                            "550 no such file".into()
+                        }
+                    }
+                }
+                "MLSD" | "LIST" => {
+                    let (mut data, _) = passive.take().unwrap().accept().await?;
+                    write.write_all(b"150 ok\r\n").await?;
+                    let listing = self.listing(&current, verb);
+                    data.write_all(listing.as_bytes()).await?;
+                    data.shutdown().await?;
+                    "226 done".into()
+                }
+                _ => "502 what?".into(),
+            };
+            write.write_all(format!("{reply}\r\n").as_bytes()).await?;
+        }
+        Ok(())
+    }
+
+    fn listing(&self, folder: &str, verb: &str) -> String {
+        fn child_of<'a>(folder: &str, path: &'a str) -> Option<&'a str> {
+            let (parent, name) = path.rsplit_once('/')?;
+            let parent = if parent.is_empty() { "/" } else { parent };
+            (parent == folder && !name.is_empty()).then_some(name)
+        }
+        let mut out = String::new();
+        for path in self.folders.lock().unwrap().iter() {
+            if let Some(name) = child_of(folder, path) {
+                if verb == "MLSD" {
+                    out.push_str(&format!("type=dir; {name}\r\n"));
+                } else {
+                    out.push_str(&format!("drwxr-xr-x 2 alice alice 4096 Jan 01 2024 {name}\r\n"));
+                }
+            }
+        }
+        for (path, data) in self.files.lock().unwrap().iter() {
+            if let Some(name) = child_of(folder, path) {
+                if verb == "MLSD" {
+                    out.push_str(&format!("type=file;size={}; {name}\r\n", data.len()));
+                } else {
+                    out.push_str(&format!(
+                        "-rw-r--r-- 1 alice alice {} Jan 01 2024 {name}\r\n",
+                        data.len()
+                    ));
+                }
+            }
+        }
+        for (path, target) in self.dangling_links.lock().unwrap().iter() {
+            if let Some(name) = child_of(folder, path) {
+                if verb == "MLSD" {
+                    out.push_str(&format!("type=OS.unix=slink:; {name}\r\n"));
+                } else {
+                    out.push_str(&format!(
+                        "lrwxrwxrwx 1 alice alice 8 Jan 01 2024 {name} -> {target}\r\n"
+                    ));
+                }
+            }
+        }
+        out
+    }
+}
+
+#[tokio::test]
+async fn bulk_pool_caps_concurrency_when_server_refuses_extra_logins() {
+    let server = FileServer::start(2, true).await;
+    let session = server.session();
+    let local = tempfile::tempdir().unwrap();
+    let tree = local.path().join("tree");
+    for d in 0..4 {
+        let dir = tree.join(d.to_string());
+        std::fs::create_dir_all(&dir).unwrap();
+        for f in 0..4 {
+            std::fs::write(dir.join(format!("f{f}.bin")), noise(4096 + d * 100 + f)).unwrap();
+        }
+    }
+    let (uploaded, problems) =
+        upload_tree(&session, &tree, &HOME.into(), Existing::Fail, &Ledger::default())
+            .await
+            .unwrap();
+    assert!(problems.is_empty(), "{problems:?}");
+
+    let downloaded = local.path().join("downloaded");
+    let (_, problems) =
+        download_tree(&session, &uploaded, &downloaded, Existing::Fail, &Ledger::default())
+            .await
+            .unwrap();
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(contents(&downloaded), contents(&tree));
+}
+
+#[tokio::test]
+async fn bulk_upload_checks_existence_without_listing_and_protects_existing_files() {
+    let server = FileServer::start_with(8, false, true).await;
+    // Simulate another writer placing a file in a freshly created folder right after `MKD`.
+    let injected = "/home/alice/site/sub/0.txt";
+    *server.state.inject_on_mkd.lock().unwrap() = Some((injected.into(), b"concurrent".to_vec()));
+    let session = server.session();
+    let local = tempfile::tempdir().unwrap();
+    let tree = local.path().join("site");
+    std::fs::create_dir_all(tree.join("sub")).unwrap();
+    for i in 0..8 {
+        std::fs::write(tree.join(format!("sub/{i}.txt")), format!("payload-{i}")).unwrap();
+    }
+    let (_, problems) =
+        upload_tree(&session, &tree, &HOME.into(), Existing::Fail, &Ledger::default())
+            .await
+            .unwrap();
+    // The concurrently created file in the fresh folder must be rejected and never overwritten.
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(problems[0].error.kind, ErrorKind::AlreadyExists);
+    assert_eq!(server.state.files.lock().unwrap().get(injected).unwrap(), b"concurrent");
+    // The 7 absent files probed via control-only SIZE+CWD and uploaded directly with STOR.
+    assert_eq!(server.count("STOR"), 7);
+
+    // Merging into the existing folder with KeepBoth must never overwrite what is already there.
+    *server.state.inject_on_mkd.lock().unwrap() = None;
+    let kept = "/home/alice/site/sub/1.txt";
+    server.state.files.lock().unwrap().insert(kept.into(), b"original".to_vec());
+    let (_, problems) =
+        upload_tree(&session, &tree, &HOME.into(), Existing::KeepBoth, &Ledger::default())
+            .await
+            .unwrap();
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(server.state.files.lock().unwrap().get(kept).unwrap(), b"original");
+}
+
+#[tokio::test]
+async fn bulk_upload_defers_large_files_on_single_connection_server() {
+    let server = FileServer::start(1, true).await;
+    let session = server.session();
+    let local = tempfile::tempdir().unwrap();
+    let tree = local.path().join("large_tree");
+    std::fs::create_dir_all(&tree).unwrap();
+    let payload = noise(300 * 1024);
+    std::fs::write(tree.join("big.bin"), &payload).unwrap();
+
+    let (uploaded, problems) =
+        upload_tree(&session, &tree, &HOME.into(), Existing::Fail, &Ledger::default())
+            .await
+            .unwrap();
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(
+        server.state.files.lock().unwrap().get(&format!("{uploaded}/big.bin")).unwrap(),
+        &payload
+    );
+}
+
+#[tokio::test]
+async fn bulk_download_rejects_short_retr_and_refreshes_from_server() {
+    let server = FileServer::start(4, true).await;
+    let payload = noise(8192);
+    server.state.folders.lock().unwrap().insert("/home/alice/bundle".into());
+    server
+        .state
+        .files
+        .lock()
+        .unwrap()
+        .insert("/home/alice/bundle/data.bin".into(), payload.clone());
+    *server.state.truncate_next_retr.lock().unwrap() = Some(4096);
+
+    let session = server.session();
+    let local = tempfile::tempdir().unwrap();
+    let downloaded = local.path().join("bundle");
+    let (_, problems) = download_tree(
+        &session,
+        &"/home/alice/bundle".into(),
+        &downloaded,
+        Existing::Fail,
+        &Ledger::default(),
+    )
+    .await
+    .unwrap();
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(std::fs::read(downloaded.join("data.bin")).unwrap(), payload);
+    assert!(server.count("RETR") >= 2, "short RETR must not be saved as complete");
+}
+
+#[tokio::test]
+async fn bulk_upload_protects_dangling_symlink_in_existing_vsftpd_folder() {
+    let server = FileServer::start_with(4, false, true).await;
+    server.state.folders.lock().unwrap().insert("/home/alice/existing".into());
+    server
+        .state
+        .dangling_links
+        .lock()
+        .unwrap()
+        .insert("/home/alice/existing/link.txt".into(), "nowhere.txt".into());
+
+    let session = server.session();
+    let local = tempfile::tempdir().unwrap();
+    let payload = b"should-not-write";
+    let local_file = local.path().join("link.txt");
+    std::fs::write(&local_file, payload).unwrap();
+
+    // Uploading into an existing folder with KeepBoth must see the dangling link via `LIST` and
+    // place the file under a free sibling name instead of writing through the link.
+    let (_, problems) = upload_tree(
+        &session,
+        &local_file,
+        &"/home/alice/existing".into(),
+        Existing::KeepBoth,
+        &Ledger::default(),
+    )
+    .await
+    .unwrap();
+    assert!(problems.is_empty(), "{problems:?}");
+    assert!(
+        !server.state.files.lock().unwrap().contains_key("/home/alice/existing/link.txt"),
+        "must not write through a dangling symlink"
+    );
+    assert_eq!(
+        server.state.files.lock().unwrap().get("/home/alice/existing/link 2.txt").unwrap(),
+        payload
+    );
+
+    // `FtpBulk::write_small(..., Onto::Nothing)` (used by Exchange/sync) in an existing vsftpd
+    // folder must also detect the dangling symlink via `LIST` and fail with AlreadyExists.
+    let sites = [
+        Site::Here(local.path().to_owned()),
+        Site::There(session.clone(), "/home/alice/existing".into()),
+    ];
+    let exchange = Exchange::open([&sites[0], &sites[1]]).await.unwrap();
+    let meta = std::fs::metadata(&local_file).unwrap();
+    let known = starport_core::Metadata {
+        size: Some(meta.len()),
+        modified: meta.modified().ok(),
+        ..starport_core::Metadata::new(EntryKind::File)
+    };
+    let from = Site::Here(local_file);
+    let to = Site::There(session, "/home/alice/existing/link.txt".into());
+    let err = exchange.send(1, &from, &to, &known, None, |_| {}).await.unwrap_err();
+    assert_eq!(err.kind, ErrorKind::AlreadyExists);
+    assert!(!server.state.files.lock().unwrap().contains_key("/home/alice/existing/link.txt"));
+}
+
+#[tokio::test]
+async fn bulk_pool_stays_active_in_exchange_when_server_allows_spare_connections() {
+    let server = FileServer::start(4, true).await;
+    server.state.folders.lock().unwrap().insert("/home/alice/sync".into());
+    let local = tempfile::tempdir().unwrap();
+    let payload = b"synced-via-bulk";
+    let local_file = local.path().join("a.txt");
+    std::fs::write(&local_file, payload).unwrap();
+    let meta = std::fs::metadata(&local_file).unwrap();
+    let known = starport_core::Metadata {
+        size: Some(meta.len()),
+        modified: meta.modified().ok(),
+        ..starport_core::Metadata::new(EntryKind::File)
+    };
+
+    let session = server.session();
+    let sites = [
+        Site::Here(local.path().to_owned()),
+        Site::There(session.clone(), "/home/alice/sync".into()),
+    ];
+    let exchange = Exchange::open([&sites[0], &sites[1]]).await.unwrap();
+    let from = Site::Here(local_file);
+    let to = Site::There(session, "/home/alice/sync/a.txt".into());
+    exchange.send(1, &from, &to, &known, None, |_| {}).await.unwrap();
+    assert_eq!(server.state.files.lock().unwrap().get("/home/alice/sync/a.txt").unwrap(), payload);
+    // Bulk upload writes directly via STOR instead of temp+rename (RNFR).
+    assert_eq!(server.count("RNFR"), 0);
+    assert_eq!(server.count("STOR"), 1);
+
+    // On a single-connection server, `is_crowded()` reports true so Exchange drops the bulk pool
+    // and still completes cleanly via regular streaming leases.
+    let single = FileServer::start(1, true).await;
+    single.state.folders.lock().unwrap().insert("/home/alice/sync".into());
+    let single_session = single.session();
+    let single_sites = [
+        Site::Here(local.path().to_owned()),
+        Site::There(single_session.clone(), "/home/alice/sync".into()),
+    ];
+    let single_exchange = Exchange::open([&single_sites[0], &single_sites[1]]).await.unwrap();
+    let single_to = Site::There(single_session, "/home/alice/sync/a.txt".into());
+    single_exchange.send(1, &from, &single_to, &known, None, |_| {}).await.unwrap();
+    assert_eq!(single.state.files.lock().unwrap().get("/home/alice/sync/a.txt").unwrap(), payload);
 }

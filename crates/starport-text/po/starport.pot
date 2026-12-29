@@ -4680,6 +4680,30 @@ msgstr ""
 msgid "{path}: the folder is not empty"
 msgstr ""
 
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "creating a folder"
+msgstr ""
+
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "deleting a file"
+msgstr ""
+
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "deleting a folder"
+msgstr ""
+
+#: crates/starport-core/src/ftp/bulk.rs
+#: crates/starport-core/src/session.rs
+#: crates/starport-core/src/sftp/bulk.rs
+msgid "looking up a file"
+msgstr ""
+
 #: crates/starport-core/src/ftp/mod.rs
 #, python-brace-format
 msgid "FTP cannot handle line breaks in names: {path}"
@@ -4707,6 +4731,22 @@ msgid "couldn't set up encryption with {host}: {reason}"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+msgid "downloading"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+msgid "finishing the download"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
 msgid "home"
 msgstr ""
 
@@ -4726,6 +4766,15 @@ msgid "opening a folder"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/stream.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/transfer/source.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "opening the file"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
 msgid "server"
 msgstr ""
 
@@ -4740,6 +4789,12 @@ msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
 msgid "transfer"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer/upload.rs
+msgid "uploading"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
@@ -4762,6 +4817,21 @@ msgstr ""
 #: crates/starport-core/src/ftp/mod.rs
 #, python-brace-format
 msgid "{host} refused another connection: {response}"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/s3/bulk.rs
+#: crates/starport-core/src/sftp/bulk.rs
+#: crates/starport-core/src/transfer/download.rs
+#: crates/starport-core/src/vault/tree.rs
+#, python-brace-format
+msgid "{path} is larger than {limit} bytes"
+msgstr ""
+
+#: crates/starport-core/src/ftp/mod.rs
+#: crates/starport-core/src/tree/download.rs
+#, python-brace-format
+msgid "{path} was changed in the meantime"
 msgstr ""
 
 #: crates/starport-core/src/ftp/mod.rs
@@ -5236,14 +5306,6 @@ msgid "the server stopped after {got} of {expected} bytes"
 msgstr ""
 
 #: crates/starport-core/src/s3/bulk.rs
-#: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/vault/tree.rs
-#, python-brace-format
-msgid "{path} is larger than {limit} bytes"
-msgstr ""
-
-#: crates/starport-core/src/s3/bulk.rs
 #: crates/starport-core/src/s3/mod.rs
 #, python-brace-format
 msgid "{path}: files can only be stored inside of a bucket"
@@ -5515,11 +5577,6 @@ msgid "checking what to delete"
 msgstr ""
 
 #: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "creating a folder"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
 msgid "creating a link"
 msgstr ""
 
@@ -5529,16 +5586,6 @@ msgstr ""
 
 #: crates/starport-core/src/session.rs
 msgid "creating the vault"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "deleting a file"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "deleting a folder"
 msgstr ""
 
 #: crates/starport-core/src/session.rs
@@ -5556,11 +5603,6 @@ msgstr ""
 #: crates/starport-core/src/session.rs
 #: crates/starport-core/src/vault/remote.rs
 msgid "invalid symbolic link target"
-msgstr ""
-
-#: crates/starport-core/src/session.rs
-#: crates/starport-core/src/sftp/bulk.rs
-msgid "looking up a file"
 msgstr ""
 
 #: crates/starport-core/src/session.rs
@@ -5708,20 +5750,6 @@ msgid "couldn't start SFTP"
 msgstr ""
 
 #: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/stream.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/transfer/source.rs
-msgid "downloading"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/stream.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/transfer/source.rs
-msgid "finishing the download"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
 #: crates/starport-core/src/transfer/upload.rs
 msgid "finishing the upload"
 msgstr ""
@@ -5733,14 +5761,6 @@ msgid "looking up the file"
 msgstr ""
 
 #: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/stream.rs
-#: crates/starport-core/src/transfer/download.rs
-#: crates/starport-core/src/transfer/source.rs
-#: crates/starport-core/src/transfer/upload.rs
-msgid "opening the file"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
 #: crates/starport-core/src/transfer/upload.rs
 msgid "preparing the upload"
 msgstr ""
@@ -5748,11 +5768,6 @@ msgstr ""
 #: crates/starport-core/src/sftp/bulk.rs
 #: crates/starport-core/src/transfer/upload.rs
 msgid "replacing the file"
-msgstr ""
-
-#: crates/starport-core/src/sftp/bulk.rs
-#: crates/starport-core/src/transfer/upload.rs
-msgid "uploading"
 msgstr ""
 
 #: crates/starport-core/src/sftp/config.rs
@@ -6311,11 +6326,6 @@ msgstr ""
 #: crates/starport-core/src/tree/copy.rs
 #, python-brace-format
 msgid "{path}: both servers have the same files, and this would copy the folder into itself"
-msgstr ""
-
-#: crates/starport-core/src/tree/download.rs
-#, python-brace-format
-msgid "{path} was changed in the meantime"
 msgstr ""
 
 #: crates/starport-core/src/tree/download.rs

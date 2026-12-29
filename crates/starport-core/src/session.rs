@@ -456,7 +456,10 @@ impl Session {
         // Hand any idle transfer channel back to the connector so the bulk pool can adopt it
         // immediately (and so low `MaxSessions` servers don't collide with an idle SFTP channel).
         if self.shared.connector.has_bulk() {
-            self.shared.transfers.recycle_idle();
+            self.shared.lane(self.data).recycle_idle();
+            if self.shared.connector.shares_idle() && self.data != Purpose::Browsing {
+                self.shared.browsing.recycle_idle();
+            }
         }
         self.shared.connector.open_bulk().await
     }
