@@ -112,17 +112,23 @@ fn separate(items: Vec<Measured>) -> Vec<Measured> {
     items.into_iter().filter(is_apart).collect()
 }
 
+/// What is known from the start, and the folders to look into for the rest.
+fn begin(items: Vec<Measured>) -> (Measurement, Vec<RemotePath>) {
+    // Before leaving any out. A folder counts if something in it was selected along with it.
+    let is_single_folder = matches!(&items[..], [item] if item.kind == EntryKind::Directory);
+    let items = separate(items);
+    let mut sum = Measurement::default();
+    // Nobody would say that it contains itself.
+    if !is_single_folder {
+        items.iter().for_each(|item| sum.add(item.kind, item.size));
+    }
+    let folders = items.into_iter().filter(|item| item.kind == EntryKind::Directory);
+    (sum, folders.map(|item| item.path).collect())
+}
+
 impl Measure {
     pub(crate) fn new(client: &Arc<Client>, items: Vec<Measured>) -> Self {
-        let items = separate(items);
-        let mut sum = Measurement::default();
-        if let [Measured { kind: EntryKind::Directory, .. }] = items.as_slice() {
-            // Nobody would say that it contains itself.
-        } else {
-            items.iter().for_each(|item| sum.add(item.kind, item.size));
-        }
-        let folders = items.into_iter().filter(|item| item.kind == EntryKind::Directory);
-        let folders: Vec<_> = folders.map(|item| item.path).collect();
+        let (mut sum, folders) = begin(items);
         sum.is_running = !folders.is_empty();
         let shared =
             Arc::new(Shared { state: watch::Sender::new(sum.clone()), sum: Mutex::new(sum) });
@@ -191,6 +197,21 @@ mod tests {
         ];
         let expected = items[1..].to_vec();
         assert_eq!(separate(items), expected);
+    }
+
+    #[test]
+    fn only_a_single_folder_does_not_count_itself() {
+        let folder = item("/a", EntryKind::Directory, None);
+        for (inside, expected) in [
+            (vec![], 0),
+            (vec![item("/a/b", EntryKind::Directory, None)], 1),
+            (vec![item("/a/c", EntryKind::File, Some(1))], 1),
+        ] {
+            let (sum, folders) = begin([vec![folder.clone()], inside].concat());
+            // What is inside is counted once it is found there.
+            assert_eq!((sum.folders, sum.files, sum.bytes), (expected, 0, 0));
+            assert_eq!(folders, ["/a".into()]);
+        }
     }
 
     #[test]

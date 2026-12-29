@@ -817,9 +817,11 @@ final class FileListViewController: NSViewController {
             }
             guard let self else { return }
             let measure = connection.session.measure(files)
-            let info = InfoAlert(files, edit: modes, problem: problem, totals: measure.state())
+            let totals = measure.state()
+            let info = InfoAlert(files, edit: modes, problem: problem, totals: totals)
             let following = Task {
-                var state = measure.state()
+                // From what is shown, as it may be done by the time this starts.
+                var state = totals
                 while state.isRunning, let newer = try? await measure.changed(after: state) {
                     state = newer
                     info.show(state)
