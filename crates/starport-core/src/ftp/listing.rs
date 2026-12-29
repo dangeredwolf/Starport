@@ -118,7 +118,10 @@ pub fn parse_list(line: &[u8]) -> Option<Entry> {
     if trimmed.is_empty() || trimmed.starts_with(b"total ") {
         return None;
     }
-    if let Some(entry) = parse_posix(line).or_else(|| parse_dos(line)) {
+    if let Some(entry) = parse_posix_entry(line) {
+        return (!matches!(entry.name.as_slice(), b"." | b"..")).then_some(entry);
+    }
+    if let Some(entry) = parse_dos(line) {
         return Some(entry);
     }
     tracing::warn!(line = %String::from_utf8_lossy(line), "cannot read a line of the listing");
@@ -165,11 +168,6 @@ fn parse_month(token: &[u8]) -> Option<i8> {
         b"dec" => 12,
         _ => return None,
     })
-}
-
-/// Parses a Unix `ls -l` line while keeping raw file name bytes intact.
-fn parse_posix(line: &[u8]) -> Option<Entry> {
-    parse_posix_entry(line).filter(|entry| !matches!(entry.name.as_slice(), b"." | b".."))
 }
 
 fn parse_posix_entry(line: &[u8]) -> Option<Entry> {
@@ -464,7 +462,8 @@ mod tests {
 
     #[test]
     fn dates_without_a_year_are_the_last_of_their_kind() {
-        let recent = |now: &str, month, day| recent_time(parse_time(now).unwrap(), month, day, 12, 0);
+        let recent =
+            |now: &str, month, day| recent_time(parse_time(now).unwrap(), month, day, 12, 0);
         assert_eq!(recent("20240601000000", 2, 29), at(1_709_208_000));
         assert_eq!(recent("20250110000000", 2, 29), at(1_709_208_000));
         assert_eq!(recent("20250110000000", 12, 31), at(1_735_646_400));
@@ -483,9 +482,15 @@ mod tests {
         let link = parse_list(b"lrwxrwxrwx 1 user group 4 Nov 5 2020 here -> /there").unwrap();
         assert_eq!((link.name.as_slice(), link.metadata.kind), (&b"here"[..], EntryKind::Symlink));
         let dos = parse_list(b"04-08-14  03:09PM  403   readme.txt").unwrap();
-        assert_eq!((dos.name.as_slice(), dos.metadata.mode, dos.metadata.size), (&b"readme.txt"[..], None, Some(403)));
+        assert_eq!(
+            (dos.name.as_slice(), dos.metadata.mode, dos.metadata.size),
+            (&b"readme.txt"[..], None, Some(403))
+        );
         let dos_dir = parse_list(b"04-08-14  03:09PM  <DIR>   folder name").unwrap();
-        assert_eq!((dos_dir.name.as_slice(), dos_dir.metadata.kind), (&b"folder name"[..], EntryKind::Directory));
+        assert_eq!(
+            (dos_dir.name.as_slice(), dos_dir.metadata.kind),
+            (&b"folder name"[..], EntryKind::Directory)
+        );
         assert_eq!(parse_list(b"total 12"), None);
     }
 
