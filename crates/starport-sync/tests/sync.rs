@@ -6,9 +6,11 @@ mod common;
 
 use std::{
     fs,
+    future::poll_fn,
     os::unix::fs::{PermissionsExt, symlink},
     path::{Path, PathBuf},
     sync::Arc,
+    task::Poll,
     time::{Duration, SystemTime},
 };
 
@@ -341,15 +343,25 @@ async fn what_was_done_is_remembered_if_it_is_interrupted() {
         put(&one, &format!("{number}"), &"x".repeat(300_000), 100);
     }
     let plan = setup.compare().await.unwrap();
-    let some = async {
-        until(|| fs::read_dir(&two).unwrap().count() > 5).await;
-    };
-    tokio::select! {
-        report = setup.apply(&plan) => drop(report.unwrap()),
-        () = some => {}
+    let meter = Meter::default();
+    {
+        let mut applying = std::pin::pin!(apply(&plan, &setup.pair, &meter));
+        // Stop between polls, counting only completed copies, not temporary uploads.
+        poll_fn(|cx| {
+            if let Poll::Ready(result) = applying.as_mut().poll(cx) {
+                panic!("sync finished before interruption: {result:?}");
+            }
+            if meter.read().files_done > 5 { Poll::Ready(()) } else { Poll::Pending }
+        })
+        .await;
     }
+    setup.session.swept().await;
     setup.sync().await;
-    assert_eq!(contents(&one), contents(&two));
+    let expected = names(&one);
+    assert_eq!(names(&two), expected);
+    for name in expected {
+        assert!(fs::read(one.join(&name)).unwrap() == fs::read(two.join(&name)).unwrap(), "{name}");
+    }
     setup.assert_done().await;
 }
 
