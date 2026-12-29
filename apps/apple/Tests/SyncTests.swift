@@ -31,9 +31,11 @@ private final class FakeCloud {
     func put(_ content: Data, id: UUID) { log.append(Event(id: id, content: content)) }
 
     /// Tells `sync` what it does not know yet.
-    func fetch(_ sync: ServerSync, from start: Int) -> Int {
-        let ids = Set(log.dropFirst(start).map(\.id))
-        sync.receive(ids.intersection(self.ids).map(change), removed: Array(ids.subtracting(self.ids)))
+    func fetch(_ sync: ServerSync, from start: Int?) -> Int {
+        let ids = Set(log.dropFirst(start ?? 0).map(\.id))
+        // Those who start from the beginning do not get to know what is gone.
+        let removed = start == nil ? [] : Array(ids.subtracting(self.ids))
+        sync.receive(ids.intersection(self.ids).map(change), removed: removed)
         return log.count
     }
 
@@ -64,7 +66,8 @@ private final class Device {
     private let cloud: FakeCloud
     private(set) var list: ServerList
     private(set) var sync: ServerSync
-    private var position = 0
+    /// Nothing to start from the beginning.
+    private var position: Int?
 
     init(_ cloud: FakeCloud, _ servers: [SavedServer] = []) throws {
         self.cloud = cloud
@@ -80,18 +83,25 @@ private final class Device {
         list = ServerList(folder: folder)
         sync = ServerSync(list: list, folder: folder)
         sync.start()
+        if sync.state.refetch == .running { position = nil }
+    }
+
+    /// Whether there is more to fetch, as it has to start from the beginning.
+    func fetch() -> Bool {
+        let latest = cloud.fetch(sync, from: position)
+        guard !sync.needsSaving else { return false }
+        let startsOver = sync.fetched()
+        position = startsOver ? nil : latest
+        sync.change { $0.isMerged = true }
+        return startsOver
     }
 
     func synchronize() {
-        let latest = cloud.fetch(sync, from: position)
-        if !sync.needsSaving {
-            position = latest
-            sync.change { $0.isMerged = true }
-        }
+        while fetch() {}
         while cloud.send(sync) {}
     }
 
-    func fetchEverything() { position = 0 }
+    func fetchEverything() { position = nil }
 
     func pins(_ server: SavedServer) -> Set<String> { Set(list.pinned(on: server.id).map(\.text)) }
 }
@@ -142,13 +152,13 @@ extension AppTests {
             // Neither has a connection.
             var renamed = web
             renamed.name = "Website"
+            renamed.chosenColor = .purple
             try mac.list.save(renamed)
             mac.list.unpin([RemotePath("/a")], on: web.id)
             try mac.list.pin([RemotePath("/c")], on: web)
             var moved = web
             moved.host = "example.org"
             moved.port = 2222
-            moved.chosenColor = .purple
             try phone.list.save(moved)
             try phone.list.pin([RemotePath("/d")], on: web)
 
@@ -261,7 +271,7 @@ extension AppTests {
             let mac = try Device(cloud, [web])
             mac.synchronize()
             let phone = try Device(cloud)
-            _ = cloud.fetch(phone.sync, from: 0)
+            _ = cloud.fetch(phone.sync, from: nil)
             try phone.list.remove(web.id)
             #expect(phone.sync.pending().removals.isEmpty)
             phone.synchronize()
@@ -422,23 +432,39 @@ extension AppTests {
             let cloud = FakeCloud()
             var red = web
             red.chosenColor = .red
-            let (mac, phone) = (try Device(cloud, [red]), try Device(cloud))
+            let other = SavedServer(host: "example.org")
+            let (mac, phone) = (try Device(cloud, [red, other]), try Device(cloud))
             mac.synchronize()
             phone.synchronize()
-            #expect(!phone.sync.state.isIncomplete)
+            #expect(phone.sync.state.refetch == nil)
 
             // As a version without colors would have left it.
             phone.sync.change { state in
                 state.format = nil
+                state.engine = Data()
                 state.entries[web.id]?.known?.server.iconColor = nil
             }
             try phone.list.save(web)
+            try mac.list.remove(other.id)
+            _ = mac.sync.pending()
+            mac.synchronize()
             phone.restart()
-            #expect(phone.sync.state.isIncomplete, "CloudSync starts over")
-            phone.fetchEverything()
+            #expect(phone.sync.state.refetch == .due)
+
+            // The user is faster than iCloud, which must not lose the color because of that.
+            var renamed = web
+            renamed.name = "Website"
+            try phone.list.save(renamed)
+            #expect(phone.sync.pending().saves.isEmpty && phone.sync.content(web.id) == nil)
+            #expect(phone.fetch() && phone.sync.state.engine == nil)
+            #expect(phone.sync.pending().saves.isEmpty)
+            phone.restart()
+            #expect(phone.sync.state.refetch == .running, "it was interrupted")
             phone.synchronize()
             mac.synchronize()
-            #expect(phone.list.servers == [red] && mac.list.servers == [red])
+            red.name = "Website"
+            #expect(phone.sync.state.refetch == nil)
+            #expect(phone.list.servers == [red] && mac.list.servers == [red], "the other one stays removed")
         }
 
         @Test func removedServersCanBeSavedAgain() throws {

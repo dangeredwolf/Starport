@@ -188,10 +188,11 @@ class AddressTests {
     fun addressesLeadToSavedServers() {
         val servers = InstrumentationRegistry.getInstrumentation().targetContext.app.servers
         val host = "${UUID.randomUUID()}.example.com"
-        val saved = SavedServer(name = "Web", kind = Kind.FTP_TLS, host = host, user = "me")
+        val saved = SavedServer(name = "Web", kind = Kind.FTP_TLS, host = host, user = "me", iconColor = "teal")
         servers.save(saved)
         try {
             val found = servers.serverFor("ftp://${host.uppercase()}:21/www")!!
+            assertEquals("teal", found.iconColor)
             assertEquals(listOf(saved.id, "me", "/www"), found.run { listOf(id, user, folder) })
             assertNotEquals(saved.id, servers.serverFor("ftps://$host:21")?.id)
         } finally {

@@ -211,6 +211,30 @@ impl Form {
                 }
             }
         ));
+        // One that this version does not know stays, unless the user chooses something.
+        self.icon.connect_selected_notify(glib::clone!(
+            #[strong(rename_to = form)]
+            self,
+            move |row| {
+                if !form.is_filling.get() {
+                    let index = (row.selected() as usize).checked_sub(1);
+                    let icon = index.and_then(|index| ICONS.get(index)).map(|icon| icon.id.into());
+                    form.server.borrow_mut().icon = icon;
+                }
+            }
+        ));
+        self.icon_color.connect_selected_notify(glib::clone!(
+            #[strong(rename_to = form)]
+            self,
+            move |row| {
+                if !form.is_filling.get() {
+                    let index = (row.selected() as usize).checked_sub(1);
+                    let color =
+                        index.and_then(|index| COLORS.get(index)).map(|color| color.id.into());
+                    form.server.borrow_mut().icon_color = color;
+                }
+            }
+        ));
         // Only split immediately on paste (multi-character insertion with a scheme); typing an
         // address by hand is taken apart on focus loss or submit. Connect to the editable delegate
         // because AdwEntryRow does not re-emit `insert-text` from its internal GtkText.
@@ -472,29 +496,8 @@ impl Form {
             region: Some(text(&self.region)).filter(|region| kind.is_s3() && !region.is_empty()),
             ssh_key: Some(text(&self.ssh_key)).filter(|key| kind == Kind::Sftp && !key.is_empty()),
             through: self.jumps(kind),
-            icon: self.chosen_icon(),
-            icon_color: self.chosen_color(),
-        }
-    }
-
-    fn chosen_icon(&self) -> Option<String> {
-        match (self.icon.selected() as usize).checked_sub(1) {
-            Some(index) => ICONS.get(index).map(|icon| icon.id.into()),
-            // One that this version does not know stays, as nobody has seen it here.
-            None => {
-                let server = self.server.borrow();
-                server.icon.clone().filter(|_| ServerIcon::of(&server).is_none())
-            }
-        }
-    }
-
-    fn chosen_color(&self) -> Option<String> {
-        match (self.icon_color.selected() as usize).checked_sub(1) {
-            Some(index) => COLORS.get(index).map(|color| color.id.into()),
-            None => {
-                let server = self.server.borrow();
-                server.icon_color.clone().filter(|_| ServerColor::of(&server).is_none())
-            }
+            icon: self.server.borrow().icon.clone(),
+            icon_color: self.server.borrow().icon_color.clone(),
         }
     }
 }
@@ -529,6 +532,12 @@ pub(crate) fn test_icon(app: &App) {
     assert_eq!(form.read().icon.as_deref(), Some("spaceship"));
     assert_eq!(form.icon_color.selected(), 0);
     assert_eq!(form.read().icon_color.as_deref(), Some("ultraviolet"));
+    // Choosing something and then the usual one again gets rid of it.
+    for index in [1, 0] {
+        form.icon.set_selected(index);
+        form.icon_color.set_selected(index);
+    }
+    assert_eq!((form.read().icon, form.read().icon_color), (None, None));
 }
 
 #[cfg(test)]

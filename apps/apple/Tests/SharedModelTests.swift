@@ -259,6 +259,7 @@ struct AddressTests {
         try list.save(draft.server)
         #expect(ServerList(folder: folder).servers.first?.symbol == ServerIcon.music.symbol)
         #expect(list.server(for: URL(string: "sftp://example.com/www")!)?.chosenIcon == .music)
+        #expect(list.server(for: URL(string: "sftp://example.com/www")!)?.chosenColor == .teal)
         #expect(ServerList(folder: folder).servers.first?.chosenColor == .teal)
 
         // From a newer version.

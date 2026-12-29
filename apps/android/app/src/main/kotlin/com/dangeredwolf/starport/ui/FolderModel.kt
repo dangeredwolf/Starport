@@ -29,11 +29,17 @@ import kotlinx.coroutines.withContext
 
 class FolderModel(
     private val app: AppModel,
-    val server: SavedServer,
+    initial: SavedServer,
     path: ServerPath?,
     private val start: String? = null,
     initialHighlight: ServerPath? = null,
 ) : ViewModel() {
+    /** Its name and the like may change while it is in use. */
+    var server: SavedServer by mutableStateOf(
+        app.servers[initial.id]?.takeIf { it.isSameConnection(initial) } ?: initial
+    )
+        private set
+
     /** Unknown until connected, if the server decides where to start. */
     var path: ServerPath? by mutableStateOf(path)
         private set
@@ -88,6 +94,11 @@ class FolderModel(
 
     init {
         load()
+        viewModelScope.launch {
+            app.servers.servers.collect { servers ->
+                servers.firstOrNull { it.id == server.id && it.isSameConnection(server) }?.let { server = it }
+            }
+        }
         viewModelScope.launch {
             app.connections.changes.collect { change ->
                 if (change is Change.Folder && change.folder == this@FolderModel.path && change.server.isSameConnection(server)) {

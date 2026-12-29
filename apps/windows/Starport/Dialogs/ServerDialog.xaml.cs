@@ -64,6 +64,16 @@ public sealed partial class ServerDialog : ContentDialog
         {
             if (!isFilling && Encryption.SelectedIndex >= 0) KindChanged();
         };
+        // One that this version does not know stays, unless the user chooses something. Filling the form does not.
+        Symbol.SelectionChanged += (_, _) =>
+        {
+            if (Symbol.SelectedItem is ServerIcon icon && icon != ServerIcon.Of(server)) server = server with { Icon = icon.Id };
+        };
+        SymbolColor.SelectionChanged += (_, _) =>
+        {
+            if (SymbolColor.SelectedItem is ServerColor color && color != ServerColor.Of(server))
+                server = server with { IconColor = color.Id };
+        };
         Host.TextChanged += (_, _) =>
         {
             TakeAddress();
@@ -266,9 +276,6 @@ public sealed partial class ServerDialog : ContentDialog
                 Region = Kind.IsS3() && region.Length > 0 ? region : null,
                 SshKey = Kind == ServerKind.Sftp && key.Length > 0 ? key : null,
                 Through = SavedJumps.From(Kind.CanJump() ? through.Entered ?? [] : []),
-                // One that this version does not know stays, unless another was chosen.
-                Icon = Symbol.SelectedItem is ServerIcon icon && icon != ServerIcon.Of(server) ? icon.Id : server.Icon,
-                IconColor = SymbolColor.SelectedItem is ServerColor color && color != ServerColor.Of(server) ? color.Id : server.IconColor,
             };
         }
     }

@@ -69,6 +69,7 @@ final class ServerList {
             server.sshKey = known.sshKey
             server.through = known.through
             server.icon = known.icon
+            server.iconColor = known.iconColor
         }
         return server
     }
