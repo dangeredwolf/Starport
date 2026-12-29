@@ -16,7 +16,7 @@
 		B00000000000000000000007 /* StarportCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002 /* StarportCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B00000000000000000000008 /* StarportCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F00000000000000000000002 /* StarportCore.framework */; };
 		B00000000000000000000020 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000020 /* AppIcon.icon */; };
-		B00000000000000000000021 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000021 /* PrivacyInfo.xcprivacy */; };
+		B00000000000000000000021 /* Core/PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F00000000000000000000021 /* Core/PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -98,7 +98,7 @@
 		F00000000000000000000005 /* StarportFiles.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StarportFiles.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F00000000000000000000006 /* StarportShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StarportShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F00000000000000000000020 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = AppIcon.icon; path = ../apple/Icon/AppIcon.icon; sourceTree = SOURCE_ROOT; };
-		F00000000000000000000021 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = Core/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		F00000000000000000000021 /* Core/PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = Core/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -208,7 +208,7 @@
 				E00000000000000000000008 /* Config */,
 				E00000000000000000000009 /* Scripts */,
 				F00000000000000000000020 /* AppIcon.icon */,
-				F00000000000000000000021 /* PrivacyInfo.xcprivacy */,
+				F00000000000000000000021 /* Core/PrivacyInfo.xcprivacy */,
 				E00000000000000000000011 /* Generated */,
 				E00000000000000000000012 /* Products */,
 			);
@@ -400,7 +400,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B00000000000000000000021 /* PrivacyInfo.xcprivacy in Resources */,
+				B00000000000000000000021 /* Core/PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
