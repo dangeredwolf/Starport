@@ -1,99 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ bytes" : {
-
-    },
-    "%@ Info" : {
-
-    },
-    "%lld folders" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld folder"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld folders"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld folders couldn't be opened and are not included." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld folder couldn't be opened and is not included."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld folders couldn't be opened and are not included."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Calculating…" : {
-      "comment" : "The size of a folder"
-    },
-    "Contains" : {
-      "comment" : "Followed by how many files and folders"
-    },
-    "Couldn't show the info of %@" : {
-
-    },
-    "Get Info" : {
-
-    },
-    "Modified" : {
-      "comment" : "When a file was changed"
-    },
-    "The server doesn't say how large %lld files are." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The server doesn't say how large %lld file is."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "The server doesn't say how large %lld files are."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "The size couldn't be calculated: %@" : {
-
-    },
-    "Where" : {
-      "comment" : "The folder that something is in"
-    },
     "“%@”" : {
       "comment" : "The name of a file, folder or server in quotation marks"
     },
@@ -180,6 +87,9 @@
     "%@ (default)" : {
 
     },
+    "%@ bytes" : {
+
+    },
     "%@ file" : {
       "comment" : "Such as “TOML file”"
     },
@@ -187,6 +97,9 @@
 
     },
     "%@ has passwordless sudo enabled." : {
+
+    },
+    "%@ Info" : {
 
     },
     "%@ left" : {
@@ -334,6 +247,50 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld files were changed on both sides and need a decision"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld folders" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folders"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld folders couldn't be opened and are not included." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folder couldn't be opened and is not included."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld folders couldn't be opened and are not included."
                 }
               }
             }
@@ -689,6 +646,9 @@
     "Calculated on the server" : {
 
     },
+    "Calculating…" : {
+      "comment" : "The size of a folder"
+    },
     "Cancel" : {
 
     },
@@ -800,6 +760,9 @@
     "Connecting to “%@”…" : {
 
     },
+    "Contains" : {
+      "comment" : "Followed by how many files and folders"
+    },
     "Copied %@ to “%@”" : {
 
     },
@@ -891,6 +854,9 @@
 
     },
     "Couldn't Save the Tunnel" : {
+
+    },
+    "Couldn't show the info of %@" : {
 
     },
     "Couldn't show the original of “%@”" : {
@@ -1019,10 +985,10 @@
     "Downloading %@" : {
 
     },
-    "Downloading…" : {
+    "Downloading to calculate the hash…" : {
 
     },
-    "Downloading to calculate the hash…" : {
+    "Downloading…" : {
 
     },
     "Edit" : {
@@ -1168,6 +1134,9 @@
     "General" : {
 
     },
+    "Get Info" : {
+
+    },
     "Gets a file from a server." : {
 
     },
@@ -1219,13 +1188,13 @@
     "Icon" : {
 
     },
-    "Icon:" : {
-
-    },
     "Icon Color" : {
 
     },
     "Icon color:" : {
+
+    },
+    "Icon:" : {
 
     },
     "If a file exists:" : {
@@ -1384,11 +1353,17 @@
     "Minimize" : {
 
     },
+    "Minimize to Transfers" : {
+
+    },
     "Mirror to %@" : {
 
     },
     "Mixed" : {
 
+    },
+    "Modified" : {
+      "comment" : "When a file was changed"
     },
     "Mount and Open in Finder" : {
 
@@ -1855,6 +1830,9 @@
     "Show Starport in the menu bar" : {
 
     },
+    "Show Synchronization" : {
+
+    },
     "Shows the files on a server in Starport." : {
 
     },
@@ -2041,7 +2019,32 @@
     "The search was interrupted: %@" : {
 
     },
+    "The server doesn't say how large %lld files are." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The server doesn't say how large %lld file is."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The server doesn't say how large %lld files are."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "The server must support SMB 3 encryption." : {
+
+    },
+    "The size couldn't be calculated: %@" : {
 
     },
     "There are no bookmarks of %@ in this folder." : {
@@ -2257,6 +2260,9 @@
     },
     "When connecting:" : {
 
+    },
+    "Where" : {
+      "comment" : "The folder that something is in"
     },
     "Window" : {
 
