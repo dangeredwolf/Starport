@@ -50,6 +50,10 @@ struct ServerDraft: Equatable {
         get { original.chosenColor }
         set { original.chosenColor = newValue }
     }
+    var isGuarded: Bool {
+        get { original.isGuarded }
+        set { original.isGuarded = newValue }
+    }
     /// The way there.
     var jumps: JumpDraft
 

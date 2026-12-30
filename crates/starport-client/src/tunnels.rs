@@ -7,7 +7,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 use starport_core::{
-    Error, ErrorKind, Forward, ForwardKind, Result, Tunnel, TunnelState, TunnelStatus,
+    Error, ErrorKind, Forward, ForwardKind, Interaction, Result, Tunnel, TunnelState, TunnelStatus,
 };
 use starport_text::text;
 use tokio::sync::watch;
@@ -481,7 +481,11 @@ impl TunnelCenter {
             let mut hops = hops(&tunnel.through, known)?;
             // That is where it ends.
             hops.pop();
-            Ok((address.ssh_target(ssh)?, Authenticator::behind(Scheme::Sftp, hops, prompter)))
+            // With where it ends among those on the way, as that is a saved server as well.
+            let way = Address { jumps: tunnel.through.clone(), ..address.clone() };
+            let needs_presence = way.needs_presence(known);
+            let auth = Authenticator::guarding(Scheme::Sftp, hops, prompter, needs_presence);
+            Ok((address.ssh_target(ssh)?, auth))
         });
         let previous = previous.map(|index| tunnels.running.remove(index));
         let ports = tunnel.forwards.iter().map(|forward| forward.listen_port).collect();
@@ -513,7 +517,10 @@ impl TunnelCenter {
                     return shared.ended(number, TunnelState { status, ..state });
                 }
             };
-            let starting = Tunnel::start(target, tunnel.forwards, auth.clone());
+            let starting = async {
+                auth.admit().await?;
+                Tunnel::start(target, tunnel.forwards, auth.clone()).await
+            };
             let end = match stop.run_until_cancelled(starting).await {
                 None => TunnelState { status: TunnelStatus::Stopped, ..state },
                 Some(Err(error)) => TunnelState { status: TunnelStatus::Failed(error), ..state },

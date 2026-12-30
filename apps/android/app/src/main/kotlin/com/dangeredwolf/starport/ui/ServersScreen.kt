@@ -51,7 +51,8 @@ fun ServersScreen(
     /** `null` for a new one. */
     onEdit: (SavedServer?) -> Unit,
 ) {
-    val app = LocalStage.current.app
+    val stage = LocalStage.current
+    val app = stage.app
     val saved by app.servers.servers.collectAsStateWithLifecycle()
     val connections by app.connections.all.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
@@ -127,8 +128,11 @@ fun ServersScreen(
             onDismiss = { removing = null },
         ) {
             removing = null
-            app.connections[server.id]?.let(app.connections::close)
-            app.servers.remove(server.id)
+            stage.attempt(localized(R.string.could_not_save_the_list_of)) {
+                if (!app.servers.mayChange(server.id, null, app.dialogs)) return@attempt
+                app.connections[server.id]?.let(app.connections::close)
+                app.servers.remove(server.id)
+            }
         }
     }
 }

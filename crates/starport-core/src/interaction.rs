@@ -4,6 +4,8 @@ use async_trait::async_trait;
 use starport_text::text;
 use zeroize::Zeroizing;
 
+use crate::Result;
+
 /// Wiped from memory when dropped.
 pub type Secret = Zeroizing<String>;
 
@@ -13,6 +15,12 @@ pub type Secret = Zeroizing<String>;
 /// No network deadline runs while a question is open.
 #[async_trait]
 pub trait Interaction: Send + Sync {
+    /// Whether to contact the server at all. A [`Session`](crate::Session) wants to know every time before it
+    /// uses the network or a connection that is already there, so this should not take long once it is settled.
+    async fn admit(&self) -> Result<()> {
+        Ok(())
+    }
+
     /// `None` cancels the connection attempt.
     async fn secret(&self, request: SecretRequest) -> Option<Secret>;
 

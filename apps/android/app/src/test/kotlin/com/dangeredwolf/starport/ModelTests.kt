@@ -36,6 +36,18 @@ class SavingTests {
     }
 
     @Test
+    fun protectionIsSaved() {
+        val open = SavedServer(host = "example.com")
+        assertFalse(json.encodeToString(open).contains("requiresPresence"))
+        val guarded = open.copy(requiresPresence = true)
+        assertTrue(json.encodeToString(guarded).contains("\"requiresPresence\": true") ||
+            json.encodeToString(guarded).contains("\"requiresPresence\":true"))
+        assertEquals(guarded, json.decodeFromString<SavedServer>(json.encodeToString(guarded)))
+        assertTrue(guarded.losesGuard(null) && guarded.losesGuard(open))
+        assertFalse(open.losesGuard(null))
+    }
+
+    @Test
     fun serversKeepTheirIcon() {
         val usual = SavedServer(host = "example.com")
         assertFalse(json.encodeToString(usual).contains("icon"))

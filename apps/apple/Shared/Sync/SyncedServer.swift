@@ -11,8 +11,16 @@ nonisolated struct SyncedServer: Codable, Equatable, Sendable {
     /// same, their identities decide.
     var position: Double?
     /// Absent on records written before versioning. A reader that cannot preserve
-    /// every field must leave the record to a newer version.
-    var format: Int? = ServerSync.State.latestFormat
+    /// every field must leave the record to a newer version. So this is just as high as
+    /// what is in there takes, or those would be left out of everything that is new.
+    private(set) var format: Int?
+
+    init(server: SavedServer, pins: [Data], position: Double?) {
+        self.server = server
+        self.pins = pins
+        self.position = position
+        format = server.isGuarded ? 2 : 1
+    }
 
     /// Each device may have pinned them in another order.
     static func == (one: Self, other: Self) -> Bool {
@@ -26,6 +34,7 @@ nonisolated struct SyncedServer: Codable, Equatable, Sendable {
         place.name = ""
         place.icon = nil
         place.iconColor = nil
+        place.isGuarded = false
         return place
     }
 
@@ -38,10 +47,20 @@ nonisolated struct SyncedServer: Codable, Equatable, Sendable {
         merged.server.icon = mine.server.icon == server.icon ? theirs.server.icon : mine.server.icon
         merged.server.iconColor = mine.server.iconColor == server.iconColor
             ? theirs.server.iconColor : mine.server.iconColor
+        merged.server.isGuarded = mine.server.isGuarded == server.isGuarded
+            ? theirs.server.isGuarded : mine.server.isGuarded
         merged.position = mine.position == position ? theirs.position : mine.position
         let unpinned = Set(pins).subtracting(mine.pins)
         merged.pins.removeAll(where: unpinned.contains)
         return merged.pinning(mine.pins.filter { !pins.contains($0) })
+    }
+
+    /// The same when nobody knows who has changed what, which is so for a server that was added on both. Being asked
+    /// once too often is better than not to be asked any more.
+    func joining(_ mine: Self) -> Self {
+        var result = pinning(mine.pins)
+        if mine.server.isGuarded { result.server.isGuarded = true }
+        return result
     }
 
     /// With these as well.

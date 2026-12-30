@@ -474,7 +474,6 @@
     <string name="enclosing_folder">Enclosing folder</string>
     <string name="starport_cannot_open_this_address">Starport cannot open this address.</string>
     <string name="no_server_open">No server open</string>
-    <string name="could_not_save_the_list_of_servers">Couldn\'t save the list of servers. %1$s</string>
 
     <string name="requires_elevated_permissions">%1$s requires elevated permissions.</string>
     <string name="entering_sudo_mode">Entering sudo mode</string>
@@ -551,6 +550,12 @@
     <string name="separate_several_servers_with_commas">Separate several servers with commas.</string>
     <string name="optional">Optional</string>
     <string name="save_server">Save server</string>
+    <string name="require_screen_lock">Require screen lock to connect</string>
+    <string name="require_screen_lock_explanation">Use your fingerprint, face or PIN before connecting. Other apps can\'t browse this server.</string>
+    <string name="connect_to_name">Connect to “%1$s”</string>
+    <string name="change_protection_of">Change how “%1$s” is protected</string>
+    <string name="confirm_that_it_is_you">Confirm that it\'s you</string>
+    <string name="set_up_a_screen_lock_first">Set up a screen lock in the settings of your device first.</string>
     <string name="deleted_key">Deleted key</string>
     <string name="ssh_key">SSH key</string>
     <string name="add_ssh_key_ellipsis">Add SSH key…</string>

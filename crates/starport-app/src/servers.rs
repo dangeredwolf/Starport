@@ -39,6 +39,9 @@ pub struct SavedServer {
     /// The name of the color of the icon, in the same way.
     #[serde(default, rename = "iconColor", skip_serializing_if = "Option::is_none")]
     pub icon_color: Option<String>,
+    /// The user has to confirm that it is them before anything connects to it.
+    #[serde(default, rename = "requiresPresence", skip_serializing_if = "std::ops::Not::not")]
+    pub requires_presence: bool,
 }
 
 impl Default for SavedServer {
@@ -56,6 +59,7 @@ impl Default for SavedServer {
             through: vec![],
             icon: None,
             icon_color: None,
+            requires_presence: false,
         }
     }
 }
@@ -85,7 +89,20 @@ impl SavedServer {
     }
 
     pub(crate) fn known(&self) -> KnownServer {
-        KnownServer { id: self.id.to_string(), title: self.title().into(), address: self.address() }
+        KnownServer {
+            id: self.id.to_string(),
+            title: self.title().into(),
+            address: self.address(),
+            requires_presence: self.requires_presence,
+        }
+    }
+
+    /// Whether anybody could connect without confirming that it is them if this was replaced, or removed if there
+    /// is nothing to replace it with.
+    pub(crate) fn loses_guard(&self, replacement: Option<&Self>) -> bool {
+        self.requires_presence
+            && !replacement
+                .is_some_and(|other| other.requires_presence && other.is_same_connection(self))
     }
 
     /// Whether both lead to the same place, whatever they are called and wherever they start.
@@ -123,6 +140,7 @@ impl SavedServer {
             through: jumps,
             icon: self.icon.clone(),
             icon_color: self.icon_color.clone(),
+            requires_presence: self.requires_presence,
         }
     }
 

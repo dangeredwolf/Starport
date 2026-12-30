@@ -339,6 +339,16 @@ internal sealed class TestInterface : IUserInterface
         }
     }
 
+    /// <summary>What Windows would say about who is there, one after another, and what it was asked for.</summary>
+    public Queue<Presence> Presence { get; } = [];
+    public List<string> PresenceReasons { get; } = [];
+
+    public Task<Presence> ConfirmPresence(string reason, Connection? connection, CancellationToken cancellation = default)
+    {
+        PresenceReasons.Add(reason);
+        return Task.FromResult(Presence.Dequeue());
+    }
+
     /// <summary>What the user is shown, and what they make of it.</summary>
     public Func<FileProperties, Task<ModeEdit?>> Properties { get; set; } = _ => Task.FromResult<ModeEdit?>(null);
 

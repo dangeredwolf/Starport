@@ -99,6 +99,10 @@ msgid "Choose a Private Key"
 msgstr ""
 
 #: apps/linux/src/connect.rs
+msgid "Confirm with your fingerprint or password before connecting"
+msgstr ""
+
+#: apps/linux/src/connect.rs
 msgid "Connect Through"
 msgstr ""
 
@@ -215,6 +219,10 @@ msgstr ""
 
 #: apps/linux/src/connect.rs
 msgid "Region (automatic)"
+msgstr ""
+
+#: apps/linux/src/connect.rs
+msgid "Require _Authentication"
 msgstr ""
 
 #: apps/linux/src/connect.rs
@@ -2449,6 +2457,11 @@ msgid "Command"
 msgstr ""
 
 #: apps/windows/Starport.Model/Connect/Questions.cs
+#, python-brace-format
+msgid "Confirm that it is you to connect to “{title}”."
+msgstr ""
+
+#: apps/windows/Starport.Model/Connect/Questions.cs
 msgid "Connect anyway"
 msgstr ""
 
@@ -2940,6 +2953,24 @@ msgid "{transfers} transfer is still running and will be stopped."
 msgid_plural "{transfers} transfers are still running and will be stopped."
 msgstr[0] ""
 msgstr[1] ""
+
+#: apps/windows/Starport.Model/SharedContext.cs
+#, python-brace-format
+msgid "Confirm that it is you to change how “{title}” is protected."
+msgstr ""
+
+#: apps/windows/Starport.Model/SharedContext.cs
+#, python-brace-format
+msgid "Confirm that it is you to protect “{title}”."
+msgstr ""
+
+#: apps/windows/Starport.Model/SharedContext.cs
+msgid "Set it up in the settings of Windows, under Accounts > Sign-in options, and try again."
+msgstr ""
+
+#: apps/windows/Starport.Model/SharedContext.cs
+msgid "Windows Hello is not available"
+msgstr ""
 
 #: apps/windows/Starport.Model/Shell/DragOut.cs
 #: crates/starport-app/src/transfers.rs
@@ -3905,6 +3936,10 @@ msgid "Region"
 msgstr ""
 
 #: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
+msgid "Require Windows Hello to connect"
+msgstr ""
+
+#: apps/windows/Starport/Dialogs/ServerDialog.xaml.cs
 msgid "Required"
 msgstr ""
 
@@ -4393,6 +4428,10 @@ msgstr ""
 msgid "There is no SSH session for this server."
 msgstr ""
 
+#: crates/starport-app/src/lib.rs
+msgid "This computer has no way to confirm that it is you. That needs polkit, and Starport to be installed from a package."
+msgstr ""
+
 #: crates/starport-app/src/offers.rs
 #, python-brace-format
 msgid "cannot read: {error}"
@@ -4570,6 +4609,14 @@ msgstr ""
 #: crates/starport-app/src/words.rs
 #, python-brace-format
 msgid "{size} kB"
+msgstr ""
+
+#: crates/starport-client/src/auth.rs
+msgid "This server only connects after you confirm that it is you, but this device cannot check that right now. Make sure that a screen lock is set up, and try again."
+msgstr ""
+
+#: crates/starport-client/src/auth.rs
+msgid "this server only connects after you confirm that it is you"
 msgstr ""
 
 #: crates/starport-client/src/bookmarks.rs

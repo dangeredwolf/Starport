@@ -369,15 +369,34 @@ final class BrowserWindowController: NSWindowController {
         split.presentAsSheet(TunnelSheetController(tunnel, tunnels: app.tunnels))
     }
 
+    private func finish(_ server: SavedServer, keep: Bool, isEditing: Bool) {
+        do {
+            if keep { try app.servers.save(server) }
+        } catch {
+            if let window { NSAlert(error: error).beginSheetModal(for: window) }
+        }
+        if !isEditing || browser.location?.server.id == server.id { browser.open(server) }
+    }
+
     private func presentServerSheet(_ sheet: ServerSheetController) {
         sheet.onDone = { [weak self] server, keep in
             guard let self else { return }
-            do {
-                if keep { try app.servers.save(server) }
-            } catch {
-                if let window { NSAlert(error: error).beginSheetModal(for: window) }
+            let isEditing = sheet.isEditing
+            // Nothing to ask about most of the time, and then the list is up to date right away.
+            guard keep, app.servers.asksBeforeChanging(server.id, to: server) else {
+                return finish(server, keep: keep, isEditing: isEditing)
             }
-            if !sheet.isEditing || browser.location?.server.id == server.id { browser.open(server) }
+            Task {
+                do {
+                    guard try await app.servers.mayChange(server.id, to: server, asking: app.dialogs) else {
+                        // With what was entered, which may have been a lot.
+                        return edit(server)
+                    }
+                    finish(server, keep: keep, isEditing: isEditing)
+                } catch {
+                    if let window { await NSAlert(error: error).beginSheetModal(for: window) }
+                }
+            }
         }
         split.presentAsSheet(sheet)
     }

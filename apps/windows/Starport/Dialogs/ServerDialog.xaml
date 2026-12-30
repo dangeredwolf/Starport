@@ -49,6 +49,7 @@
         </ComboBox>
       </Grid>
       <CheckBox x:Name="Keep" IsChecked="True" />
+      <CheckBox x:Name="Guard" />
       <InfoBar x:Name="Note" IsOpen="True" IsClosable="False" />
     </StackPanel>
   </ScrollViewer>

@@ -142,6 +142,21 @@ extension AppTests {
             #expect(sidebar.selectedRow == 3, "what is shown stays selected")
         }
 
+        @Test func onlySavedServersCanBeProtected() async throws {
+            let app = try await app("x")
+            let sheet = ServerSheetController(connectingTo: SavedServer(host: "example.com"), in: app.context.servers)
+            _ = NSWindow(contentViewController: sheet)
+            var results: [Bool] = []
+            sheet.onDone = { server, keep in results.append(server.isGuarded && keep) }
+            sheet.guards.performClick(nil)
+            sheet.done.performClick(nil)
+            sheet.keep.performClick(nil)
+            #expect(!sheet.guards.isEnabled)
+            sheet.onDone = { server, _ in results.append(server.isGuarded) }
+            sheet.done.performClick(nil)
+            #expect(results == [true, false])
+        }
+
         @Test func serversCanHaveOtherIcons() async throws {
             let app = try await app("x")
             let sheet = ServerSheetController(editing: app.saved, in: app.context.servers)

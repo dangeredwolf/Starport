@@ -40,6 +40,11 @@ public interface IUserInterface
     Task<Answer> Ask(Question question, Connection? connection, CancellationToken cancellation = default);
 
     /// <summary>
+    /// Has Windows make sure that it is the owner of the account who is using it, and tell them the reason.
+    /// </summary>
+    Task<Presence> ConfirmPresence(string reason, Connection? connection, CancellationToken cancellation = default);
+
+    /// <summary>
     /// Shows what there is to know about files, until the user has seen it. Returns which permissions they
     /// should have, or <c>null</c> if those should stay as they are.
     /// </summary>

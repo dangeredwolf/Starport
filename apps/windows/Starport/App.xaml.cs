@@ -5,6 +5,7 @@ using Microsoft.Windows.AppLifecycle;
 using Microsoft.Windows.Storage.Pickers;
 using Microsoft.Windows.System.Power;
 using StarportCore;
+using Windows.Security.Credentials.UI;
 
 namespace Starport;
 
@@ -300,6 +301,41 @@ public sealed partial class App : Application, IUserInterface
         var window = WindowFor(connection);
         if (window.Handle != Interop.GetForegroundWindow()) Interop.Flash(window.Handle);
         return window.Dialogs.Ask(question, cancellation);
+    }
+
+    public async Task<Presence> ConfirmPresence(
+        string reason, Connection? connection, CancellationToken cancellation = default)
+    {
+        try
+        {
+            switch (await UserConsentVerifier.CheckAvailabilityAsync())
+            {
+                case UserConsentVerifierAvailability.Available: break;
+                case UserConsentVerifierAvailability.DeviceBusy: return Presence.Declined;
+                default: return Presence.Unavailable;
+            }
+            cancellation.ThrowIfCancellationRequested();
+            // Before Windows 11, it cannot be told which window this is about.
+            var result = await (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)
+                ? UserConsentVerifierInterop.RequestVerificationForWindowAsync(WindowFor(connection).Handle, reason)
+                : UserConsentVerifier.RequestVerificationAsync(reason)).AsTask(cancellation);
+            return result switch
+            {
+                UserConsentVerificationResult.Verified => Presence.Confirmed,
+                UserConsentVerificationResult.DeviceNotPresent or UserConsentVerificationResult.NotConfiguredForUser
+                    or UserConsentVerificationResult.DisabledByPolicy => Presence.Unavailable,
+                _ => Presence.Declined,
+            };
+        }
+        catch (OperationCanceledException)
+        {
+            return Presence.Declined;
+        }
+        catch (Exception error)
+        {
+            Record(error);
+            return Presence.Unavailable;
+        }
     }
 
     public Task<ModeEdit?> ShowProperties(FileProperties properties, Connection? connection) =>

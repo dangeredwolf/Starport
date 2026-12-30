@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use starport_client::Presence;
 use starport_core::RemotePath;
 
 use crate::{Connection, SavedServer, SecretAnswer, Transfer};
@@ -18,6 +19,9 @@ pub trait Host: Send + Sync + 'static {
 
     /// `None` if the user picks nothing, which has the same effect as the last choice.
     async fn choose(&self, question: Question) -> Option<Picked>;
+
+    /// Has the system make sure that it is the owner of the account who is using it.
+    async fn confirm_presence(&self) -> Presence;
 }
 
 #[derive(Clone)]

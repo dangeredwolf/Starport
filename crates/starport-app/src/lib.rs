@@ -50,9 +50,9 @@ pub use servers::SavedServer;
 pub use starport_client::{
     Answer as SecretAnswer, AppSettings, Bookmark, Bookmarks, ClearRule, ClickAction, ConflictRule,
     DriveMode, FileItem, HashProgress, Hashes, Hashing, Item as TransferItem, Jump, JumpChoices,
-    LaunchMode, Measure, Measured, Measurement, ModeEdit, Running, SavedTunnel, Scheme as Kind,
-    Search, SearchState, SecretPurpose, SettingChange, TunnelPhase, TunnelReport, folder_editors,
-    run, terminals,
+    LaunchMode, Measure, Measured, Measurement, ModeEdit, Presence, Running, SavedTunnel,
+    Scheme as Kind, Search, SearchState, SecretPurpose, SettingChange, TunnelPhase, TunnelReport,
+    folder_editors, run, terminals,
 };
 pub use starport_client::{Direction, HistoryRule, MOST_TRANSFERS, Need, Status as Phase};
 pub use starport_sync::{
@@ -175,6 +175,39 @@ impl App {
         lock(&self.0.servers).save(server)?;
         self.servers_changed();
         Ok(())
+    }
+
+    /// To be asked before a server that is in the list is saved with other details, or removed if there are none. If
+    /// this has to do with whether the user must confirm that it is them, they have to do so now. Returns whether
+    /// to go on. Fails if there would be no way to do that later on.
+    pub fn may_change_server(
+        &self,
+        id: uuid::Uuid,
+        replacement: Option<&SavedServer>,
+    ) -> Running<bool> {
+        let current = self.server(id);
+        let is_lost = current.as_ref().is_some_and(|server| server.loses_guard(replacement));
+        let is_new = current.is_some_and(|server| !server.requires_presence)
+            && replacement.is_some_and(|server| server.requires_presence);
+        let app = self.clone();
+        run(async move {
+            if !is_lost && !is_new {
+                return Ok(true);
+            }
+            match app.0.host.confirm_presence().await {
+                Presence::Confirmed => Ok(true),
+                Presence::Declined => Ok(false),
+                // Nobody could connect like that. Without this, there would be no way out of it.
+                Presence::Unavailable if is_lost => Ok(true),
+                Presence::Unavailable => Err(Error::new(
+                    ErrorKind::Unsupported,
+                    text!(
+                        "This computer has no way to confirm that it is you. That needs polkit, and Starport to \
+                         be installed from a package."
+                    ),
+                )),
+            }
+        })
     }
 
     /// What the user has saved in other apps and not here.

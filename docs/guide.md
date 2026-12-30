@@ -36,6 +36,33 @@ how large files and folders are. Folders are added up in the background with eve
 links. You can keep browsing and transferring in the meantime. Folders that you may not open are not included. On
 SFTP, FTP, and NFS you can also change Unix permissions there.
 
+### Confirm that it is you before connecting
+
+For servers with sensitive data, you can have Starport check who is there before it connects. Turn this on when
+you add or edit a saved server. It is off by default.
+
+| System | What it is called | How you confirm |
+| --- | --- | --- |
+| macOS | **Require Touch ID or password to connect** | Touch ID or the password of your Mac account |
+| iPhone and iPad | **Require Face ID**, **Touch ID**, or **Passcode** | Face ID, Touch ID, or the passcode |
+| Windows | **Require Windows Hello to connect** | Face, fingerprint, or PIN, once Windows Hello is set up |
+| Android | **Require screen lock to connect** | Fingerprint, face, PIN, pattern, or password |
+| Linux | **Require Authentication** | Whatever polkit is set up for, such as a fingerprint or your password |
+
+Starport asks once per connection, before it contacts the server. That covers browsing, network drives, transfers,
+and tunnels, and lasts until you disconnect or quit. It also applies if you enter the same server again or use it as
+a jump host. Turning the option off, changing where the server leads, or removing it needs a confirmation too.
+
+- Work without you, such as queued transfers and Shortcuts, waits or fails until you have connected.
+- The server is not offered in the Files app on iPhone and iPad, or in the file picker of other Android apps.
+- The option syncs with iCloud. Devices with an older version of Starport ignore changes to such a server until
+  they are updated.
+- On Linux, this needs polkit and Starport installed from a package.
+
+This keeps others from opening the server in Starport while your device is unlocked. It does not encrypt anything.
+Drives stay open to everybody at the device until you disconnect, and other programs that know the password or SSH
+key, including `ssh` in a terminal, can still connect.
+
 ### Calculate hashes
 
 To check a file against a published checksum, choose **Calculate Hash** from its menu, then MD5, SHA-1, SHA-256,

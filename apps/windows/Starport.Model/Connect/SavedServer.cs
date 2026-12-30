@@ -138,6 +138,9 @@ public sealed record SavedServer
     public string? Icon { get; init; }
     /// <summary>The <see cref="ServerColor.Id"/> of the icon, in the same way.</summary>
     public string? IconColor { get; init; }
+    /// <summary>The user has to confirm that it is them before anything connects to it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RequiresPresence { get; init; }
 
     [JsonIgnore]
     public string Glyph => ServerIcon.Of(this) is { Id: not null } icon ? icon.Glyph : Kind.IsS3() ? "\uE753" : "\uE968";
@@ -166,6 +169,13 @@ public sealed record SavedServer
 
     /// <summary>Whether both lead to the same place, whatever they are called and wherever they start.</summary>
     public bool IsSameConnection(SavedServer other) => Address.IsSameConnection(other.Address);
+
+    /// <summary>
+    /// Whether anybody could connect without confirming that it is them if this was replaced, or removed if
+    /// there is nothing to replace it with.
+    /// </summary>
+    internal bool LosesGuard(SavedServer? replacement) =>
+        RequiresPresence && !(replacement is { RequiresPresence: true } && IsSameConnection(replacement));
 
     /// <summary>
     /// A folder the way it is compared here, without <c>..</c> and the like. S3 has no folders, so there
@@ -218,7 +228,8 @@ public sealed class ServerList(string folder)
 
     /// <summary>For whatever may lead through some of them.</summary>
     public KnownServer[] Known =>
-        [.. Servers.Select(server => new KnownServer(server.Id.ToString(), server.Title, server.Address))];
+        [.. Servers.Select(server => new KnownServer(
+            server.Id.ToString(), server.Title, server.Address, server.RequiresPresence))];
 
     /// <summary>What to choose from for the way to a server.</summary>
     public JumpChoices JumpChoices(SavedServer server) =>

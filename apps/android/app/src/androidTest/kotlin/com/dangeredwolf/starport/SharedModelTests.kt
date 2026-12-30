@@ -1,6 +1,7 @@
 package com.dangeredwolf.starport
 
 import androidx.test.platform.app.InstrumentationRegistry
+import com.dangeredwolf.starport.core.Presence
 import com.dangeredwolf.starport.core.Scheme
 import com.dangeredwolf.starport.core.SecretPurpose
 import com.dangeredwolf.starport.core.ServerAddress
@@ -8,18 +9,21 @@ import com.dangeredwolf.starport.core.TrustQuestion
 import com.dangeredwolf.starport.core.parseAddress
 import com.dangeredwolf.starport.edits.TextFormat
 import com.dangeredwolf.starport.model.Change
+import com.dangeredwolf.starport.model.Dialogs
 import com.dangeredwolf.starport.model.QuestionCenter
 import com.dangeredwolf.starport.model.SavedServer
 import com.dangeredwolf.starport.model.SavedServer.Kind
 import com.dangeredwolf.starport.model.ServerDraft
 import com.dangeredwolf.starport.model.ServerList
 import com.dangeredwolf.starport.model.ServerPath
+import com.dangeredwolf.starport.model.SilentDialogs
 import com.dangeredwolf.starport.model.Subject
 import com.dangeredwolf.starport.model.Vault
 import com.dangeredwolf.starport.model.app
 import com.dangeredwolf.starport.model.key
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -94,6 +98,43 @@ class SecretTests {
         assertNotEquals(purpose(Scheme.SMB).key, purpose(Scheme.SMB_UNENCRYPTED).key)
         assertNotEquals(purpose(Scheme.WEBDAV).key, purpose(Scheme.WEBDAV_UNENCRYPTED).key)
         assertEquals("passphrase 1", SecretPurpose.HeldKey("1").key)
+    }
+}
+
+class PresenceTests {
+    private class Answers(vararg presence: Presence) : Dialogs by SilentDialogs {
+        val left = presence.toMutableList()
+        override suspend fun confirmPresence(server: SavedServer, isConnecting: Boolean) = left.removeAt(0)
+    }
+
+    @Test
+    fun nobodyElseCanTakeAwayTheProtection(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val folder = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdirs() }
+        try {
+            val list = ServerList(folder)
+            val open = SavedServer(host = "example.com", user = "me")
+            val guarded = open.copy(requiresPresence = true)
+            suspend fun mayChange(to: SavedServer?, vararg presence: Presence): Boolean {
+                val answers = Answers(*presence)
+                return list.mayChange(open.id, to, answers).also { assertTrue(answers.left.isEmpty()) }
+            }
+            assertTrue("it is new", mayChange(guarded))
+            list.save(open)
+            assertTrue(runCatching { mayChange(guarded, Presence.UNAVAILABLE) }.isFailure)
+            assertFalse(mayChange(guarded, Presence.DECLINED))
+            assertTrue(mayChange(guarded, Presence.CONFIRMED))
+            list.save(guarded)
+            assertEquals(listOf(guarded), ServerList(folder).servers.value)
+            assertTrue("nothing is lost", mayChange(guarded.copy(name = "Other")))
+            for (change in listOf(null, open, guarded.copy(host = "example.org"))) {
+                assertFalse(mayChange(change, Presence.DECLINED))
+            }
+            assertTrue("there must be a way out", mayChange(null, Presence.UNAVAILABLE))
+            assertTrue(SavedServer(host = "Example.com", user = "me").serverAddress.needsPresence(list.known))
+        } finally {
+            folder.deleteRecursively()
+        }
     }
 }
 

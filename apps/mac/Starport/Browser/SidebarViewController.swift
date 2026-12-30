@@ -243,8 +243,15 @@ final class SidebarViewController: NSViewController {
         alert.addButton(withTitle: String(localized: "Cancel"))
         alert.beginSheetModal(for: window) { [app] response in
             guard response == .alertFirstButtonReturn else { return }
-            app.connections[server.id].map(app.connections.close)
-            do { try app.servers.remove(server.id) } catch { NSAlert(error: error).runModal() }
+            Task {
+                do {
+                    guard try await app.servers.mayChange(server.id, to: nil, asking: app.dialogs) else { return }
+                    app.connections[server.id].map(app.connections.close)
+                    try app.servers.remove(server.id)
+                } catch {
+                    NSAlert(error: error).runModal()
+                }
+            }
         }
     }
 }

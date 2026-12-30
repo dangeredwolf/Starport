@@ -18,6 +18,7 @@ data class ServerDraft(
     val icon: String?,
     /** The `id` of a [ServerColor], or `null` for the usual one. */
     val iconColor: String?,
+    val requiresPresence: Boolean,
     /** The way there. */
     val jumps: JumpDraft,
 ) {
@@ -45,7 +46,8 @@ data class ServerDraft(
     private constructor(server: SavedServer, jumps: JumpDraft) : this(
         original = server, kind = server.kind, host = server.host, port = server.port?.toString().orEmpty(),
         user = server.user, folder = server.folder, region = server.region.orEmpty(), sshKey = server.sshKey,
-        name = server.name, icon = server.icon, iconColor = server.iconColor, jumps = jumps,
+        name = server.name, icon = server.icon, iconColor = server.iconColor,
+        requiresPresence = server.requiresPresence, jumps = jumps,
     )
 
     val family: Family get() = Family.entries.first { kind in it.kinds }
@@ -92,6 +94,7 @@ data class ServerDraft(
         name = name.trim(),
         icon = icon,
         iconColor = iconColor,
+        requiresPresence = requiresPresence,
         through = if (kind.canJump) jumps.jumps.orEmpty().map(::SavedJump) else emptyList(),
     )
 

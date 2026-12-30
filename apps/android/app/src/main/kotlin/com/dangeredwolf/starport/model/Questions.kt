@@ -1,5 +1,6 @@
 package com.dangeredwolf.starport.model
 
+import com.dangeredwolf.starport.core.Presence
 import com.dangeredwolf.starport.core.Prompter
 import com.dangeredwolf.starport.core.SecretAnswer
 import com.dangeredwolf.starport.core.SecretPurpose
@@ -20,6 +21,9 @@ class Questions(connection: Connection, private val app: AppModel) : Prompter {
     private val dialogs = connection.dialogs
     private val firstServer = connection.server
     private val server get() = connection.get()?.server ?: firstServer
+
+    override suspend fun confirmPresence(): Presence =
+        connection.get()?.run { dialogs.confirmPresence(server, isConnecting = true) } ?: Presence.DECLINED
 
     override suspend fun savedSecret(purpose: SecretPurpose): String? =
         withContext(Dispatchers.IO) { app.vault[purpose.key] }

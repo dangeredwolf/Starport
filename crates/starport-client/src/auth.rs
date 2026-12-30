@@ -3,14 +3,16 @@ use std::{
     future::Future,
     sync::{
         Arc, Mutex, Weak,
-        atomic::{AtomicBool, Ordering::SeqCst},
+        atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst},
     },
 };
 
 use async_trait::async_trait;
 use starport_core::{
-    ErrorKind, Interaction, JumpHost, Result, Secret, SecretRequest, TrustDecision, TrustQuestion,
+    Error, ErrorKind, Interaction, JumpHost, Result, Secret, SecretRequest, TrustDecision,
+    TrustQuestion,
 };
+use starport_text::text;
 use tokio_util::sync::CancellationToken;
 
 use crate::{Scheme, caught, detach, lock};
@@ -51,11 +53,26 @@ pub struct Answer {
     pub remember: bool,
 }
 
+/// What came out when the system was to make sure that it is the owner of the device who is using it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Presence {
+    Confirmed,
+    /// It is somebody else, or they do not want to, or nobody is there to ask.
+    Declined,
+    /// The system has no way to tell, such as when the device does not have a passcode.
+    Unavailable,
+}
+
 /// The app that has the dialogs, and access to wherever this system keeps secrets.
 ///
 /// Whatever is no longer needed is dropped, and should then disappear from the screen.
 #[async_trait]
 pub trait Prompter: Send + Sync + 'static {
+    /// Has the system make sure that it is the owner of the device who wants to connect, with a fingerprint or
+    /// whatever else it has for that. Only called for servers that [need it](crate::Address::needs_presence).
+    async fn confirm_presence(&self) -> Presence {
+        Presence::Unavailable
+    }
     async fn saved_secret(&self, purpose: &SecretPurpose) -> Option<Secret>;
     async fn save_secret(&self, purpose: &SecretPurpose, secret: &Secret);
     /// `None` cancels the connection attempt.
@@ -119,6 +136,24 @@ pub struct Authenticator {
     saving: Mutex<VecDeque<(SecretPurpose, Secret)>>,
     closed: CancellationToken,
     is_established: AtomicBool,
+    gate: Gate,
+}
+
+/// Keeps a server from being contacted before the user has confirmed that it is them. Once is enough, until they
+/// disconnect.
+struct Gate {
+    is_open: AtomicBool,
+    /// How often it has stayed closed after asking.
+    refusals: AtomicUsize,
+    /// Held while asking. Has the reason why it has stayed closed the last time.
+    asking: tokio::sync::Mutex<Option<Error>>,
+}
+
+impl Gate {
+    fn new(is_open: bool) -> Self {
+        let is_open = AtomicBool::new(is_open);
+        Self { is_open, refusals: AtomicUsize::new(0), asking: Default::default() }
+    }
 }
 
 impl Authenticator {
@@ -128,7 +163,18 @@ impl Authenticator {
 
     /// For a server that is reached through these.
     pub fn behind(scheme: Scheme, hops: Vec<Hop>, prompter: Arc<dyn Prompter>) -> Arc<Self> {
-        Self::make(scheme, None, hops, prompter, CancellationToken::new())
+        Self::make(scheme, None, hops, prompter, CancellationToken::new(), Gate::new(true))
+    }
+
+    /// The same, but if it `needs_presence`, only once the user has confirmed that it is them.
+    pub(crate) fn guarding(
+        scheme: Scheme,
+        hops: Vec<Hop>,
+        prompter: Arc<dyn Prompter>,
+        needs_presence: bool,
+    ) -> Arc<Self> {
+        let gate = Gate::new(!needs_presence);
+        Self::make(scheme, None, hops, prompter, CancellationToken::new(), gate)
     }
 
     fn make(
@@ -137,6 +183,7 @@ impl Authenticator {
         behind: Vec<Hop>,
         prompter: Arc<dyn Prompter>,
         closed: CancellationToken,
+        gate: Gate,
     ) -> Arc<Self> {
         Arc::new_cyclic(|me| Self {
             me: me.clone(),
@@ -148,6 +195,7 @@ impl Authenticator {
             saving: Mutex::default(),
             closed,
             is_established: AtomicBool::new(false),
+            gate,
         })
     }
 
@@ -288,6 +336,52 @@ impl Authenticator {
 
 #[async_trait]
 impl Interaction for Authenticator {
+    async fn admit(&self) -> Result<()> {
+        let gate = &self.gate;
+        if gate.is_open.load(SeqCst) {
+            return Ok(());
+        }
+        let declined = || {
+            let message = text!("this server only connects after you confirm that it is you");
+            Error::new(ErrorKind::Cancelled, message)
+        };
+        if is_unattended() {
+            needs_user();
+            return Err(declined());
+        }
+        let refusals = gate.refusals.load(SeqCst);
+        let asking = async {
+            let mut last = gate.asking.lock().await;
+            if gate.is_open.load(SeqCst) {
+                return Some(Ok(()));
+            }
+            // Several things may have wanted to connect at the same time. The answer is for all of them.
+            if gate.refusals.load(SeqCst) != refusals
+                && let Some(error) = &*last
+            {
+                return Some(Err(error.clone()));
+            }
+            let error = match self.prompter.confirm_presence().await {
+                Presence::Confirmed => {
+                    gate.is_open.store(true, SeqCst);
+                    return Some(Ok(()));
+                }
+                Presence::Declined => declined(),
+                Presence::Unavailable => Error::new(
+                    ErrorKind::AuthenticationFailed,
+                    text!(
+                        "This server only connects after you confirm that it is you, but this device cannot \
+                         check that right now. Make sure that a screen lock is set up, and try again."
+                    ),
+                ),
+            };
+            *last = Some(error.clone());
+            gate.refusals.fetch_add(1, SeqCst);
+            Some(Err(error))
+        };
+        self.unless_closed(asking).await.unwrap_or_else(|| Err(declined()))
+    }
+
     async fn secret(&self, request: SecretRequest) -> Option<Secret> {
         let purpose = self.purpose(&request);
         // Whatever was entered before is out of the question, or this would not be asked.
@@ -344,7 +438,9 @@ impl Interaction for Authenticator {
         };
         let behind = self.behind[..position.unwrap_or(0)].to_vec();
         let (prompter, closed) = (self.prompter.clone(), self.closed.clone());
-        Some(Self::make(Scheme::Sftp, Some(title), behind, prompter, closed))
+        // Nobody gets as far as this before the gate of the server itself is open.
+        let gate = Gate::new(true);
+        Some(Self::make(Scheme::Sftp, Some(title), behind, prompter, closed, gate))
     }
 }
 
@@ -366,10 +462,22 @@ mod tests {
         is_slow: bool,
         /// Cannot save this one.
         is_broken_for: Option<&'static str>,
+        /// What to say about who is there, one after another.
+        presence: Mutex<VecDeque<Presence>>,
     }
 
     #[async_trait]
     impl Prompter for Stub {
+        async fn confirm_presence(&self) -> Presence {
+            lock(&self.log).push("confirm".into());
+            if self.is_away {
+                std::future::pending::<()>().await;
+            }
+            // Long enough for others to come in the meantime.
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            lock(&self.presence).pop_front().expect("not asked that often")
+        }
+
         async fn saved_secret(&self, purpose: &SecretPurpose) -> Option<Secret> {
             lock(&self.saved).get(purpose).cloned().map(Secret::new)
         }
@@ -645,6 +753,56 @@ mod tests {
         auth.close();
         let gate = auth.for_jump(&[host("gate", None)]).unwrap();
         assert!(gate.secret(challenge()).await.is_none());
+    }
+
+    fn guarded(stub: &Arc<Stub>) -> Arc<Authenticator> {
+        Authenticator::guarding(Scheme::Sftp, vec![], stub.clone(), true)
+    }
+
+    #[tokio::test]
+    async fn presence_is_confirmed_once_for_everybody() {
+        let answers = [Presence::Declined, Presence::Unavailable, Presence::Confirmed];
+        let stub = Arc::new(Stub { presence: Mutex::new(answers.into()), ..Stub::default() });
+        let auth = guarded(&stub);
+        let kind = |result: Result<()>| result.map_err(|error| error.kind);
+        for expected in
+            [Err(ErrorKind::Cancelled), Err(ErrorKind::AuthenticationFailed), Ok(()), Ok(())]
+        {
+            let (one, other) = tokio::join!(auth.admit(), auth.admit());
+            assert_eq!((kind(one), kind(other)), (expected, expected));
+        }
+        assert_eq!(stub.log(), ["confirm"; 3]);
+
+        let open = Authenticator::new(Scheme::Sftp, stub.clone());
+        open.admit().await.unwrap();
+        assert!(stub.log().is_empty());
+    }
+
+    #[tokio::test]
+    async fn nobody_is_asked_to_confirm_what_they_do_not_expect() {
+        let stub = Arc::new(Stub {
+            presence: Mutex::new([Presence::Confirmed].into()),
+            ..Stub::default()
+        });
+        let auth = guarded(&stub);
+        let (result, was_needed) = unattended(auth.admit()).await;
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Cancelled);
+        assert!(was_needed && stub.log().is_empty());
+        auth.admit().await.unwrap();
+        let (result, was_needed) = unattended(auth.admit()).await;
+        assert!(result.is_ok() && !was_needed);
+    }
+
+    #[tokio::test]
+    async fn closing_takes_back_the_wish_for_a_confirmation() {
+        let auth = guarded(&Arc::new(Stub { is_away: true, ..Stub::default() }));
+        let closing = async {
+            tokio::task::yield_now().await;
+            auth.close();
+        };
+        let (result, ()) = tokio::join!(auth.admit(), closing);
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Cancelled);
+        assert!(auth.admit().await.is_err());
     }
 
     #[tokio::test]

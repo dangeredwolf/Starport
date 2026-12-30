@@ -19,6 +19,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.dangeredwolf.starport.core.ConflictAnswer
 import com.dangeredwolf.starport.core.EntryKind
 import com.dangeredwolf.starport.core.ModeEdit
+import com.dangeredwolf.starport.core.Presence
 import com.dangeredwolf.starport.core.Resolution
 import com.dangeredwolf.starport.core.SecretRequest
 import com.dangeredwolf.starport.core.TrustQuestion
@@ -47,6 +48,7 @@ import org.junit.rules.ExternalResource
 
 /** Trusts every server, as there is only one here. */
 internal object Trusting : Dialogs {
+    override suspend fun confirmPresence(server: SavedServer, isConnecting: Boolean) = Presence.CONFIRMED
     override suspend fun secret(request: SecretRequest, subject: Subject) = null
     override suspend fun trust(question: TrustQuestion, subject: Subject) = Dialogs.Trust(true, true)
     override suspend fun conflict(item: Transfer.Item, transfer: Transfer) = ConflictAnswer(Resolution.STOP, false)

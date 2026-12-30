@@ -1,4 +1,5 @@
 import Foundation
+import LocalAuthentication
 import Security
 import StarportCore
 import Testing
@@ -597,6 +598,56 @@ extension AppTests {
             #expect(elsewhere !== connection)
         }
 
+        @Test func someServersWantToKnowWhoIsThere() async throws {
+            let app = try await TestApp.start(["a.txt": "a"])
+            let answers = Answers()
+            let context = app.context(asking: answers)
+            try context.servers.save(app.saved)
+            var guarded = app.saved
+            guarded.isGuarded = true
+            func mayChange(to server: SavedServer?, _ presence: Presence...) async throws -> Bool {
+                answers.presence = presence
+                defer { #expect(answers.presence.isEmpty) }
+                return try await context.servers.mayChange(app.saved.id, to: server, asking: answers)
+            }
+            await #expect(throws: PresenceUnavailable.self) { _ = try await mayChange(to: guarded, .unavailable) }
+            #expect(try await !mayChange(to: guarded, .declined))
+            #expect(try await mayChange(to: guarded, .confirmed))
+            try context.servers.save(guarded)
+
+            var other = guarded
+            other.name = "Other"
+            #expect(try await mayChange(to: other), "nothing is lost")
+            other.host = "example.com"
+            for change in [nil, app.saved, other] { #expect(try await !mayChange(to: change, .declined)) }
+            #expect(try await mayChange(to: nil, .unavailable), "there must be a way out")
+
+            // It makes no difference if somebody enters it once more.
+            var twin = app.saved
+            twin.id = UUID()
+            for server in [guarded, twin] {
+                answers.presence = [.declined, .confirmed]
+                let connection = try context.connections.open(server)
+                let folder = RemotePath(app.server.files.path)
+                await #expect(throws: (any Error).self) { _ = try await connection.contents(of: folder) }
+                #expect(!connection.isEstablished)
+                #expect(try await connection.contents(of: folder).map(\.name) == ["a.txt"])
+                #expect(try await connection.contents(of: folder).count == 1, "once is enough")
+                #expect(answers.presence.isEmpty)
+                context.connections.close(connection)
+            }
+            #expect(answers.purposes.last?.contains(guarded.title) == true)
+        }
+
+        @Test func onlyTheOwnerCounts() {
+            #expect(PresenceCheck.presence(true, nil) == .confirmed)
+            #expect(PresenceCheck.presence(false, LAError(.passcodeNotSet)) == .unavailable)
+            for code in [LAError.userCancel, .authenticationFailed, .systemCancel, .notInteractive] {
+                #expect(PresenceCheck.presence(false, LAError(code)) == .declined)
+            }
+            #expect(PresenceCheck.presence(false, nil) == .declined)
+        }
+
         /// Most Macs cannot have both side by side.
         @Test func downloadsDoNotReplaceEachOther() async throws {
             let app = try await TestApp.start(["one": "first", "two": "second"])
@@ -764,6 +815,14 @@ private final class Answers: Dialogs {
     /// Whether the answer has to wait.
     var isHeld = false
     private(set) var isAsked = false
+    /// Who the system says is there, one after another, and what that was for.
+    var presence: [Presence] = []
+    private(set) var purposes: [String] = []
+
+    func confirmPresence(for purpose: PresencePurpose) async -> Presence {
+        purposes.append(purpose.reason)
+        return presence.removeFirst()
+    }
 
     func secret(
         _ request: SecretRequest, about subject: Subject, on connection: Connection?

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use starport_client::{SecretPurpose, caught};
+use starport_client::{Presence, SecretPurpose, caught};
 use starport_core::{Secret, TrustDecision, TrustQuestion};
 
 use crate::Scheme;
@@ -37,6 +37,16 @@ pub enum SecretPurpose {
     },
 }
 
+/// What came out when the system was to make sure that it is the owner of the device who is using it.
+#[uniffi::remote(Enum)]
+pub enum Presence {
+    Confirmed,
+    /// It is somebody else, or they do not want to, or nobody is there to ask.
+    Declined,
+    /// The system has no way to tell, such as when the device does not have a passcode.
+    Unavailable,
+}
+
 #[derive(uniffi::Record)]
 pub struct SecretAnswer {
     pub secret: String,
@@ -50,6 +60,9 @@ pub struct SecretAnswer {
 #[uniffi::export(with_foreign)]
 #[async_trait]
 pub trait Prompter: Send + Sync {
+    /// Has the system make sure that it is the owner of the device who wants to connect. Only called for servers
+    /// that need it, see `ServerAddress.needs_presence`, and not again once it was confirmed.
+    async fn confirm_presence(&self) -> Presence;
     async fn saved_secret(&self, purpose: SecretPurpose) -> Option<String>;
     /// Only called for what the server has accepted.
     async fn save_secret(&self, purpose: SecretPurpose, secret: String);
@@ -131,6 +144,10 @@ pub(crate) struct Questions(pub Arc<dyn Prompter>);
 
 #[async_trait]
 impl starport_client::Prompter for Questions {
+    async fn confirm_presence(&self) -> Presence {
+        caught(self.0.confirm_presence()).await.unwrap_or(Presence::Unavailable)
+    }
+
     async fn saved_secret(&self, purpose: &SecretPurpose) -> Option<Secret> {
         caught(self.0.saved_secret(purpose.clone())).await.ok()?.map(Secret::new)
     }
@@ -173,6 +190,9 @@ mod tests {
 
     #[async_trait]
     impl Prompter for Broken {
+        async fn confirm_presence(&self) -> Presence {
+            panic!("broken")
+        }
         async fn saved_secret(&self, _: SecretPurpose) -> Option<String> {
             panic!("broken")
         }
@@ -196,6 +216,7 @@ mod tests {
     #[tokio::test]
     async fn without_an_answer_the_safe_one_counts() {
         let questions = Questions(Arc::new(Broken));
+        assert_ne!(questions.confirm_presence().await, Presence::Confirmed);
         let purpose = SecretPurpose::HeldKey { id: "1".into() };
         assert!(questions.saved_secret(&purpose).await.is_none());
         questions.save_secret(&purpose, &Secret::new("secret".into())).await;

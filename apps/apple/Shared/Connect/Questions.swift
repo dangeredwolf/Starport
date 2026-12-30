@@ -28,6 +28,11 @@ final class Questions: Prompter {
         return Subject(server: SavedServer(host: jumpHost), target: server)
     }
 
+    func confirmPresence() async -> Presence {
+        guard !Task.isCancelled else { return .declined }
+        return await dialogs.confirmPresence(for: .connecting(connection?.server ?? server))
+    }
+
     nonisolated func savedSecret(purpose: SecretPurpose) async -> String? {
         await secrets.secret(for: purpose)
     }

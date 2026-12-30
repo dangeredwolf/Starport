@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +63,10 @@ fun QuestionHost(app: AppModel) {
         // The next question can follow without a frame in between. What was typed must not carry over to it.
         key(asked) { QuestionDialog(asked.question) { asked.answer(it) } }
     }
+
+    val presence by app.dialogs.presence.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(presence) { presence?.let { it.answer(confirmPresence(context, it.title)) } }
 
     val request by app.permissions.open.collectAsStateWithLifecycle()
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {

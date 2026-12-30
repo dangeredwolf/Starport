@@ -987,10 +987,23 @@ impl Window {
             #[weak(rename_to = window)]
             self,
             move |server: SavedServer, keep: bool, dialog: adw::Dialog| {
-                window.apply_server(server, keep, previous.as_ref(), dialog);
+                let (window, previous) = (window.clone(), previous.clone());
+                glib::spawn_future_local(async move {
+                    if window.may_change_server(server.id, Some(&server)).await {
+                        window.apply_server(server, keep, previous.as_ref(), dialog);
+                    }
+                });
             }
         );
         connect::present(self, server, done);
+    }
+
+    /// Whether to go on, which may be up to who the system says is there.
+    async fn may_change_server(&self, id: uuid::Uuid, replacement: Option<&SavedServer>) -> bool {
+        self.ui.app.may_change_server(id, replacement).await.unwrap_or_else(|error| {
+            questions::complain(self, &text!("Couldn't Save the Server"), &error.message);
+            false
+        })
     }
 
     fn apply_server(
@@ -1124,7 +1137,9 @@ impl Window {
                     ),
                     false => String::new(),
                 };
-                if !questions::confirm(&window, &title, &detail, &text!("_Remove")).await {
+                if !questions::confirm(&window, &title, &detail, &text!("_Remove")).await
+                    || !window.may_change_server(server.id, None).await
+                {
                     return;
                 }
                 if let Err(error) = window.ui.app.remove_server(server.id) {

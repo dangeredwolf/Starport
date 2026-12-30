@@ -53,6 +53,8 @@ data class SavedServer(
     val icon: String? = null,
     /** The `id` of the [ServerColor] of the icon, in the same way. */
     val iconColor: String? = null,
+    /** The user has to confirm that it is them before anything connects to it. */
+    val requiresPresence: Boolean = false,
 ) {
     @Serializable
     enum class Kind(val scheme: Scheme, @param:StringRes private val encryptionText: Int) {
@@ -133,6 +135,13 @@ data class SavedServer(
 
     /** Whether both lead to the same place, whatever they are called and wherever they start. */
     fun isSameConnection(other: SavedServer): Boolean = serverAddress.isSameConnection(other.serverAddress)
+
+    /**
+     * Whether anybody could connect without confirming that it is them if this was replaced, or removed if there
+     * is nothing to replace it with.
+     */
+    fun losesGuard(replacement: SavedServer?): Boolean = requiresPresence &&
+        (replacement == null || !replacement.requiresPresence || !replacement.isSameConnection(this))
 
     /** Like `sftp://user@example.com/var/www`, for use elsewhere. */
     fun address(path: ServerPath): String = serverAddress.textFor(path.remote)

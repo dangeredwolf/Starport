@@ -83,7 +83,12 @@ fun ServerForm(
     val focus = remember { FocusRequester() }
     val manager = LocalFocusManager.current
     val keys by LocalStage.current.app.keys.keys.collectAsStateWithLifecycle()
-    val finish = { if (draft.isComplete) onDone(draft.server, isSaved || isKept) }
+    val finish = {
+        if (draft.isComplete) {
+            val keeps = isSaved || isKept
+            onDone(draft.server.run { if (keeps) this else copy(requiresPresence = false) }, keeps)
+        }
+    }
     LaunchedEffect(Unit) {
         val known = state.knownKeys
         if (known == null) {
@@ -230,6 +235,22 @@ fun ServerForm(
             ) {
                 Text(localized(R.string.save_server), Modifier.weight(1f))
                 Switch(isKept, null)
+            }
+            // It goes by the servers in the list.
+            if (isSaved || isKept) Row(
+                Modifier.fillMaxWidth().toggleable(draft.requiresPresence, role = Role.Switch) {
+                    draft = draft.copy(requiresPresence = it)
+                }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(localized(R.string.require_screen_lock))
+                    Text(
+                        localized(R.string.require_screen_lock_explanation),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(draft.requiresPresence, null)
             }
         }
     }

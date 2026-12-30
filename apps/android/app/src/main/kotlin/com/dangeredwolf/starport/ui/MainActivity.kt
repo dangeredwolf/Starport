@@ -40,7 +40,6 @@ import androidx.navigation3.ui.NavDisplay
 import com.dangeredwolf.starport.R
 import com.dangeredwolf.starport.model.SavedServer
 import com.dangeredwolf.starport.model.localized
-import com.dangeredwolf.starport.model.reason
 import kotlinx.coroutines.channels.Channel
 
 class MainActivity : ComponentActivity() {
@@ -186,13 +185,18 @@ private fun MainScreen(stage: Stage, requests: Channel<Intent>) {
     form?.takeIf { !isAddingKey }?.let { request ->
         ServerForm(request, { form = null }, { nav.open(Keys) }) { server, isKept ->
             form = null
-            try {
-                if (isKept) app.servers.save(server)
+            stage.attempt(localized(R.string.could_not_save_the_list_of)) {
+                if (isKept) {
+                    if (!app.servers.mayChange(server.id, server, app.dialogs)) {
+                        // With what was entered, which may have been a lot.
+                        form = request
+                        return@attempt
+                    }
+                    app.servers.save(server)
+                }
                 if (!request.isSaved) nav.switchTo(server)
                 // What it looks like or where it starts is no reason to stop what is going on.
                 else app.connections[server.id]?.takeUnless { it.leadsTo(server) }?.let(app.connections::close)
-            } catch (error: Exception) {
-                stage.say(localized(R.string.could_not_save_the_list_of_servers, error.reason))
             }
         }
     }

@@ -1,11 +1,14 @@
 package com.dangeredwolf.starport.model
 
+import com.dangeredwolf.starport.R
 import com.dangeredwolf.starport.core.JumpChoices
 import com.dangeredwolf.starport.core.KnownServer
 import com.dangeredwolf.starport.core.PinStore
+import com.dangeredwolf.starport.core.Presence
 import com.dangeredwolf.starport.core.StarportException
 import com.dangeredwolf.starport.core.TransferServer
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,7 +36,8 @@ class ServerList(folder: File) {
     operator fun get(id: String): SavedServer? = servers.value.firstOrNull { it.id == id }
 
     /** For whatever may lead through some of them. */
-    val known: List<KnownServer> get() = servers.value.map { KnownServer(it.id, it.title, it.serverAddress) }
+    val known: List<KnownServer>
+        get() = servers.value.map { KnownServer(it.id, it.title, it.serverAddress, it.requiresPresence) }
 
     /** What to choose from for the way to `server`. */
     fun jumpChoices(server: SavedServer) = JumpChoices(server.id, server.serverAddress.jumps, known, true)
@@ -84,7 +88,26 @@ class ServerList(folder: File) {
         return server.copy(
             id = known.id, name = known.name, user = known.user, region = known.region, sshKey = known.sshKey,
             through = known.through, icon = known.icon, iconColor = known.iconColor,
+            requiresPresence = known.requiresPresence,
         )
+    }
+
+    /**
+     * To be asked before a server that is in the list is saved with other details, or removed if there are none.
+     * If this has to do with whether the user must confirm that it is them, they have to do so now. Returns
+     * whether to go on.
+     */
+    suspend fun mayChange(id: String, replacement: SavedServer?, dialogs: Dialogs): Boolean {
+        val current = this[id] ?: return true
+        val isLost = current.losesGuard(replacement)
+        val isNew = !current.requiresPresence && replacement?.requiresPresence == true
+        if (!isLost && !isNew) return true
+        return when (dialogs.confirmPresence(current, isConnecting = false)) {
+            Presence.CONFIRMED -> true
+            Presence.DECLINED -> false
+            // Nobody could connect like that. Without this, there would be no way out of it.
+            Presence.UNAVAILABLE -> isLost || throw IOException(localized(R.string.set_up_a_screen_lock_first))
+        }
     }
 
     /** Adds the server, or updates the one with the same identity. */

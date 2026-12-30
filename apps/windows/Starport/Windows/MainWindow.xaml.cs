@@ -215,7 +215,16 @@ public sealed partial class MainWindow : Window
         var answer = await Dialogs.Show(
             show => ServerDialog.Show(initial, isEditing, AppWindow.Id, show), null, default);
         if (answer is not var (server, keep)) return;
-        if (keep) Try(() => app.Servers.Save(server));
+        if (keep)
+        {
+            if (!await app.MayChangeServer(server.Id, server))
+            {
+                // With what was entered, which may have been a lot.
+                AskForServer(server, isEditing, target);
+                return;
+            }
+            Try(() => app.Servers.Save(server));
+        }
         if (!isEditing)
         {
             var tab = target is not null && Views.Contains(target) ? target : Selected ?? AddTab();

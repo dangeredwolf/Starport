@@ -1,6 +1,21 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Change how “%@” is protected" : {
+
+    },
+    "Changes may still be uploading" : {
+
+    },
+    "Changes to “%@” from the Files app that haven’t been uploaded yet will wait until you turn this off again." : {
+
+    },
+    "Connect to “%@”" : {
+
+    },
+    "Face ID" : {
+
+    },
     "%lld folders" : {
       "localizations" : {
         "en" : {
@@ -52,6 +67,21 @@
 
     },
     "Contains" : {
+
+    },
+    "Optic ID" : {
+
+    },
+    "Passcode" : {
+
+    },
+    "Protect “%@”" : {
+
+    },
+    "Require %@" : {
+
+    },
+    "Starport asks you to confirm that it’s you before it connects. This server won’t be available in the Files app." : {
 
     },
     "The server doesn't say how large %lld files are." : {
@@ -1746,6 +1776,9 @@
     "This connection is not encrypted. Others on the network can read the password." : {
 
     },
+    "This device cannot confirm that it is you. Set a passcode in Settings first." : {
+
+    },
     "This Folder Does Not Exist" : {
 
     },
@@ -1766,6 +1799,9 @@
       }
     },
     "To log in to %@." : {
+
+    },
+    "Touch ID" : {
 
     },
     "Transfer First" : {
@@ -1793,6 +1829,9 @@
 
     },
     "Try Again Automatically" : {
+
+    },
+    "Turn On Anyway" : {
 
     },
     "Type" : {

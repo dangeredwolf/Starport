@@ -274,6 +274,9 @@ pub(crate) mod tests {
 
     #[async_trait]
     impl Prompter for Nobody {
+        async fn confirm_presence(&self) -> starport_client::Presence {
+            starport_client::Presence::Declined
+        }
         async fn saved_secret(&self, _: SecretPurpose) -> Option<String> {
             None
         }

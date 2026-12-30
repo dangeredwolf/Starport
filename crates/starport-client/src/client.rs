@@ -91,7 +91,10 @@ impl Client {
         prompter: Arc<dyn Prompter>,
     ) -> Result<Self> {
         match address.routed(known) {
-            Ok(routed) => Self::to(&routed, hops(&address.jumps, known)?, ssh, prompter),
+            Ok(routed) => {
+                let hops = hops(&address.jumps, known)?;
+                Self::to(&routed, hops, ssh, prompter, address.needs_presence(known))
+            }
             Err(error) => {
                 let auth = Authenticator::new(address.scheme, prompter);
                 Ok(Self::of(Session::new(Nowhere(error), 1), auth))
@@ -127,7 +130,7 @@ impl Client {
 
     /// For an address that is [routed](Address::routed).
     pub fn new(address: &Address, ssh: SshSetup, prompter: Arc<dyn Prompter>) -> Result<Self> {
-        Self::to(address, hops(&address.jumps, &[])?, ssh, prompter)
+        Self::to(address, hops(&address.jumps, &[])?, ssh, prompter, false)
     }
 
     fn to(
@@ -135,8 +138,9 @@ impl Client {
         hops: Vec<Hop>,
         ssh: SshSetup,
         prompter: Arc<dyn Prompter>,
+        needs_presence: bool,
     ) -> Result<Self> {
-        let auth = Authenticator::behind(address.scheme, hops, prompter);
+        let auth = Authenticator::guarding(address.scheme, hops, prompter, needs_presence);
         let session = address.session(ssh, auth.clone())?;
         Ok(Self { address: Some(address.clone()), ..Self::of(session, auth) })
     }

@@ -158,7 +158,10 @@ class StarportDocuments : DocumentsProvider() {
         val cursor = MatrixCursor(projection ?: ROOT_COLUMNS)
         cursor.setNotificationUri(requireContext().contentResolver, DocumentsContract.buildRootsUri(authority(requireContext())))
         if (!app.preferences.isProviding) return cursor
+        val known = app.servers.known
         for (server in app.servers.servers.value) {
+            // Other apps could not have the user confirm that it is them.
+            if (server.serverAddress.needsPresence(known)) continue
             val isTopList = server.kind.hasTopList && server.folder.isEmpty()
             cursor.newRow()
                 .add(Root.COLUMN_ROOT_ID, server.id)

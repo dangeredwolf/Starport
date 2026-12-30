@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
-use starport_client::{Answer, Prompter, SecretPurpose};
+use starport_client::{Answer, Presence, Prompter, SecretPurpose};
 use starport_core::{Secret, SecretRequest, TrustDecision, TrustQuestion};
 use starport_text::text;
 
@@ -30,6 +30,13 @@ fn joined(detail: String, note: &str) -> String {
 
 #[async_trait]
 impl Prompter for Questions {
+    async fn confirm_presence(&self) -> Presence {
+        match self.app.get() {
+            Some(app) => app.0.host.confirm_presence().await,
+            None => Presence::Declined,
+        }
+    }
+
     async fn saved_secret(&self, purpose: &SecretPurpose) -> Option<Secret> {
         self.app.get()?.0.secrets.load(purpose).await
     }

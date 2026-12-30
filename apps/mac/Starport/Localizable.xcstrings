@@ -652,6 +652,9 @@
     "Cancel" : {
 
     },
+    "change how “%@” is protected" : {
+
+    },
     "Changed on both sides" : {
 
     },
@@ -746,6 +749,9 @@
 
     },
     "Connect through:" : {
+
+    },
+    "connect to “%@”" : {
 
     },
     "Connect to Server" : {
@@ -1057,6 +1063,9 @@
     "Explicit TLS" : {
 
     },
+    "Face ID" : {
+
+    },
     "File" : {
 
     },
@@ -1185,6 +1194,9 @@
     "Home folder" : {
 
     },
+    "iCloud syncs servers and pinned folders. Password sync requires iCloud Keychain and includes S3 secret keys. SSH keys, passphrases, sudo and vault passwords stay on this device." : {
+
+    },
     "Icon" : {
 
     },
@@ -1285,9 +1297,6 @@
 
     },
     "Keep the One on %@" : {
-
-    },
-    "iCloud syncs servers and pinned folders. Password sync requires iCloud Keychain and includes S3 secret keys. SSH keys, passphrases, sudo and vault passwords stay on this device." : {
 
     },
     "Kind" : {
@@ -1518,6 +1527,9 @@
     "Opening “%@”" : {
 
     },
+    "Optic ID" : {
+
+    },
     "Optional" : {
 
     },
@@ -1614,6 +1626,9 @@
     "Preparing…" : {
 
     },
+    "protect “%@”" : {
+
+    },
     "Protocol:" : {
 
     },
@@ -1699,6 +1714,12 @@
 
     },
     "Replace Theirs" : {
+
+    },
+    "Require password to connect" : {
+
+    },
+    "Require Touch ID or password to connect" : {
 
     },
     "Required" : {
@@ -2016,6 +2037,9 @@
     "the one there is newer or was changed" : {
 
     },
+    "The password of your account on this Mac, not that of the server." : {
+
+    },
     "The passwords are not the same." : {
 
     },
@@ -2098,6 +2122,9 @@
     "This Mac" : {
 
     },
+    "This Mac cannot confirm that it is you. Set a password for your account first." : {
+
+    },
     "To “%@” on “%@”" : {
       "localizations" : {
         "en" : {
@@ -2124,6 +2151,9 @@
 
     },
     "To upload %@, open the folder where they should go." : {
+
+    },
+    "Touch ID" : {
 
     },
     "Transfer First" : {

@@ -171,6 +171,9 @@ pub struct KnownServer {
     /// What the user calls it.
     pub title: String,
     pub address: Address,
+    /// The user has to confirm that it is them before anything connects to it, see
+    /// [`Address::needs_presence`].
+    pub requires_presence: bool,
 }
 
 impl Jump {
@@ -266,6 +269,65 @@ fn routed(
         route.push((title.clone(), Jump { server: None, host, port, user, ssh_key }));
     }
     Ok(route)
+}
+
+/// Whether one of the saved servers on the way requires it. Goes by who they are, so that it does not matter how
+/// each of them is reached.
+fn passes_guarded(jumps: &[Jump], known: &[KnownServer], after: &mut Vec<String>) -> bool {
+    jumps.iter().enumerate().any(|(index, jump)| {
+        let Some(id) = &jump.server else { return false };
+        let Some(server) = known.iter().find(|server| server.id.eq_ignore_ascii_case(id)) else {
+            return false;
+        };
+        if server.requires_presence {
+            return true;
+        }
+        // The way there only matters for the first, see `routed`.
+        let is_new = !after.iter().any(|other| other.eq_ignore_ascii_case(id));
+        after.push(id.clone());
+        index == 0 && is_new && passes_guarded(&server.address.jumps, known, after)
+    })
+}
+
+/// A server and the way there, without what makes no difference to whose files are on it.
+struct Place {
+    way: Vec<(String, u16, String)>,
+    host: String,
+    port: u16,
+    user: String,
+    is_ssh: bool,
+}
+
+impl Place {
+    /// `hops` are [routed](Address::routed).
+    fn new(scheme: Scheme, host: &str, port: Option<u16>, user: &str, hops: &[Jump]) -> Self {
+        let way = hops.iter().map(|jump| {
+            let port = jump.port.unwrap_or_else(|| Scheme::Sftp.default_port());
+            (jump.host.to_ascii_lowercase(), port, jump.user.clone())
+        });
+        Self {
+            way: way.collect(),
+            host: host.to_ascii_lowercase(),
+            port: port.unwrap_or_else(|| scheme.default_port()),
+            user: user.into(),
+            is_ssh: scheme == Scheme::Sftp,
+        }
+    }
+
+    fn of(address: &Address) -> Self {
+        let Address { scheme, host, port, user, jumps, .. } = address;
+        Self::new(*scheme, host, *port, user, jumps)
+    }
+
+    fn may_be(&self, other: &Self) -> bool {
+        // SSH has an idea of its own who that is if nobody says so.
+        let is_open =
+            self.is_ssh && other.is_ssh && (self.user.is_empty() || other.user.is_empty());
+        self.host == other.host
+            && self.port == other.port
+            && self.way == other.way
+            && (self.user == other.user || is_open)
+    }
 }
 
 pub fn route(jumps: &[Jump], known: &[KnownServer]) -> Result<Vec<String>> {
@@ -633,6 +695,31 @@ impl Address {
         Ok(Self { jumps, ..self.clone() })
     }
 
+    /// Whether the user has to confirm that it is them before anything connects to this, or to anything through it.
+    /// That is so if it is a saved server that requires it, or if there is one on the way.
+    ///
+    /// It makes no difference if the same server was entered once more, as its password would still be known.
+    pub fn needs_presence(&self, known: &[KnownServer]) -> bool {
+        if !known.iter().any(|server| server.requires_presence) {
+            return false;
+        }
+        if passes_guarded(&self.jumps, known, &mut vec![]) {
+            return true;
+        }
+        // If there is no way to it, nothing connects anyway.
+        let Ok(address) = self.routed(known) else { return false };
+        let hops = &address.jumps;
+        let mut places = vec![Place::of(&address)];
+        places.extend(hops.iter().enumerate().map(|(index, hop)| {
+            Place::new(Scheme::Sftp, &hop.host, hop.port, &hop.user, &hops[..index])
+        }));
+        let guarded = known.iter().filter(|server| server.requires_presence);
+        guarded
+            .filter_map(|server| server.address.routed(known).ok())
+            .map(|address| Place::of(&address))
+            .any(|guarded| places.iter().any(|place| place.may_be(&guarded)))
+    }
+
     /// What the user calls the servers on the way there, in this order.
     pub fn route(&self, known: &[KnownServer]) -> Result<Vec<String>> {
         route(&self.jumps, known)
@@ -901,7 +988,8 @@ mod tests {
 
     fn known(id: &str, text: &str, jumps: Vec<Jump>) -> KnownServer {
         let address = Address { jumps, ..Address::parse(text).unwrap() };
-        KnownServer { id: id.into(), title: id.to_uppercase(), address }
+        let title = id.to_uppercase();
+        KnownServer { id: id.into(), title, address, requires_presence: false }
     }
 
     #[test]
@@ -982,6 +1070,50 @@ mod tests {
             nfs.jump_targets(&SshSetup::default()).unwrap_err().kind,
             ErrorKind::Unsupported
         );
+    }
+
+    #[test]
+    fn guarded_servers_are_recognized_whatever_they_are_called() {
+        let guarded = |server: KnownServer| KnownServer { requires_presence: true, ..server };
+        let gate = known("gate", "sftp://me@gate", vec![]);
+        let inner = known("inner", "sftp://me@inner", vec![Jump::saved("gate")]);
+        let servers = [
+            guarded(gate.clone()),
+            inner.clone(),
+            guarded(known("deep", "smb://me@files", vec![Jump::saved("inner")])),
+            guarded(known("keys", "s3://key@s3.example.com", vec![])),
+        ];
+        let needs =
+            |text: &str, jumps: Vec<Jump>| known("", text, jumps).address.needs_presence(&servers);
+        for text in
+            ["sftp://me@gate/srv", "sftp://me@GATE:22", "sftp://gate", "s3://key@s3.example.com/b"]
+        {
+            assert!(needs(text, vec![]), "{text}");
+        }
+        for text in [
+            "sftp://you@gate",
+            "sftp://me@gate:23",
+            "s3://other@s3.example.com",
+            "s3://s3.example.com",
+        ] {
+            assert!(!needs(text, vec![]), "{text}");
+        }
+
+        // What is behind one of them cannot be reached without it.
+        for jumps in [
+            vec![Jump::saved("GATE")],
+            vec![Jump::saved("inner")],
+            Jump::parse("me@gate").unwrap(),
+            Jump::parse("me@gate, x").unwrap(),
+            [Jump::parse("x").unwrap(), vec![Jump::saved("gate")]].concat(),
+        ] {
+            assert!(needs("sftp://me@another", jumps.clone()), "{jumps:?}");
+        }
+        // In another network, the same name is another server.
+        assert!(!needs("sftp://me@gate", Jump::parse("x").unwrap()));
+        assert!(!needs("smb://me@files", vec![]));
+        let open = [gate, inner];
+        assert!(!known("", "sftp://me@gate", vec![]).address.needs_presence(&open));
     }
 
     #[test]

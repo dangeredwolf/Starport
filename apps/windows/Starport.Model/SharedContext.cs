@@ -44,6 +44,29 @@ public sealed class SharedContext
         Tunnels = new(this);
     }
 
+    /// <summary>
+    /// To be asked before a server that is in the list is saved with other details, or removed if there are none.
+    /// If this has to do with whether the user must confirm that it is them, they have to do so now. Returns
+    /// whether to go on.
+    /// </summary>
+    public async Task<bool> MayChangeServer(Guid id, SavedServer? replacement)
+    {
+        if (Servers.Find(id) is not { } current) return true;
+        var isLost = current.LosesGuard(replacement);
+        var isNew = !current.RequiresPresence && replacement is { RequiresPresence: true };
+        if (!isLost && !isNew) return true;
+        var presence = await Interface.ConfirmPresence(isLost
+            ? Say($"Confirm that it is you to change how “{current.Title}” is protected.")
+            : Say($"Confirm that it is you to protect “{current.Title}”."), null);
+        if (presence != Presence.Unavailable) return presence == Presence.Confirmed;
+        // Nobody could connect like that. Without this, there would be no way out of it.
+        if (isLost) return true;
+        Interface.Tell(
+            Say("Windows Hello is not available"),
+            Say("Set it up in the settings of Windows, under Accounts > Sign-in options, and try again."), null);
+        return false;
+    }
+
     /// <summary>To be called when it starts. The result is to be called when that is over.</summary>
     internal Action Began(FolderSync sync)
     {

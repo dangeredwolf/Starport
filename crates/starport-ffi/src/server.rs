@@ -73,12 +73,14 @@ pub struct KnownServer {
     /// What the user calls it.
     pub title: String,
     pub address: ServerAddress,
+    /// The user has to confirm that it is them before anything connects to it.
+    pub requires_presence: bool,
 }
 
 impl From<KnownServer> for starport_client::KnownServer {
     fn from(server: KnownServer) -> Self {
-        let KnownServer { id, title, address } = server;
-        Self { id, title, address: address.into() }
+        let KnownServer { id, title, address, requires_presence } = server;
+        Self { id, title, address: address.into(), requires_presence }
     }
 }
 
@@ -150,6 +152,12 @@ impl ServerAddress {
     /// The servers on the way there, with their details instead of the identities of saved ones.
     pub fn routed_jumps(&self, known: Vec<KnownServer>) -> Result<Vec<Jump>> {
         Ok(starport_client::Address::from(self).routed(&known_servers(known))?.jumps)
+    }
+
+    /// Whether the user has to confirm that it is them before anything connects to this. That is also so if a
+    /// saved server on the way requires it, or if this is one of those under another name.
+    pub fn needs_presence(&self, known: Vec<KnownServer>) -> bool {
+        starport_client::Address::from(self).needs_presence(&known_servers(known))
     }
 
     /// What the user calls the servers on the way there, in this order.

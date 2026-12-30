@@ -31,6 +31,7 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
     let icon = NSPopUpButton()
     let iconColor = NSPopUpButton()
     let keep = NSButton(checkboxWithTitle: String(localized: "Keep in sidebar"), target: nil, action: nil)
+    let guards = NSButton(checkboxWithTitle: "", target: nil, action: nil)
     let done = NSButton()
     private let note = NSTextField(wrappingLabelWithString: "")
 
@@ -82,6 +83,12 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
         iconColor.action = #selector(iconColorChanged)
         keep.state = .on
         keep.isHidden = isEditing
+        keep.target = self
+        keep.action = #selector(keepChanged)
+        guards.title = PresenceCheck.method == String(localized: "Touch ID")
+            ? String(localized: "Require Touch ID or password to connect")
+            : String(localized: "Require password to connect")
+        guards.toolTip = String(localized: "The password of your account on this Mac, not that of the server.")
         note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         note.textColor = .secondaryLabelColor
 
@@ -113,6 +120,7 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
             [label(String(localized: "Icon:")), icon],
             [label(String(localized: "Icon color:")), iconColor],
             [NSGridCell.emptyContentView, keep],
+            [NSGridCell.emptyContentView, guards],
             [NSGridCell.emptyContentView, note],
         ])
         encryptionRow = grid.cell(for: encryption)?.row
@@ -173,6 +181,7 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
         folder.stringValue = draft.folder
         region.stringValue = draft.region
         name.stringValue = draft.name
+        guards.state = draft.isGuarded ? .on : .off
         icon.selectItem(at: draft.icon.map { icon.indexOfItem(withRepresentedObject: $0) } ?? 0)
         iconColor.selectItem(at: draft.iconColor.map { iconColor.indexOfItem(withRepresentedObject: $0) } ?? 0)
         kindChanged()
@@ -250,10 +259,14 @@ final class ServerSheetController: NSViewController, NSTextFieldDelegate {
         let key = sshKey.stringValue.trimmingCharacters(in: .whitespaces)
         draft.sshKey = key.isEmpty ? nil : key
         draft.name = name.stringValue
+        draft.isGuarded = guards.state == .on && guards.isEnabled
         draft.jumps = through.draft
         // Last, as a whole address in there takes the place of some of the others.
         draft.host = host.stringValue
     }
+
+    /// It goes by the servers in the sidebar.
+    @objc private func keepChanged() { guards.isEnabled = keep.state == .on }
 
     @objc private func iconChanged() { draft.icon = icon.selectedItem?.representedObject as? ServerIcon }
 

@@ -17,6 +17,9 @@ struct Subject {
 /// How an app puts questions to the user. If the task that asks one is cancelled, the question goes
 /// away, and counts as declined.
 protocol Dialogs: AnyObject {
+    /// Has the system make sure that it is the owner of the device who is using it, and tell them what for.
+    func confirmPresence(for purpose: PresencePurpose) async -> Presence
+
     /// A password, a passphrase or a code. `nil` if the user does not want to give one.
     func secret(
         _ request: SecretRequest, about subject: Subject, on connection: Connection?

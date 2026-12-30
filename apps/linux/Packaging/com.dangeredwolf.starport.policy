@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
+<policyconfig>
+  <vendor>Starport</vendor>
+  <vendor_url>https://starport.dangeredwolf.com</vendor_url>
+  <icon_name>com.dangeredwolf.starport</icon_name>
+  <!-- For servers that only connect after the user has confirmed that it is them. It gives no permissions. -->
+  <action id="com.dangeredwolf.starport.connect">
+    <description>Use a protected server</description>
+    <message>Confirm that it is you to use a protected server in Starport</message>
+    <defaults>
+      <!-- Every time, and always whoever is logged in instead of an administrator. -->
+      <allow_any>auth_self</allow_any>
+      <allow_inactive>auth_self</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

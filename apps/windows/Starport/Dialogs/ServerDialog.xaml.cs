@@ -54,6 +54,10 @@ public sealed partial class ServerDialog : ContentDialog
         SymbolColor.ItemsSource = ServerColor.All.ToList();
         Keep.Content = Say("Keep in sidebar");
         Keep.Visibility = isEditing ? Visibility.Collapsed : Visibility.Visible;
+        Guard.Content = Say("Require Windows Hello to connect");
+        // It goes by the servers in the sidebar.
+        Keep.Checked += (_, _) => Guard.IsEnabled = true;
+        Keep.Unchecked += (_, _) => Guard.IsEnabled = false;
         Protocol.ItemsSource = protocols.Select(protocol => protocol.Title).ToList();
         Fill();
         Protocol.SelectionChanged += (_, _) =>
@@ -153,6 +157,7 @@ public sealed partial class ServerDialog : ContentDialog
         SshKey.Text = server.SshKey ?? "";
         Region.Text = server.Region ?? "";
         Title_.Text = server.Name;
+        Guard.IsChecked = server.RequiresPresence;
         Symbol.SelectedItem = ServerIcon.Of(server);
         SymbolColor.SelectedItem = ServerColor.Of(server);
         KindChanged();
@@ -276,6 +281,7 @@ public sealed partial class ServerDialog : ContentDialog
                 Region = Kind.IsS3() && region.Length > 0 ? region : null,
                 SshKey = Kind == ServerKind.Sftp && key.Length > 0 ? key : null,
                 Through = SavedJumps.From(Kind.CanJump() ? through.Entered ?? [] : []),
+                RequiresPresence = Guard.IsChecked == true && Keep.IsChecked == true,
             };
         }
     }

@@ -42,7 +42,7 @@ final class ServerSync {
 
         /// To be raised with everything new that is saved about a server. Older versions have left that out of
         /// what they have got, and iCloud does not send it again on its own.
-        static let latestFormat = 1
+        static let latestFormat = 2
     }
 
     nonisolated enum Refetch: String, Codable, Sendable {
@@ -415,7 +415,7 @@ private struct Arrivals {
         state.entries[id] = entry
         var merged = theirs
         if let mine = current(id) {
-            merged = entry.known?.merging(mine, theirs) ?? theirs.pinning(mine.pins)
+            merged = entry.known?.merging(mine, theirs) ?? theirs.joining(mine)
         }
         entry.known = theirs
         entry.record = record

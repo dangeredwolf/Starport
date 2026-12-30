@@ -480,6 +480,44 @@ public sealed class ConnectingTests
     }
 
     [TestMethod]
+    public Task Some_servers_want_to_know_who_is_there() => MainThread.Run(async () =>
+    {
+        using var folder = new TemporaryFolder();
+        var file = Path.Combine(folder.Path, "Servers.json");
+        var ui = new TestInterface();
+        var app = folder.App(ui, new MemorySecrets());
+        var server = new SavedServer { Name = "Vault", Host = "192.0.2.1" };
+        app.Servers.Save(server);
+        Assert.DoesNotContain("requiresPresence", File.ReadAllText(file));
+        var guarded = server with { RequiresPresence = true };
+        ui.Presence.Enqueue(Presence.Unavailable);
+        Assert.IsFalse(await app.MayChangeServer(server.Id, guarded), "nobody could connect");
+        await ui.Press("OK");
+        ui.Presence.Enqueue(Presence.Confirmed);
+        Assert.IsTrue(await app.MayChangeServer(server.Id, guarded));
+        app.Servers.Save(guarded);
+        Assert.Contains("\"requiresPresence\": true", File.ReadAllText(file));
+        Assert.AreEqual(guarded, new ServerList(folder.Path).Servers[0]);
+        Assert.IsTrue(new SavedServer { Host = "192.0.2.1" }.Address.NeedsPresence(app.Servers.Known));
+
+        Assert.IsTrue(await app.MayChangeServer(server.Id, guarded with { Name = "Other" }), "nothing is lost");
+        ui.PresenceReasons.Clear();
+        foreach (var change in new[] { null, server, guarded with { Host = "192.0.2.2" } })
+        {
+            ui.Presence.Enqueue(Presence.Declined);
+            Assert.IsFalse(await app.MayChangeServer(server.Id, change));
+        }
+        ui.Presence.Enqueue(Presence.Unavailable);
+        Assert.IsTrue(await app.MayChangeServer(server.Id, null), "there must be a way out");
+        Assert.HasCount(4, ui.PresenceReasons);
+
+        ui.Presence.Enqueue(Presence.Declined);
+        var error = await Assert.ThrowsAsync<Exception>(() => app.Connections.Open(guarded).Contents(RemotePath.From("/")));
+        Assert.IsTrue(error.IsCancellation());
+        Assert.Contains("Vault", ui.PresenceReasons[^1]);
+    });
+
+    [TestMethod]
     public Task Questions_say_which_server_they_are_about() => MainThread.Run(async () =>
     {
         using var folder = new TemporaryFolder();

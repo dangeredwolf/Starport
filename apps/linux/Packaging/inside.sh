@@ -88,6 +88,7 @@ install_files() {
     install -D "$program" "$1/usr/bin/starport-gtk"
     install -Dm644 -t "$1/usr/share/applications" "$work/$id.desktop"
     install -Dm644 -t "$1/usr/share/metainfo" "$work/$id.metainfo.xml"
+    install -Dm644 -t "$1/usr/share/polkit-1/actions" "$packaging/$id.policy"
     install -Dm644 -t "$1/usr/share/icons/hicolor/scalable/apps" "$packaging/$id.svg"
 }
 
@@ -113,7 +114,7 @@ Architecture: $architecture
 Maintainer: dangeredwolf
 Installed-Size: $(du -sk --exclude=DEBIAN "$root" | cut -f1)
 Depends: $depends
-Recommends: fuse3, openssh-client
+Recommends: fuse3, openssh-client, polkitd
 Section: net
 Priority: optional
 Homepage: https://starport.dangeredwolf.com

@@ -6,21 +6,32 @@ final class QuestionDialogs: Dialogs {
     /// Finds something to ask on top of. May take until the user comes back to the app.
     var host: () async -> UIViewController? = { nil }
     /// One at a time.
-    private var last: Task<Answer?, Never>?
+    private var last: Task<Void, Never>?
 
     private func ask(_ question: Question) async -> Answer? {
+        await inTurn { await $0.ask(question) }
+    }
+
+    private func inTurn<Result: Sendable>(_ show: @escaping (UIViewController) async -> Result?) async -> Result? {
         let previous = last
-        let task = Task { () -> Answer? in
-            _ = await previous?.value
-            guard !Task.isCancelled else { return nil }
-            return await host()?.ask(question)
+        let task = Task { () -> Result? in
+            await previous?.value
+            guard !Task.isCancelled, let host = await host(), !Task.isCancelled else { return nil }
+            return await show(host)
         }
-        last = task
+        last = Task { _ = await task.value }
         return await withTaskCancellationHandler {
             await task.value
         } onCancel: {
             task.cancel()
         }
+    }
+
+    // MARK: Presence
+
+    /// The system shows this on top of everything, but only while the user is looking at the app.
+    func confirmPresence(for purpose: PresencePurpose) async -> Presence {
+        await inTurn { _ in await PresenceCheck.run(for: purpose) } ?? .declined
     }
 
     // MARK: Secrets

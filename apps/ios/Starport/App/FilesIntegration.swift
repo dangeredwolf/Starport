@@ -80,7 +80,10 @@ final class FilesIntegration {
 
     /// The servers that the Files app should show, as of now.
     private func wantedServers() -> [SavedServer] {
-        Self.isOn ? app.servers.servers.filter { reached[$0.id] != nil } : []
+        guard Self.isOn else { return [] }
+        let known = app.servers.known
+        // Nobody could confirm there that it is them. What it has downloaded would be there for everybody, too.
+        return app.servers.servers.filter { reached[$0.id] != nil && !$0.serverAddress.needsPresence(known: known) }
     }
 
     /// Everything that did not work out in one update.

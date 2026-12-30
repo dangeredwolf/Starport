@@ -24,6 +24,10 @@ internal sealed class Questions(SavedServer server, SharedContext app) : IPrompt
 
     // The core calls these on threads of its own.
 
+    public Task<Presence> ConfirmPresence(CancellationToken cancellation) =>
+        context.Run(() => app.Interface.ConfirmPresence(
+            Say($"Confirm that it is you to connect to “{Server.Title}”."), Connection, cancellation));
+
     public Task<string?> SavedSecret(SecretPurpose purpose, CancellationToken cancellation) =>
         context.Run(() => app.Secrets.Find(purpose));
 

@@ -123,6 +123,14 @@ nonisolated struct SavedServer: Codable, Hashable, Identifiable, Sendable {
     var icon: String?
     /// The `ServerColor` of the icon, in the same way.
     var iconColor: String?
+    /// The user has to confirm that it is them before anything connects to it. Never `false`, but absent, as it
+    /// is for servers that were saved before there was such a thing.
+    private(set) var requiresPresence: Bool?
+
+    var isGuarded: Bool {
+        get { requiresPresence ?? false }
+        set { requiresPresence = newValue ? true : nil }
+    }
 
     /// Nothing for the usual one.
     var chosenIcon: ServerIcon? {
@@ -158,6 +166,14 @@ nonisolated struct SavedServer: Codable, Hashable, Identifiable, Sendable {
         serverAddress.isSameConnection(other: other.serverAddress)
     }
 
+    /// Whether anybody could connect without confirming that it is them if this was replaced, or removed if there
+    /// is nothing to replace it with.
+    func losesGuard(to replacement: SavedServer?) -> Bool {
+        guard isGuarded else { return false }
+        guard let replacement else { return true }
+        return !replacement.isGuarded || !replacement.isSameConnection(as: self)
+    }
+
     static let amazon = "s3.amazonaws.com"
 }
 
@@ -179,7 +195,7 @@ nonisolated extension SavedServer {
             id: id, name: name, kind: Kind(address.scheme), host: address.host, port: address.port,
             user: address.user, folder: address.folder, region: address.region, sshKey: address.sshKey,
             through: address.jumps.isEmpty ? nil : address.jumps.map(SavedJump.init), icon: icon,
-            iconColor: iconColor)
+            iconColor: iconColor, requiresPresence: requiresPresence)
     }
 
     /// What a form that says this should say after somebody has put `text` where the host goes, if that

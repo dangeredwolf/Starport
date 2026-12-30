@@ -2,6 +2,7 @@ package com.dangeredwolf.starport.model
 
 import com.dangeredwolf.starport.R
 import com.dangeredwolf.starport.core.ConflictAnswer
+import com.dangeredwolf.starport.core.Presence
 import com.dangeredwolf.starport.core.Resolution
 import com.dangeredwolf.starport.core.SecretAnswer
 import com.dangeredwolf.starport.core.SecretRequest
@@ -31,6 +32,12 @@ data class Subject(val server: SavedServer, val target: SavedServer? = null) {
 interface Dialogs {
     data class Trust(val isTrusted: Boolean, val remember: Boolean)
 
+    /**
+     * Has Android make sure that it is the owner of the device who is using it. That is either to connect to
+     * `server`, or to change whether this is necessary.
+     */
+    suspend fun confirmPresence(server: SavedServer, isConnecting: Boolean): Presence
+
     /** A password, a passphrase or a code. `null` if the user does not want to give one. */
     suspend fun secret(request: SecretRequest, subject: Subject): SecretAnswer?
 
@@ -42,6 +49,7 @@ interface Dialogs {
 
 /** For when there is nobody to ask. Whatever needs an answer does not work then. */
 object SilentDialogs : Dialogs {
+    override suspend fun confirmPresence(server: SavedServer, isConnecting: Boolean) = Presence.DECLINED
     override suspend fun secret(request: SecretRequest, subject: Subject) = null
     override suspend fun trust(question: TrustQuestion, subject: Subject) = Dialogs.Trust(false, false)
     override suspend fun conflict(item: Transfer.Item, transfer: Transfer) = ConflictAnswer(Resolution.STOP, false)
@@ -82,6 +90,26 @@ class QuestionCenter : Dialogs {
 
     /** To be shown by whatever is on screen. */
     val open: StateFlow<Open?> = state.asStateFlow()
+
+    /** Android has a dialog of its own for this. */
+    class PresenceRequest(val title: String) {
+        internal val answer = CompletableDeferred<Presence>()
+        fun answer(presence: Presence) = answer.complete(presence)
+    }
+
+    private val presenceState = MutableStateFlow<PresenceRequest?>(null)
+    val presence: StateFlow<PresenceRequest?> = presenceState.asStateFlow()
+
+    override suspend fun confirmPresence(server: SavedServer, isConnecting: Boolean): Presence = turn.withLock {
+        val title = if (isConnecting) R.string.connect_to_name else R.string.change_protection_of
+        val request = PresenceRequest(localized(title, server.title))
+        presenceState.value = request
+        try {
+            request.answer.await()
+        } finally {
+            presenceState.value = null
+        }
+    }
 
     suspend fun ask(question: Question): Answer = turn.withLock {
         val open = Open(question)

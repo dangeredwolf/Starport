@@ -60,6 +60,7 @@ struct Form {
     icon: adw::ComboRow,
     icon_color: adw::ComboRow,
     keep: adw::SwitchRow,
+    presence: adw::SwitchRow,
     note: gtk::Label,
     done: gtk::Button,
     /// While the form is changed by us.
@@ -128,6 +129,11 @@ impl Form {
                 .title(text!("_Keep in Sidebar"))
                 .use_underline(true)
                 .build(),
+            presence: adw::SwitchRow::builder()
+                .title(text!("Require _Authentication"))
+                .subtitle(text!("Confirm with your fingerprint or password before connecting"))
+                .use_underline(true)
+                .build(),
             note: gtk::Label::builder().wrap(true).xalign(0.0).build(),
             done: button,
             is_filling: Cell::default(),
@@ -160,6 +166,9 @@ impl Form {
         list.add(&self.icon);
         list.add(&self.icon_color);
         list.add(&self.keep);
+        list.add(&self.presence);
+        // It goes by the servers in the list.
+        self.keep.bind_property("active", &self.presence, "sensitive").sync_create().build();
         let note = adw::PreferencesGroup::new();
         note.add(&self.note);
         let page = adw::PreferencesPage::new();
@@ -349,6 +358,7 @@ impl Form {
         self.folder.set_text(&server.folder);
         self.region.set_text(server.region.as_deref().unwrap_or_default());
         self.name.set_text(&server.name);
+        self.presence.set_active(server.requires_presence);
         let icon = ServerIcon::of(&server).map(|icon| icon.id);
         let index = icon.and_then(|id| ICONS.iter().position(|icon| icon.id == id));
         self.icon.set_selected(index.map_or(0, |index| index as u32 + 1));
@@ -498,6 +508,7 @@ impl Form {
             through: self.jumps(kind),
             icon: self.server.borrow().icon.clone(),
             icon_color: self.server.borrow().icon_color.clone(),
+            requires_presence: self.presence.is_active() && self.keep.is_active(),
         }
     }
 }
@@ -511,6 +522,7 @@ pub(crate) fn test_icon(app: &App) {
     assert_eq!((form.icon_color.selected(), form.read().icon_color), (0, None));
     form.icon_color.set_selected(5);
     assert_eq!(form.read().icon.as_deref(), Some("database"));
+    form.presence.set_active(true);
     // A pasted address says nothing about it.
     let delegate = form.host.delegate().expect("EntryRow has a Text delegate");
     form.host.set_text("");
@@ -518,6 +530,9 @@ pub(crate) fn test_icon(app: &App) {
     assert_eq!(form.host.text(), "example.org");
     assert_eq!(form.read().icon.as_deref(), Some("database"));
     assert_eq!(form.read().icon_color.as_deref(), Some("teal"));
+    assert!(form.read().requires_presence);
+    form.keep.set_active(false);
+    assert!(!form.read().requires_presence, "only saved servers can have that");
     form.icon.set_selected(0);
     form.icon_color.set_selected(0);
     assert_eq!((form.read().icon, form.read().icon_color), (None, None));

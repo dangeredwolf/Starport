@@ -3,6 +3,8 @@ import SwiftUI
 /// Asks how to reach a server, to connect to a new one or change a saved one.
 struct ServerForm: View {
     private enum Field { case host, port, user, folder, region, jumpHost, name }
+    /// Looked up once, as it takes asking the system.
+    private static let presenceMethod = PresenceCheck.method
     private enum KeyChoice: Hashable { case automatic, key(String), add }
 
     private let isNew: Bool
@@ -95,6 +97,14 @@ struct ServerForm: View {
                 }
                 if !isSaved, isNew {
                     Section { Toggle("Save Server", isOn: $isKept) }
+                }
+                // It goes by the servers in the list.
+                if isSaved || !isNew || isKept {
+                    Section {
+                        Toggle("Require \(Self.presenceMethod)", isOn: $draft.isGuarded)
+                    } footer: {
+                        Text("Starport asks you to confirm that it’s you before it connects. This server won’t be available in the Files app.")
+                    }
                 }
             }
             .navigationTitle(isNew ? "Connect to Server" : isSaved ? "Edit Server" : "Save Server")
@@ -193,7 +203,9 @@ struct ServerForm: View {
     private func finish() {
         guard draft.isComplete else { return }
         dismiss()
-        onDone(draft.server, !isNew || isKept)
+        let isKept = !isNew || isKept
+        if !isKept { draft.isGuarded = false }
+        onDone(draft.server, isKept)
     }
 
     private func field(

@@ -15,8 +15,8 @@ use async_trait::async_trait;
 use bastion::Bastion;
 use common::{Sshd, until};
 use starport_client::{
-    Address, Answer, Client, Jump, KnownServer, Prompter, SavedTunnel, SecretPurpose, SshSetup,
-    TunnelCenter, TunnelObserver, TunnelPhase, TunnelReport,
+    Address, Answer, Client, Jump, KnownServer, Presence, Prompter, SavedTunnel, SecretPurpose,
+    SshSetup, TunnelCenter, TunnelObserver, TunnelPhase, TunnelReport,
 };
 use starport_core::{Forward, ForwardKind, Secret, SecretRequest, TrustDecision, TrustQuestion};
 use tokio::{
@@ -29,6 +29,12 @@ struct Knows(&'static str, Mutex<Vec<String>>);
 
 #[async_trait]
 impl Prompter for Knows {
+    async fn confirm_presence(&self) -> Presence {
+        let mut log = self.1.lock().unwrap();
+        log.push("presence".into());
+        // Not at first.
+        if log.len() > 1 { Presence::Confirmed } else { Presence::Declined }
+    }
     async fn saved_secret(&self, _: &SecretPurpose) -> Option<Secret> {
         None
     }
@@ -62,7 +68,7 @@ impl TunnelObserver for Counter {
 
 fn known(id: &str, port: u16) -> KnownServer {
     let address = Address::parse(&format!("sftp://me@127.0.0.1:{port}")).unwrap();
-    KnownServer { id: id.into(), title: "Bastion".into(), address }
+    KnownServer { id: id.into(), title: "Bastion".into(), address, requires_presence: false }
 }
 
 fn setup(server: &Sshd) -> SshSetup {
@@ -89,6 +95,31 @@ async fn a_saved_server_leads_to_another() {
     let by = "Some(\"Bastion\")";
     assert_eq!(asked, [format!("trust by {by}"), format!("password by {by}")]);
     assert!(!gate.bastion.opened.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn tunnels_through_guarded_servers_wait_for_the_user() {
+    let server = Sshd::start("").await;
+    let gate = Bastion::start("sesame", &[]).await;
+    let known = [KnownServer { requires_presence: true, ..known("gate", gate.port) }];
+    let folder = tempfile::tempdir().unwrap();
+    let center = TunnelCenter::open(folder.path(), Arc::new(Counter::default()));
+    let tunnel = SavedTunnel {
+        id: "a".into(),
+        through: vec![Jump::saved("gate")],
+        forwards: vec![Forward::parse(ForwardKind::Dynamic, "", "").unwrap()],
+        ..Default::default()
+    };
+    center.save(tunnel, &known).unwrap();
+    let phase = || center.reports(&known).remove(0).phase;
+    let prompter = knows("sesame");
+    center.start("a", &known, setup(&server), prompter.clone());
+    until(|| phase() == TunnelPhase::Failed).await;
+    assert_eq!(*prompter.1.lock().unwrap(), ["presence"], "nothing was sent to the server");
+    center.start("a", &known, setup(&server), prompter.clone());
+    until(|| phase() == TunnelPhase::Connected).await;
+    assert_eq!(prompter.1.lock().unwrap()[..2], ["presence", "presence"]);
+    center.stop_all().await;
 }
 
 #[tokio::test]

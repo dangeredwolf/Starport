@@ -2,6 +2,8 @@ import StarportCore
 
 /// For when there is nobody to ask. Whatever needs an answer does not work then.
 final class SilentDialogs: Dialogs {
+    func confirmPresence(for purpose: PresencePurpose) async -> Presence { .declined }
+
     func secret(
         _ request: SecretRequest, about subject: Subject, on connection: Connection?
     ) async -> (secret: String, remember: Bool)? { nil }

@@ -20,6 +20,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Starport uses this to confirm that it is you before it connects to servers that you protect with it.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Starport needs this to connect to servers on your network.</string>
 	<key>StarportPasswordGroup</key>

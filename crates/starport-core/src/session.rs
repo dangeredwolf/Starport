@@ -1,7 +1,7 @@
 use std::{
     ops::{Deref, DerefMut},
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst},
     },
     time::{Duration, SystemTime},
@@ -59,6 +59,8 @@ pub struct Session {
 
 struct Shared {
     connector: Arc<dyn Connector>,
+    /// Has a say in whether the server is contacted. Without anybody, it always is.
+    interaction: OnceLock<Arc<dyn Interaction>>,
     vaults: Arc<Vaults>,
     network: watch::Sender<Option<Instant>>,
     browsing: Lane,
@@ -239,6 +241,7 @@ impl Session {
         Self {
             shared: Arc::new(Shared {
                 connector: Arc::new(connector),
+                interaction: OnceLock::new(),
                 vaults,
                 network: watch::Sender::new(None),
                 browsing: Lane::new(browsing),
@@ -319,10 +322,20 @@ impl Session {
         self.shared.vaults.lock_all();
     }
 
-    /// Whom to ask for the passwords of vaults. Without anybody, they only open by
-    /// [`unlock`](Self::unlock). Only the first one counts.
+    /// Whom to ask for the passwords of vaults, and whether the server may be
+    /// [contacted](Interaction::admit). Without anybody, vaults only open by [`unlock`](Self::unlock). Only the
+    /// first one counts.
     pub fn ask_through(&self, interaction: Arc<dyn Interaction>) {
+        let _ = self.shared.interaction.set(interaction.clone());
         self.shared.vaults.ask_through(interaction);
+    }
+
+    /// Everything that gets to the connector has to go through here first.
+    async fn admitted(&self) -> Result<()> {
+        match self.shared.interaction.get() {
+            Some(interaction) => interaction.admit().await,
+            None => Ok(()),
+        }
     }
 
     /// Asks for the password if `path` is in a [vault](crate::vault) that is still locked. Everything that
@@ -418,6 +431,7 @@ impl Session {
 
     /// Does not start sudo. The caller must ask before consuming this request.
     pub async fn prepare_sudo(&self) -> Result<crate::sftp::SudoRequest> {
+        self.admitted().await?;
         self.shared.connector.prepare_sudo().await
     }
 
@@ -472,6 +486,7 @@ impl Session {
 
     /// Opens a multiplexed bulk worker if the underlying protocol supports it.
     pub(crate) async fn open_bulk(&self) -> Result<Option<Arc<dyn BulkRemote>>> {
+        self.admitted().await?;
         // Hand any idle transfer channel back to the connector so the bulk pool can adopt it
         // immediately (and so low `MaxSessions` servers don't collide with an idle SFTP channel).
         if self.shared.connector.has_bulk() {
@@ -494,6 +509,7 @@ impl Session {
         trail: Option<&Trail>,
         progress: &(dyn Fn(Progress) + Send + Sync),
     ) -> Result<DirectDownload> {
+        self.admitted().await?;
         self.shared
             .connector
             .download_direct(self, remote, selected, local, existing, sync_to_disk, trail, progress)
@@ -508,10 +524,12 @@ impl Session {
         trail: Option<&Trail>,
         progress: &(dyn Fn(Progress) + Send + Sync),
     ) -> Result<bool> {
+        self.admitted().await?;
         self.shared.connector.upload_direct(self, local, remote, expect, trail, progress).await
     }
 
     pub(crate) async fn discard_pieces(&self, target: &RemotePath, id: &str) -> Result<()> {
+        self.admitted().await?;
         self.shared.connector.discard_pieces(target, id).await
     }
 
@@ -642,6 +660,7 @@ impl Session {
         algorithm: HashAlgorithm,
         metadata: &Metadata,
     ) -> Result<Option<String>> {
+        self.admitted().await?;
         let result = self.shared.connector.hash(path, algorithm, metadata).await;
         if result.as_ref().is_err_and(Error::is_transient) {
             self.shared.connector.suspect();
@@ -873,6 +892,7 @@ impl Session {
     }
 
     async fn lease_verified(&self, mut purpose: Purpose, fresh: Duration) -> Result<Lease> {
+        self.admitted().await?;
         let shared = &self.shared;
         let mut has_room = false;
         let mut has_waited = false;

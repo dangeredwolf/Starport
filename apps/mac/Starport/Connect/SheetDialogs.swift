@@ -3,6 +3,11 @@ import StarportCore
 
 /// Asks in the window that a question is about.
 final class SheetDialogs: Dialogs {
+    // MARK: Presence
+
+    /// The dialog for this comes from the system, and belongs to no window.
+    func confirmPresence(for purpose: PresencePurpose) async -> Presence { await PresenceCheck.run(for: purpose) }
+
     // MARK: Secrets
 
     func secret(

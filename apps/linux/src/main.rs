@@ -11,6 +11,7 @@ mod icons;
 mod kinds;
 mod page;
 mod permissions;
+mod presence;
 mod properties;
 mod questions;
 mod settings;
@@ -293,6 +294,10 @@ impl Ui {
             Message::Choose(question, reply) => {
                 let window = self.window_for(question.server.id);
                 glib::spawn_future_local(questions::choose(window, question, reply));
+            }
+            // The dialog for that is not ours.
+            Message::Presence(reply) => {
+                glib::spawn_future_local(presence::confirm(reply));
             }
         }
     }

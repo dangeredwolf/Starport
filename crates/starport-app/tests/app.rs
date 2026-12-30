@@ -18,8 +18,9 @@ use bastion::Bastion;
 use common::{Link, Proxy, Sshd, make_key, names, noise, until};
 use starport_app::{
     App, Change, ClearRule, ConflictRule, Connection, End, FileItem, Host, Jump, ModeEdit, Need,
-    Phase, Picked, Question, SavedServer, SavedTunnel, SecretAnswer, SecretPurpose, SecretQuestion,
-    SecretStore, SettingChange, Side, SyncMode, SyncOptions, Transfer, TunnelPhase, route, status,
+    Phase, Picked, Presence, Question, SavedServer, SavedTunnel, SecretAnswer, SecretPurpose,
+    SecretQuestion, SecretStore, SettingChange, Side, SyncMode, SyncOptions, Transfer, TunnelPhase,
+    route, status,
 };
 use starport_core::{
     EntryKind, ErrorKind, Existing, Forward, ForwardKind, RemotePath, Secret, vault,
@@ -35,6 +36,8 @@ struct Desktop {
     keyring: Mutex<HashMap<SecretPurpose, String>>,
     /// Leave questions open until they are taken back.
     is_away: bool,
+    /// Who the system says is there, one after another.
+    presence: Mutex<VecDeque<Presence>>,
 }
 
 #[async_trait]
@@ -55,6 +58,11 @@ impl Host for Desktop {
             std::future::pending::<()>().await;
         }
         self.picks.lock().unwrap().pop_front()
+    }
+
+    async fn confirm_presence(&self) -> Presence {
+        self.asked.lock().unwrap().push("Is it you?".into());
+        self.presence.lock().unwrap().pop_front().unwrap_or(Presence::Declined)
     }
 }
 
@@ -130,6 +138,50 @@ impl Setup {
 
     fn has_changed(&self, matches: impl Fn(&Change) -> bool) -> bool {
         self.desktop.changes.lock().unwrap().iter().any(matches)
+    }
+}
+
+#[tokio::test]
+async fn some_servers_want_to_know_who_is_there() {
+    let setup = Setup::new().await;
+    let app = &setup.app;
+    let says = |presence: &[Presence]| setup.desktop.presence.lock().unwrap().extend(presence);
+    let open = setup.connection.server();
+    let guarded = SavedServer { requires_presence: true, ..open.clone() };
+
+    // Turning it on takes one try, so that nobody locks themselves out.
+    says(&[Presence::Unavailable, Presence::Declined, Presence::Confirmed]);
+    app.may_change_server(open.id, Some(&guarded)).await.unwrap_err();
+    assert!(!app.may_change_server(open.id, Some(&guarded)).await.unwrap());
+    assert!(app.may_change_server(open.id, Some(&guarded)).await.unwrap());
+    app.save_server(guarded.clone()).unwrap();
+    assert_eq!(setup.asked().len(), 3);
+
+    app.close(&setup.connection);
+    let connection = app.open(&guarded).unwrap();
+    let list = || connection.clone().contents(setup.folder(), true);
+    says(&[Presence::Declined, Presence::Confirmed]);
+    assert_eq!(list().await.unwrap_err().kind, ErrorKind::Cancelled);
+    list().await.unwrap();
+    list().await.unwrap();
+    assert_eq!(setup.asked().len(), 2, "not again until the user disconnects");
+
+    // Entering the same server once more is not a way around it.
+    let twin = SavedServer { host: "TEST".into(), ..open.clone() };
+    let twin = SavedServer { id: SavedServer::default().id, ..twin };
+    let error = app.open(&twin).unwrap().contents(setup.folder(), true).await.unwrap_err();
+    assert_eq!((error.kind, setup.asked().len()), (ErrorKind::Cancelled, 1));
+
+    // Neither is changing or removing it, but what does not matter needs no confirmation.
+    let renamed = SavedServer { name: "Secret".into(), ..guarded.clone() };
+    assert!(app.may_change_server(open.id, Some(&renamed)).await.unwrap());
+    assert!(setup.asked().is_empty());
+    let moved = SavedServer { host: "elsewhere".into(), ..guarded.clone() };
+    for replacement in [None, Some(&open), Some(&moved)] {
+        assert!(!app.may_change_server(open.id, replacement).await.unwrap());
+        says(&[Presence::Unavailable]);
+        assert!(app.may_change_server(open.id, replacement).await.unwrap());
+        assert_eq!(setup.asked().len(), 2);
     }
 }
 

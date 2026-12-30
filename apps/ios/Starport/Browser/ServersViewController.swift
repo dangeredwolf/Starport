@@ -319,11 +319,43 @@ final class ServersViewController: UICollectionViewController, Commands {
     }
 
     private func finish(_ server: SavedServer, isKept: Bool, isNew: Bool) {
-        do {
-            if isKept { try app.servers.save(server) }
-            if isNew { onOpen(server, nil) }
-        } catch {
-            show(error, String(localized: "Couldn't save the server"))
+        Task {
+            do {
+                if isKept {
+                    guard await acceptsLeavingFiles(server),
+                        try await app.servers.mayChange(server.id, to: server, asking: app.dialogs)
+                    else {
+                        // With what was entered, which may have been a lot.
+                        return presentForm(for: server, isNew: false)
+                    }
+                    try app.servers.save(server)
+                }
+                if isNew { onOpen(server, nil) }
+            } catch {
+                show(error, String(localized: "Couldn't save the server"))
+            }
+        }
+    }
+
+    /// The Files app cannot ask who is there. So a server that needs that disappears from it, and what is still to
+    /// be uploaded from there gets stuck. Asks whether that is fine.
+    private func acceptsLeavingFiles(_ server: SavedServer) async -> Bool {
+        guard server.isGuarded, app.servers[server.id]?.isGuarded == false,
+            await FilesIntegration.outstandingWork(for: server) != .none
+        else { return true }
+        return await withCheckedContinuation { continuation in
+            let alert = UIAlertController(
+                title: String(localized: "Changes may still be uploading"),
+                message: String(
+                    localized: "Changes to “\(server.title)” from the Files app that haven’t been uploaded yet will wait until you turn this off again."),
+                preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel) { _ in
+                continuation.resume(returning: false)
+            })
+            alert.addAction(UIAlertAction(title: String(localized: "Turn On Anyway"), style: .default) { _ in
+                continuation.resume(returning: true)
+            })
+            topmost.present(alert, animated: true)
         }
     }
 
@@ -371,12 +403,21 @@ final class ServersViewController: UICollectionViewController, Commands {
             alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
             alert.addAction(
                 UIAlertAction(title: String(localized: "Remove"), style: .destructive) { [self] _ in
-                    app.connections[server.id].map(app.connections.close)
-                    do { try app.servers.remove(server.id) } catch {
-                        show(error, String(localized: "Couldn't remove the server"))
-                    }
+                    remove(server)
                 })
             topmost.present(alert, animated: true)
+        }
+    }
+
+    private func remove(_ server: SavedServer) {
+        Task {
+            do {
+                guard try await app.servers.mayChange(server.id, to: nil, asking: app.dialogs) else { return }
+                app.connections[server.id].map(app.connections.close)
+                try app.servers.remove(server.id)
+            } catch {
+                show(error, String(localized: "Couldn't remove the server"))
+            }
         }
     }
 

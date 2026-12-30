@@ -24,7 +24,10 @@ final class ServerList {
 
     /// For whatever may lead through some of them.
     var known: [KnownServer] {
-        servers.map { KnownServer(id: $0.id.uuidString, title: $0.title, address: $0.serverAddress) }
+        servers.map {
+            KnownServer(
+                id: $0.id.uuidString, title: $0.title, address: $0.serverAddress, requiresPresence: $0.isGuarded)
+        }
     }
 
     /// What to choose from for the way to `server`.
@@ -70,6 +73,7 @@ final class ServerList {
             server.through = known.through
             server.icon = known.icon
             server.iconColor = known.iconColor
+            server.isGuarded = known.isGuarded
         }
         return server
     }

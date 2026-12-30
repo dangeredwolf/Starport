@@ -1,5 +1,5 @@
 use async_trait::async_trait;
-use starport_app::{Change, Host, Picked, Question, SecretAnswer, SecretQuestion};
+use starport_app::{Change, Host, Picked, Presence, Question, SecretAnswer, SecretQuestion};
 use tokio::sync::{mpsc, oneshot};
 
 /// Something for the main thread, which is the only one that may touch a window.
@@ -8,6 +8,7 @@ pub enum Message {
     /// The question is taken back when nobody waits for the reply any more.
     Secret(SecretQuestion, oneshot::Sender<Option<SecretAnswer>>),
     Choose(Question, oneshot::Sender<Option<Picked>>),
+    Presence(oneshot::Sender<Option<Presence>>),
 }
 
 /// Passes everything on to the main thread.
@@ -42,5 +43,9 @@ impl Host for Bridge {
 
     async fn choose(&self, question: Question) -> Option<Picked> {
         self.ask(|reply| Message::Choose(question, reply)).await
+    }
+
+    async fn confirm_presence(&self) -> Presence {
+        self.ask(Message::Presence).await.unwrap_or(Presence::Declined)
     }
 }

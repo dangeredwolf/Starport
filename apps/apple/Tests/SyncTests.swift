@@ -532,6 +532,29 @@ extension AppTests {
             #expect(mac.list.servers == [web] && phone.list.servers.count == 1 && cloud.ids.count == 1)
         }
 
+        @Test func protectionIsKept() throws {
+            let cloud = FakeCloud()
+            var guarded = web
+            guarded.isGuarded = true
+            // Both have it already, but only one of them asks who is there.
+            let (mac, phone) = (try Device(cloud, [web]), try Device(cloud, [guarded]))
+            mac.synchronize()
+            #expect(cloud.texts.last?.contains("\"format\":1") == true, "older versions still understand it")
+            #expect(cloud.texts.last?.contains("requiresPresence") == false)
+            for device in [phone, mac] { device.synchronize() }
+            #expect(mac.list.servers == [guarded] && phone.list.servers == [guarded])
+            #expect(cloud.texts.last?.contains("\"format\":2") == true, "older versions must not lose it")
+
+            // One that has changed something else does not take it back.
+            var renamed = guarded
+            renamed.name = "Website"
+            try mac.list.save(renamed)
+            try phone.list.save(web)
+            for device in [mac, phone, mac] { device.synchronize() }
+            renamed.isGuarded = false
+            #expect(mac.list.servers == [renamed] && phone.list.servers == [renamed])
+        }
+
         @Test func newerFieldsAreLeftAloneEvenOnKnownProtocols() throws {
             let cloud = FakeCloud()
             let mac = try Device(cloud, [web])

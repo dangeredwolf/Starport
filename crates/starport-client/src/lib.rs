@@ -26,7 +26,7 @@ mod tunnels;
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-pub use auth::{Answer, Prompter, SecretPurpose};
+pub use auth::{Answer, Presence, Prompter, SecretPurpose};
 pub use bookmarks::{BlockedFolder, Bookmark, Bookmarks, find_bookmarks, read_bookmarks};
 pub use client::{Client, SUDO_LIMIT, SudoPrompt};
 pub use edits::{EditFailure, EditStep, EditTracker, FileStamp};

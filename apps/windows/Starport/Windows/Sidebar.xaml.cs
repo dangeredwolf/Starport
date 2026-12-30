@@ -232,7 +232,7 @@ public sealed partial class Sidebar : UserControl
             {
                 Choices = [new(Say("Remove"))],
             }, dialog, default), Answer.Cancelled, default);
-        if (answer.Choice is null) return;
+        if (answer.Choice is null || !await app.MayChangeServer(item.Server.Id, null)) return;
         item.Disconnect();
         window.Try(() => app.Servers.Remove(item.Server.Id));
     }

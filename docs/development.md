@@ -58,6 +58,8 @@ next time is like the first: keeping both the same deletes nothing, and files th
 - **Linux** uses `~/.local/share/starport` and the desktop keyring. Set `STARPORT_SETTINGS` to
   a separate folder for an isolated instance, `STARPORT_SSH_CONFIG` to select an SSH configuration,
   or `STARPORT_LOG=debug` for logging. GNOME notifications need the installed desktop file.
+  Servers that require authentication need the [polkit policy](../apps/linux/Packaging/com.dangeredwolf.starport.policy)
+  in `/usr/share/polkit-1/actions`.
 - **Windows** uses `%LOCALAPPDATA%\Starport` and Credential Manager. The app accepts server URLs,
   `--support-folder`, and `--ssh-config`.
 - **Apple** apps keep separate sync state next to the servers in `Sync-Development.json` for Debug and
