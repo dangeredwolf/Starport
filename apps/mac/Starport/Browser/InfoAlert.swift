@@ -96,7 +96,11 @@ final class InfoAlert: NSObject, NSTextFieldDelegate {
     }
 
     private func add(_ name: String, _ value: NSView) {
-        details.addRow(with: [Self.label(name), value])
+        let label = Self.label(name)
+        details.addRow(with: [label, value])
+        // Keep the value column in place as the size and counts change.
+        let names = details.column(at: 0)
+        names.width = max(names.width, label.fittingSize.width)
     }
 
     private func addPermissions(_ edit: ModeEdit) {
