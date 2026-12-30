@@ -65,6 +65,13 @@ next time is like the first: keeping both the same deletes nothing, and files th
   had the last time. [ServerSync](../apps/apple/Shared/Sync/ServerSync.swift) compares the list with it to find
   changes, and can be tested without an account.
 - **Apple** apps use Keychain. On iOS, the app and extensions share data through an app group.
+  Mac builds with the `com.apple.application-identifier` entitlement use the Data Protection
+  Keychain. Local copies remain available for background transfers after
+  the first unlock. On first use, Starport copies a matching login keychain entry if needed.
+  macOS may ask for permission then. The original stays in place for other apps and older
+  builds. Builds without that entitlement (including ad hoc builds) use the login keychain.
+  Password sync uses a separate synchronizable item in the shared `.passwords` Keychain group.
+  Only server passwords and S3 secret keys are eligible. No secrets go into CloudKit.
 - **Android** encrypts stored credentials with a device key and excludes them from backups.
 
 The [macOS icon](images/starport.png) in the README is the 256 px rendition of the

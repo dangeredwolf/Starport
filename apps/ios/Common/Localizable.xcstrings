@@ -1061,7 +1061,7 @@
     "Keep Finished Transfers" : {
 
     },
-    "Keeps servers and pinned folders the same on your devices. Passwords and SSH keys stay on this device." : {
+    "iCloud syncs servers and pinned folders. Password sync requires iCloud Keychain and includes S3 secret keys. SSH keys, passphrases, sudo and vault passwords stay on this device." : {
 
     },
     "Kind" : {
@@ -1653,6 +1653,9 @@
 
     },
     "Sudo password" : {
+
+    },
+    "Sync passwords with iCloud Keychain" : {
 
     },
     "Sync with iCloud" : {

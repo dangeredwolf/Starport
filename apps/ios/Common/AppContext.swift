@@ -48,7 +48,7 @@ final class AppContext {
         Preferences.store = AppGroup.defaults
         Preferences.open(AppGroup.folder)
         return AppContext(
-            folder: AppGroup.folder, secrets: Keychain(group: AppGroup.name),
+            folder: AppGroup.folder, secrets: Keychain.standard,
             keys: KeychainKeys(group: AppGroup.name), dialogs: dialogs,
             transferFolder: keepsTransfers ? makeTransferFolder() : nil)
     }

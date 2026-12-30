@@ -79,8 +79,11 @@ final class GeneralPane: SettingsPane {
         activation.observe(NSApplication.didBecomeActiveNotification) { [weak self] _ in self?.update() }
         addSwitch(
             nil, "Sync with iCloud", isFirst: true, get: { CloudSync.isOn }, change: { CloudSync.isOn = $0 })
+        addSwitch(
+            nil, "Sync passwords with iCloud Keychain", get: { CloudSync.syncsPasswords },
+            change: { CloudSync.syncsPasswords = $0 })
         let usual = String(
-            localized: "Keeps servers and pinned folders the same on your devices. Passwords and SSH keys stay on this Mac.")
+            localized: "iCloud syncs servers and pinned folders. Password sync requires iCloud Keychain and includes S3 secret keys. SSH keys, passphrases, sudo and vault passwords stay on this device.")
         let note = addNote("Sign in to iCloud in System Settings to start syncing.")
         let problem = note.stringValue
         note.stringValue = usual

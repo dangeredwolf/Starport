@@ -54,7 +54,16 @@ saved servers, their order, and pinned folders between them. Changes made offlin
 two devices changed the same detail, the last one to connect wins. Servers that are already on several
 devices are matched by their address and starting folder.
 
-Passwords, SSH keys, and the choice of a key stay on each device, so enter or add them once per device.
+**Sync passwords with iCloud Keychain** is a separate switch, off by default. Turn it on in Starport
+on each device and enable **Passwords & Keychain** in your iCloud settings. Starport shares saved
+server passwords and S3 secret keys through iCloud Keychain. SSH keys and their passphrases, the
+choice of SSH key, sudo passwords, and vault passwords stay on each device.
+
+When you turn password sync on, Starport adds existing passwords without replacing ones already
+in iCloud Keychain. On a Mac, older login keychain entries are added when you first use them.
+Turning the switch off stops Starport from reading or updating synced passwords on this device.
+It keeps local copies of passwords you saved or used and leaves iCloud Keychain entries intact.
+
 Tunnels, transfers, and other settings do not sync. Removing a server removes it from all devices
 that sync. Turning the option off keeps the list as it is on that device. Servers that you remove while it
 is off come back when you turn it on again.

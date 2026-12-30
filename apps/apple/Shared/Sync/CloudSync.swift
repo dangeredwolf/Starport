@@ -1,8 +1,8 @@
 import CloudKit
 import StarportCore
 
-/// Keeps the servers and pinned folders the same on all devices of the user, by way of their iCloud. Passwords
-/// and SSH keys stay where they are.
+/// Keeps the servers and pinned folders the same on all devices of the user, by way of their iCloud.
+/// Passwords are handled separately by Keychain and never enter CloudKit.
 ///
 /// There is a record for each server. All that iCloud can tell from it is that there is one, as the rest
 /// is encrypted.
@@ -18,9 +18,17 @@ final class CloudSync {
         set { Preferences.set(newValue, "SyncsServers") }
     }
 
+    static var syncsPasswords: Bool {
+        get { Preferences.store.bool(forKey: Keychain.passwordPreference) }
+        set {
+            Preferences.set(newValue, Keychain.passwordPreference)
+            if newValue { Task { await Keychain.standard.publishExistingPasswords() } }
+        }
+    }
+
     /// Whether the user wants this, but has to do something about their account first.
     static func needsAccount() async -> Bool {
-        guard isOn, let container else { return false }
+        guard isOn || syncsPasswords, let container else { return false }
         let status = try? await CKContainer(identifier: container).accountStatus()
         return status == .noAccount || status == .restricted
     }

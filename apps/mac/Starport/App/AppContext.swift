@@ -69,7 +69,7 @@ final class AppContext {
         Preferences.open(folder)
         Staging.keep(in: folder)
         return AppContext(
-            folder: folder, secrets: Keychain(), sshConfig: defaults.string(forKey: "SSHConfig"))
+            folder: folder, secrets: isTrial ? Keychain() : Keychain.standard, sshConfig: defaults.string(forKey: "SSHConfig"))
     }
 
     /// With the same servers and passwords, but it never asks the user for anything.

@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var settings = Preferences.settings
     @State private var isTurnedOff = false
     @State private var isSynced = CloudSync.isOn
+    @State private var syncsPasswords = CloudSync.syncsPasswords
     @State private var needsAccount = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
@@ -26,6 +27,9 @@ struct SettingsView: View {
                         Toggle(isOn: Binding { isSynced } set: { CloudSync.isOn = $0 }) {
                             Label("Sync with iCloud", systemImage: "icloud")
                         }
+                        Toggle(isOn: Binding { syncsPasswords } set: { CloudSync.syncsPasswords = $0 }) {
+                            Label("Sync passwords with iCloud Keychain", systemImage: "key.fill")
+                        }
                         if needsAccount {
                             Label {
                                 Text("Sign in to iCloud in the Settings app to start syncing.")
@@ -35,7 +39,7 @@ struct SettingsView: View {
                         }
                     } footer: {
                         Text(
-                            "Keeps servers and pinned folders the same on your devices. Passwords and SSH keys stay on this device."
+                            "iCloud syncs servers and pinned folders. Password sync requires iCloud Keychain and includes S3 secret keys. SSH keys, passphrases, sudo and vault passwords stay on this device."
                         )
                     }
                 }
@@ -135,10 +139,11 @@ struct SettingsView: View {
         }
         // Again when coming back from there.
         .task(id: [phase == .active, settings.showInFiles]) { isTurnedOff = await FilesIntegration.isTurnedOffByUser() }
-        .task(id: [phase == .active, isSynced]) { needsAccount = await CloudSync.needsAccount() }
+        .task(id: [phase == .active, isSynced, syncsPasswords]) { needsAccount = await CloudSync.needsAccount() }
         .onReceive(NotificationCenter.default.publisher(for: Preferences.didChange)) { _ in
             settings = Preferences.settings
             isSynced = CloudSync.isOn
+            syncsPasswords = CloudSync.syncsPasswords
         }
     }
 

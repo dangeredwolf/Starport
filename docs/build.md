@@ -51,6 +51,8 @@ matching profile, set `STARPORT_ICLOUD = NO` in `apps/ios/Config/Local.xcconfig`
 1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources), give the App ID
    `STARPORT_BUNDLE_IDENTIFIER` the capabilities **iCloud** with CloudKit and **Push Notifications**. Create
    the container `iCloud.STARPORT_BUNDLE_IDENTIFIER` and assign it. The extensions do not need either.
+   For password sync, sign the Mac app, iOS app and iOS extensions with the same App ID prefix.
+   Their profiles must allow the shared Keychain group `$(AppIdentifierPrefix)$(STARPORT_BUNDLE_IDENTIFIER).passwords`.
 2. For local Mac builds, put `STARPORT_ICLOUD = YES` in `Local.xcconfig`, next to your signing settings. You can name
    a profile with `STARPORT_PROFILE` if Xcode does not manage signing.
 3. Run the app, turn on syncing, and save a server. This creates the record type `Server` with the encrypted

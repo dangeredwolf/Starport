@@ -52,6 +52,107 @@ struct ObserverTests {
 }
 
 struct SecretTests {
+    #if os(macOS)
+    @Test func loginKeychainPasswordsMigrateOnFirstRead() async throws {
+        let keychain = Keychain()
+        let id = UUID().uuidString
+        let purposes: [SecretPurpose] = [
+            .password(user: "me", host: "starport-\(id).invalid", port: 22, scheme: .sftp),
+            .vault(id: id),
+        ]
+        for purpose in purposes {
+            let legacy = Keychain.attributes(purpose)
+            var item = legacy
+            item[kSecValueData] = Data("original".utf8)
+            item[kSecReturnPersistentRef] = true
+            var ref: CFTypeRef?
+            try #require(SecItemAdd(item as CFDictionary, &ref) == errSecSuccess)
+            defer { keychain.remove(purpose) }
+            #expect(await keychain.secret(for: purpose) == "original")
+
+            if let identifier = Keychain.applicationIdentifier {
+                var protected = legacy
+                protected[kSecUseDataProtectionKeychain] = true
+                protected[kSecAttrAccessGroup] = identifier
+                protected[kSecReturnAttributes] = true
+                var result: CFTypeRef?
+                try #require(SecItemCopyMatching(protected as CFDictionary, &result) == errSecSuccess)
+                let attributes = try #require(result as? [CFString: Any])
+                let accessibility = attributes[kSecAttrAccessible] as? String
+                #expect(accessibility == kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
+                // A change in the login keychain must no longer affect Starport.
+                let changed = [kSecValueData: Data("changed".utf8)]
+                let original = [kSecValuePersistentRef: try #require(ref as? Data)]
+                #expect(SecItemUpdate(original as CFDictionary, changed as CFDictionary) == errSecSuccess)
+                #expect(await keychain.secret(for: purpose) == "original")
+            }
+            await keychain.store("updated", for: purpose)
+            #expect(await keychain.secret(for: purpose) == "updated")
+            keychain.remove(purpose)
+            #expect(await keychain.secret(for: purpose) == nil)
+        }
+    }
+    #endif
+
+    @Test func passwordSyncIsOptInAndLimitedToServerPasswords() throws {
+        let enabled = Keychain(passwordDestination: { .init(group: "test.passwords") })
+        let localOnly: [SecretPurpose] = [
+            .sudo(user: "me", host: "example.com", port: 22), .keyFile(path: "/key"),
+            .heldKey(id: "key"), .vault(id: "vault"),
+            .password(user: "me", host: "example.com", port: 2049, scheme: .nfs),
+        ]
+        for purpose in localOnly {
+            #expect(enabled.syncedQuery(purpose) == nil)
+        }
+        let schemes: [Scheme] = [
+            .sftp, .ftpTls, .ftpImplicitTls, .ftpUnencrypted, .s3, .s3Unencrypted,
+            .smb, .smbUnencrypted, .webdav, .webdavUnencrypted,
+        ]
+        for scheme in schemes {
+            let purpose = SecretPurpose.password(user: "me", host: "example.com", port: 65535, scheme: scheme)
+            #expect(Keychain().syncedQuery(purpose) == nil)
+            let query = try #require(enabled.syncedQuery(purpose))
+            #expect(query[kSecAttrSynchronizable] as? Bool == true)
+            #expect(query[kSecAttrAccessGroup] as? String == "test.passwords")
+            #expect(Keychain.passwordPurpose(Keychain.attributes(purpose)) == purpose)
+        }
+    }
+
+    #if os(macOS)
+    @Test func passwordSyncKeepsALocalCopyAndRespectsOptOut() async throws {
+        guard CloudSync.container != nil, let identifier = Keychain.applicationIdentifier else { return }
+        // Exercise both groups without sending test credentials to the user's iCloud account.
+        let enabled = Keychain(passwordDestination: {
+            .init(group: identifier + ".passwords", synchronizable: false)
+        })
+        let local = Keychain()
+        let purpose = SecretPurpose.password(user: "me", host: "test-\(UUID()).invalid", port: 443, scheme: .s3)
+        defer { enabled.remove(purpose) }
+        await local.store("existing", for: purpose)
+        #expect(await enabled.secret(for: purpose) == "existing")
+        var remote = try #require(enabled.syncedQuery(purpose))
+        remote[kSecReturnAttributes] = true
+        var result: CFTypeRef?
+        try #require(SecItemCopyMatching(remote as CFDictionary, &result) == errSecSuccess)
+        let item = try #require(result as? [CFString: Any])
+        #expect(Keychain.passwordPurpose(item) == purpose)
+        #expect(item[kSecAttrAccessible] as? String == kSecAttrAccessibleAfterFirstUnlock as String)
+        await enabled.store("updated", for: purpose)
+        await local.store("offline", for: purpose)
+        #expect(await local.secret(for: purpose) == "offline")
+        #expect(await enabled.secret(for: purpose) == "updated")
+        #expect(await local.secret(for: purpose) == "updated")
+    }
+
+    @Test func provisionedMacCanQueryThePasswordGroup() throws {
+        guard CloudSync.container != nil, let identifier = Keychain.applicationIdentifier else { return }
+        let keychain = Keychain(passwordDestination: { .init(group: identifier + ".passwords") })
+        let purpose = SecretPurpose.password(user: "me", host: "test-\(UUID()).invalid", port: 443, scheme: .s3)
+        let query = try #require(keychain.syncedQuery(purpose))
+        #expect(SecItemCopyMatching(query as CFDictionary, nil) == errSecItemNotFound)
+    }
+    #endif
+
     @Test func everyKindOfFTPHasPasswordsOfItsOwn() {
         func attributes(_ scheme: Scheme) -> NSDictionary {
             Keychain.attributes(.password(user: "me", host: "example.com", port: 21, scheme: scheme)) as NSDictionary

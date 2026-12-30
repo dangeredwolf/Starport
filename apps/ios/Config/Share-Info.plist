@@ -22,6 +22,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Starport needs this to connect to servers on your network.</string>
+	<key>StarportPasswordGroup</key>
+	<string>$(AppIdentifierPrefix)$(STARPORT_BUNDLE_IDENTIFIER).passwords</string>
 	<key>StarportAppGroup</key>
 	<string>$(STARPORT_APP_GROUP)</string>
 	<key>NSExtension</key>
