@@ -86,9 +86,11 @@ Root: HKA; Subkey: "{#Capabilities}\URLAssociations"; ValueType: string; ValueNa
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Starport"; ValueData: "{#Capabilities}"; Flags: uninsdeletevalue
 
 [Run]
-Filename: "{app}\Starport.exe"; Flags: nowait runasoriginaluser skipifsilent; Check: not IsUpdate
+; What Setup starts itself may not follow links that users have made, as it may not either (RedirectionGuard). Without
+; an administrator, that goes for the app as well. Explorer passes it on to the one that runs already, which may.
+Filename: "{win}\explorer.exe"; Parameters: """{app}\Starport.exe"""; Flags: nowait runasoriginaluser skipifsilent; Check: not IsUpdate
 ; The app was there before the update. It is never to run as an administrator.
-Filename: "{app}\Starport.exe"; Flags: nowait runasoriginaluser; Check: IsUpdate
+Filename: "{win}\explorer.exe"; Parameters: """{app}\Starport.exe"""; Flags: nowait runasoriginaluser; Check: IsUpdate
 
 [Code]
 const
