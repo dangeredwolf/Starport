@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -92,9 +93,11 @@ fun KeysScreen(nav: Navigator, snackbars: SnackbarHostState) {
         },
     ) {
         if (keys.isEmpty()) EmptyState(
-            R.drawable.ic_vpn_key, localized(R.string.no_ssh_keys), Modifier.padding(top = 32.dp),
-            localized(R.string.tap_to_import_an_existing_key), isAlone = false,
-        ) { Button({ isNaming = true }) { Text(localized(R.string.generate_key)) } }
+            R.drawable.ic_vpn_key, localized(R.string.no_ssh_keys), Modifier.padding(top = 32.dp), isAlone = false,
+        ) {
+            Button({ isNaming = true }) { Text(localized(R.string.generate_key)) }
+            OutlinedButton({ pick.launch(arrayOf("*/*")) }) { Text(localized(R.string.import_from_a_file)) }
+        }
         keys.forEachIndexed { index, key ->
             GroupRow(index, keys.size, key.name, detail = key.kind.ifEmpty { null }, icon = R.drawable.ic_key) {
                 nav.open(Key(key.id))

@@ -35,10 +35,9 @@ struct KeysView: View {
             if keys.isEmpty {
                 ContentUnavailableView {
                     Label("No SSH Keys", systemImage: "key")
-                } description: {
-                    Text("Tap + to import an existing key.")
                 } actions: {
                     Button("Generate Key") { generate() }.buttonStyle(.borderedProminent)
+                    Button("Import from Files…") { isImporting = true }.buttonStyle(.bordered)
                 }
             }
         }

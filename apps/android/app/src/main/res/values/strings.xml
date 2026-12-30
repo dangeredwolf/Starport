@@ -445,7 +445,6 @@
     <string name="paste_private_key">Paste private key</string>
     <string name="pasted_key">Pasted key</string>
     <string name="no_ssh_keys">No SSH keys</string>
-    <string name="tap_to_import_an_existing_key">Tap + to import an existing key.</string>
     <string name="starport_tries_keys_in_order_unless">Starport tries keys in order unless you select one for a server. Private keys stay on this device.</string>
     <string name="new_ssh_key">New SSH key</string>
     <string name="generate">Generate</string>
