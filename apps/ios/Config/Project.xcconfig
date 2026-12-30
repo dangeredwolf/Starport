@@ -29,9 +29,11 @@ STARPORT_BUNDLE_IDENTIFIER = com.dangeredwolf.starport
 // What the app shares with its extensions: servers, known hosts, and passwords in the Keychain.
 STARPORT_APP_GROUP = group.$(STARPORT_BUNDLE_IDENTIFIER)
 
-// Whether servers can be synced with iCloud, which takes a provisioning profile that allows it. To turn it
-// on, put STARPORT_ICLOUD = YES in Local.xcconfig, or give it to xcodebuild. See docs/build.md.
-STARPORT_ICLOUD = NO
+// Device builds share the Mac app's CloudKit container. Simulators need no provisioning profile.
+// Teams without CloudKit can set STARPORT_ICLOUD = NO in Local.xcconfig. See docs/build.md.
+STARPORT_ICLOUD_DEFAULT = NO
+STARPORT_ICLOUD_DEFAULT[sdk=iphoneos*] = YES
+STARPORT_ICLOUD = $(STARPORT_ICLOUD_DEFAULT)
 STARPORT_ICLOUD_CONTAINER_NO =
 STARPORT_ICLOUD_CONTAINER_YES = iCloud.$(STARPORT_BUNDLE_IDENTIFIER)
 

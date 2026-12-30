@@ -44,13 +44,14 @@ and restarting during a queued transfer on a Mac signed into the intended distri
 
 ### iCloud on Mac, iPhone, and iPad
 
-[Syncing servers](guide.md#sync-with-icloud) is off in local builds, and its setting is hidden. It needs a paid
-developer team, as macOS refuses to open apps with iCloud entitlements but no matching provisioning profile.
+iPhone and iPad device builds include [Sync with iCloud](guide.md#sync-with-icloud). Users turn it on in
+Settings. Simulator and local Mac builds hide the setting by default. If your team does not have a
+matching profile, set `STARPORT_ICLOUD = NO` in `apps/ios/Config/Local.xcconfig`.
 
 1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources), give the App ID
    `STARPORT_BUNDLE_IDENTIFIER` the capabilities **iCloud** with CloudKit and **Push Notifications**. Create
    the container `iCloud.STARPORT_BUNDLE_IDENTIFIER` and assign it. The extensions do not need either.
-2. Put `STARPORT_ICLOUD = YES` in `Local.xcconfig`, next to your signing settings. For the Mac app, you can name
+2. For local Mac builds, put `STARPORT_ICLOUD = YES` in `Local.xcconfig`, next to your signing settings. You can name
    a profile with `STARPORT_PROFILE` if Xcode does not manage signing.
 3. Run the app, turn on syncing, and save a server. This creates the record type `Server` with the encrypted
    field `content` in the development environment.
@@ -58,7 +59,7 @@ developer team, as macOS refuses to open apps with iCloud entitlements but no ma
    [CloudKit Console](https://icloud.developer.apple.com). App Store, TestFlight, and Developer ID builds use
    the production environment, where apps cannot create record types.
 
-Builds for the App Store also need `STARPORT_ICLOUD = YES`, and the Mac one
+Mac App Store builds need `STARPORT_ICLOUD = YES` and
 `STARPORT_APS_ENVIRONMENT = production`. For direct downloads, see [releases](releases.md#one-time-setup).
 
 ## Windows
