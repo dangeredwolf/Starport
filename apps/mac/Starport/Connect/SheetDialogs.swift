@@ -25,11 +25,11 @@ final class SheetDialogs: Dialogs {
         alert.informativeText = text.message
         alert.accessoryView = fingerprintView(text.fingerprint.title, text.fingerprint.value)
         switch question {
-        case .unknownHost:
+        case .unknownHost where !text.isWarning:
             alert.addButton(withTitle: text.action)
             alert.addButton(withTitle: String(localized: "Cancel"))
             return (await present(alert, for: connection) == .alertFirstButtonReturn, true)
-        case .command:
+        case .unknownHost, .command:
             // It takes more than the Return key to run something.
             alert.addButton(withTitle: String(localized: "Cancel"))
             alert.addButton(withTitle: text.action).hasDestructiveAction = true

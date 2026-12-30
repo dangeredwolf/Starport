@@ -8,7 +8,7 @@ final class FileViewerController: QLPreviewController, QLPreviewControllerDataSo
     private let remote: RemoteFile
     /// To ask on top of, should this be closed before everything is saved.
     private weak var host: UIViewController?
-    private var saving: Task<Void, Never>?
+    private weak var window: UIWindow?
     private var hasMore = false
 
     init(_ remote: RemoteFile) {
@@ -24,6 +24,8 @@ final class FileViewerController: QLPreviewController, QLPreviewControllerDataSo
     static func present(_ remote: RemoteFile, from controller: UIViewController) {
         let viewer = FileViewerController(remote)
         viewer.host = controller
+        remote.editor = viewer
+        viewer.window = controller.viewIfLoaded?.window
         controller.topmost.present(viewer, animated: true)
     }
 
@@ -39,38 +41,70 @@ final class FileViewerController: QLPreviewController, QLPreviewControllerDataSo
 
     func previewController(_ controller: QLPreviewController, didUpdateContentsOf previewItem: any QLPreviewItem) {
         hasMore = true
-        guard saving == nil else { return }
-        saving = Task {
-            // More may come while this is being uploaded.
+        // Save even a second edit made during an upload before the app can be suspended.
+        do { try remote.annotations.keepAnnotations(remote) }
+        catch { NSLog("Cannot keep annotations: %@", "\(error)") }
+        guard remote.savingAnnotations == nil else { return }
+        remote.savingAnnotations = Task {
             while hasMore {
                 hasMore = false
-                await upload()
+                let path = remote.path
+                guard await upload() else { break }
+                if hasMore {
+                    // Keep Both may have moved the file. Update the draft's base version too.
+                    do { try remote.annotations.keepAnnotations(remote) }
+                    catch { NSLog("Cannot update annotations: %@", "\(error)"); continue }
+                    if remote.path == path { continue }
+                }
+                try? remote.annotations.removeAnnotations(for: path, on: remote.server)
             }
-            saving = nil
+            remote.savingAnnotations = nil
         }
     }
 
-    private var stage: UIViewController? { viewIfLoaded?.window == nil ? host : self }
+    private var stage: UIViewController? {
+        if viewIfLoaded?.window != nil, !isBeingDismissed { return self }
+        if let host, host.viewIfLoaded?.window != nil { return host }
+        return window?.rootViewController?.topmost
+    }
 
-    private func upload() async {
-        guard let stage else { return }
-        while true {
+    private func upload() async -> Bool {
+        while let stage {
             do {
-                if try await !stage.save(remote, { try await remote.store() }) { discard() }
-                return
+                return try await stage.save(remote) { try await remote.store() }
             } catch {
                 let question = Question(
                     symbol: "exclamationmark.icloud", isWarning: true,
-                title: String(localized: "Couldn't save “\(remote.name)”"),
+                    title: String(localized: "Couldn't save “\(remote.name)”"),
                     message: error.localizedDescription, choices: [.init(title: String(localized: "Try Again"))],
-                    wayOut: String(localized: "Discard Changes"))
-                guard await self.stage?.ask(question)?.choice != nil else { return discard() }
+                    wayOut: String(localized: "Close"))
+                guard await self.stage?.ask(question)?.choice != nil else { return false }
             }
         }
+        return false
     }
 
-    /// Next time, it is downloaded again.
-    private func discard() { remote.resume(from: nil) }
+    /// A missing presenter or a cancelled conflict leaves the draft available on the next open.
+    static func recover(_ remote: RemoteFile, from host: UIViewController) async throws -> Bool {
+        let path = remote.path
+        guard let draft = try remote.annotations.annotation(for: path, on: remote.server) else { return true }
+        let question = Question(
+            symbol: "pencil.and.scribble", title: String(localized: "Unsaved changes"),
+            message: String(localized: "Your annotations on “\(remote.name)” haven’t uploaded."),
+            choices: [
+                .init(title: String(localized: "Save")),
+                .init(title: String(localized: "Discard Changes"), isDestructive: true),
+            ], wayOut: String(localized: "Close"))
+        switch await host.ask(question)?.choice {
+        case 0:
+            try remote.restore(draft)
+            guard try await host.save(remote, { try await remote.store() }) else { return false }
+        case 1: remote.resume(from: nil)
+        default: return false
+        }
+        try remote.annotations.removeAnnotations(for: path, on: remote.server)
+        return true
+    }
 }
 
 enum FileOpening {

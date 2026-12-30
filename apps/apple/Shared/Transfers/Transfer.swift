@@ -223,6 +223,10 @@ final class Transfer: Identifiable {
     /// Whether it is over, with nothing left to say or do about it.
     var isSettled: Bool { isOver && summary.isSettled }
     /// Whether clearing the list takes it off.
+    /// Whether it uses this connection, or one that is the same in sudo mode.
+    func involves(_ other: Connection) -> Bool {
+        [connection, source].contains { $0 === other || ($0?.ordinary).map { $0 === other } ?? false }
+    }
     var isClearable: Bool { isQueued ? details.isClearable : !isActive }
     var time: Duration { (ended ?? .now) - began }
     /// Everything that did not work out, in sentences.

@@ -21,3 +21,5 @@ xcuserdata
 /apps/android/app/build
 /apps/android/local.properties
 /apps/android/signing.properties
+*.jks
+*.keystore

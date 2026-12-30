@@ -177,15 +177,18 @@ nonisolated final class FileProvider: NSObject, NSFileProviderReplicatedExtensio
         let base = baseVersion.base
         return perform { server, progress in
             guard let id else { throw NSFileProviderError(.noSuchItem) }
+            var current = try server.mirror.item(id: id)
             let isMove = !changedFields.isDisjoint(with: [.filename, .parentItemIdentifier])
             let moveTarget: (folder: Int64, name: Data)?
             if isMove {
                 guard let folder else { throw CocoaError(.featureUnsupported) }
-                moveTarget = (folder, Data(name.precomposedStringWithCanonicalMapping.utf8))
+                // A parent-only move must preserve even names that cannot be displayed as UTF-8.
+                let bytes = changedFields.contains(.filename)
+                    ? Data(name.precomposedStringWithCanonicalMapping.utf8) : current.name
+                moveTarget = (folder, bytes)
             } else {
                 moveTarget = nil
             }
-            var current = try server.mirror.item(id: id)
             var isTheirs = false
             var isStored = false
             if changedFields.contains(.contents), let contents {

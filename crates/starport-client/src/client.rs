@@ -8,7 +8,8 @@ use starport_core::{
 use starport_text::text;
 
 use crate::{
-    Address, FileItem, Hashing, KnownServer, Listing, Measure, Measured, Prompter, Search, SshSetup,
+    Address, FileItem, Hashing, KnownServer, Listing, Measure, Measured, Prompter, Search,
+    SshSetup,
     auth::{Authenticator, Hop},
     detach, enter,
     listings::{Lister, Listings},
@@ -323,11 +324,7 @@ impl Client {
     }
 
     /// Prepares to calculate the hashes of these files, on the server if it can do that.
-    pub fn hashing(
-        self: &Arc<Self>,
-        paths: Vec<RemotePath>,
-        algorithm: HashAlgorithm,
-    ) -> Hashing {
+    pub fn hashing(self: &Arc<Self>, paths: Vec<RemotePath>, algorithm: HashAlgorithm) -> Hashing {
         Hashing::new(self.clone(), paths, algorithm)
     }
 
@@ -352,14 +349,17 @@ impl Client {
     ///
     /// This takes as long as a transfer if it goes into a vault or out of one.
     pub async fn rename(&self, from: &RemotePath, kind: EntryKind, to: &RemotePath) -> Result<()> {
-        self.note(match Session::can_rename(from, to) {
+        let result = self.note(match Session::can_rename(from, to) {
             true => self.session().rename_entry(from, kind, to, false).await,
             false => self.recrypt(from, kind, to).await,
-        })?;
-        self.gone(from);
+        });
+        if result.is_ok() {
+            self.gone(from);
+        }
+        // A server can fail after moving only part of a folder.
         self.changed(&from.parent());
         self.changed(&to.parent());
-        Ok(())
+        result
     }
 
     async fn recrypt(&self, from: &RemotePath, kind: EntryKind, to: &RemotePath) -> Result<()> {

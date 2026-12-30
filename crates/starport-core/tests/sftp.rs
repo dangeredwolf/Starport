@@ -10,16 +10,16 @@ use std::{
     path::Path,
     process::Command,
     sync::{Arc, OnceLock},
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 use common::*;
 use starport_core::{
-    AttemptOutcome, Connector, EntryKind, Error, ErrorKind, Expect, HashAlgorithm, Metadata,
-    Progress, Purpose, Secret, SecretRequest, Session, TrustDecision, download, hash_file,
-    remove_tree,
+    AttemptOutcome, Connector, EntryKind, Error, ErrorKind, Existing, Expect, HashAlgorithm,
+    Ledger, Metadata, Progress, Purpose, Secret, SecretRequest, Session, TrustDecision, download,
+    hash_file, remove_tree,
     sftp::{HeldKey, KeyKind, KeyRing, OwnFiles, SftpConnector, SshTarget, describe_key, generate_key},
-    upload,
+    upload, upload_tree,
 };
 use tokio::io::AsyncReadExt;
 
@@ -712,6 +712,70 @@ async fn transfers_resume_across_dropped_connections() {
     assert!(fs::read(&copy).unwrap() == data, "download is corrupt");
     assert_eq!(copy.metadata().unwrap().mtime(), path.metadata().unwrap().mtime());
     assert!(!names(&server.root()).iter().any(|name| name.contains("starport-part")));
+}
+
+/// Small files are made under their real name. The next try finds it taken, by nobody else.
+#[tokio::test]
+async fn a_small_upload_survives_losing_the_answer_to_its_first_request() {
+    // While the answer is on its way, and once the data is.
+    let (soon, later) = (Duration::ZERO, Duration::from_millis(225));
+    tokio::join!(
+        lose_the_answer(soon, Existing::Fail),
+        lose_the_answer(soon, Existing::KeepBoth),
+        lose_the_answer(later, Existing::Fail),
+        lose_the_answer(later, Existing::KeepBoth),
+    );
+}
+
+async fn lose_the_answer(wait: Duration, existing: Existing) {
+    let server = Sshd::start("").await;
+    let link = Link { delay: Duration::from_millis(150), ..Default::default() };
+    let proxy = Proxy::start(server.port, link).await;
+    server.introduce(proxy.port);
+    let session = server.session(proxy.port, "", &Script::silent());
+    let folder = remote(&server.files());
+    session.list(&folder).await.unwrap();
+    let local = server.root().join("small");
+    fs::write(&local, "all of it").unwrap();
+    let path = server.files().join("small");
+    let ledger = Ledger::default();
+    let cut = async {
+        while !path.exists() {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        tokio::time::sleep(wait).await;
+        assert_eq!(fs::read(&path).unwrap(), b"", "it was too late");
+        proxy.cut();
+    };
+    let (result, ()) = tokio::join!(upload_tree(&session, &local, &folder, existing, &ledger), cut);
+    result.unwrap();
+    assert_eq!(names(&server.files()), ["small"], "{existing:?}, {wait:?}");
+    assert_eq!(fs::read(&path).unwrap(), b"all of it");
+}
+
+#[tokio::test]
+async fn an_empty_file_that_was_there_before_is_not_ours() {
+    let delay = Duration::from_millis(150);
+    let server = Sshd::start("").await;
+    let proxy = Proxy::start(server.port, Link { delay, ..Default::default() }).await;
+    server.introduce(proxy.port);
+    let session = server.session(proxy.port, "", &Script::silent());
+    session.list(&remote(&server.files())).await.unwrap();
+    let local = server.root().join("small");
+    fs::write(&local, "mine").unwrap();
+    let path = server.files().join("small");
+    let theirs = fs::File::create(&path).unwrap();
+    theirs.set_modified(SystemTime::now() - Duration::from_secs(60)).unwrap();
+    let before = proxy.connections();
+    let cut = async {
+        tokio::time::sleep(delay * 3 / 2).await;
+        proxy.cut();
+    };
+    let remote = remote(&path);
+    let (result, ()) = tokio::join!(upload(&session, &local, &remote, Expect::Absent, |_| {}), cut);
+    assert_eq!(result.unwrap_err().kind, ErrorKind::AlreadyExists);
+    assert!(proxy.connections() > before, "the connection was never cut");
+    assert_eq!(fs::read(&path).unwrap(), b"");
 }
 
 #[tokio::test]

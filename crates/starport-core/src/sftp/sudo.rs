@@ -198,10 +198,12 @@ const PROBE: Duration = Duration::from_secs(5);
 
 /// Finds the external SFTP server, and has `then` do something with it as `$s`.
 fn with_server(then: &str) -> String {
-    format!(
+    let script = format!(
         "for s in /usr/lib/openssh/sftp-server /usr/libexec/openssh/sftp-server /usr/lib/ssh/sftp-server /usr/libexec/sftp-server /usr/lib/misc/sftp-server; do \
          if test -x \"$s\"; then {then}; fi; done; exit 127"
-    )
+    );
+    // The login shell may be one with another syntax, but they all agree on this.
+    format!("exec /bin/sh -c '{}'", script.replace('\'', r"'\''"))
 }
 
 fn check_account(run_as: &str) -> Result<()> {

@@ -23,7 +23,7 @@ fi
 
 mkdir -p build
 # Fedora would not let the container get at the folders otherwise.
-options=(--rm --security-opt label=disable -v "$PWD/../..:/source:ro")
+options=(--rm --security-opt label=disable -v "$PWD/../..:/source:ro" --tmpfs /source/apps/android:ro)
 # Unlike -v, --mount fails if there is nothing at the path, instead of making a folder there.
 case "${1:-}" in
     --signing-key | --new-key)

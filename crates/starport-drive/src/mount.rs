@@ -17,7 +17,7 @@ use starport_text::text;
 use crate::{nfs::CHUNK, xdr::Writer};
 
 pub struct Source<'a> {
-    pub port: u16,
+    pub socket: &'a Path,
     pub root: &'a [u8],
     /// Shown as where the volume comes from.
     pub name: &'a str,
@@ -161,24 +161,20 @@ fn arguments(source: &Source, flags: u32) -> Vec<u8> {
     set(12);
     attributes.u32(1).u32(1);
     set(14);
-    attributes.bytes(b"tcp4");
-    for number in [15, 16] {
-        set(number);
-        attributes.u32(source.port.into());
-    }
+    attributes.bytes(b"ticotsord"); // Unix domain stream socket
     // When to give up on us.
     set(19);
     attributes.u32(60).u32(0);
     set(20);
     attributes.bytes(source.root);
     set(21);
-    let name = source.name.replace(['/', ':'], "-");
-    attributes.u32(1).u32(1).bytes(name.as_bytes()).u32(1).bytes(b"127.0.0.1").u32(0);
+    let name = source.name;
+    attributes.u32(1).u32(1).bytes(name.as_bytes()).u32(1).bytes(b"").u32(0);
     attributes.u32(1).bytes(name.as_bytes()).u32(0);
     set(22);
     attributes.u32(flags);
-    set(23);
-    attributes.bytes(source.name.as_bytes());
+    set(29); // NFS_MATTR_LOCAL_NFS_PORT
+    attributes.bytes(source.socket.as_os_str().as_bytes());
 
     const VERSION: u32 = 88;
     let mut all = Writer::default();

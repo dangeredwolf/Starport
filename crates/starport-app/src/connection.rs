@@ -5,7 +5,7 @@ use std::{
 };
 
 use starport_client::{
-    Client, FileItem, Hashing, Measure, Measured, ModeEdit, Search, SshSetup,
+    Client, FileItem, Hashing, Measure, Measured, ModeEdit, Search, SshSetup, detach,
 };
 use starport_core::{EntryKind, HashAlgorithm, RemotePath, Result, Secret};
 
@@ -73,11 +73,9 @@ impl Connection {
     /// Whether this is an elevated connection that nobody has used for a while. Not while a transfer waits
     /// for an answer, either.
     pub fn is_sudo_over(self: &Arc<Self>) -> bool {
-        let is_busy = || {
-            let transfers = self.app.get().map(|app| app.transfers()).unwrap_or_default();
-            transfers.iter().any(|t| t.is_active() && t.involves(self))
-        };
-        self.sudo.is_some() && self.client.idle() >= starport_client::SUDO_LIMIT && !is_busy()
+        self.sudo.is_some()
+            && self.client.idle() >= starport_client::SUDO_LIMIT
+            && !self.is_transferring()
     }
 
     pub fn end_sudo(self: &Arc<Self>) {
@@ -87,6 +85,26 @@ impl Connection {
             }
             self.client.close();
         }
+    }
+
+    /// The same once its transfers are done, as going elsewhere is no reason to stop them. They cannot be
+    /// resumed.
+    pub fn leave_sudo(self: &Arc<Self>) {
+        if self.sudo.is_none() || !self.is_transferring() {
+            return self.end_sudo();
+        }
+        let elevated = self.clone();
+        detach(async move {
+            while elevated.is_transferring() {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            elevated.end_sudo();
+        });
+    }
+
+    fn is_transferring(self: &Arc<Self>) -> bool {
+        let transfers = self.app.get().map(|app| app.transfers()).unwrap_or_default();
+        transfers.iter().any(|t| t.is_active() && t.involves(self))
     }
 
     pub fn server(&self) -> SavedServer {

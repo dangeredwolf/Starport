@@ -523,11 +523,11 @@ impl Volume {
                     other => other.ok(),
                 };
                 let mut state = lock(&volume.state);
-                let text = match target {
-                    Some(target) => {
+                let text = match target.and_then(|target| state.route_to(&target)) {
+                    Some(steps) => {
                         let above = state.route(id).ok_or(Status::Stale)?.len() - 1;
                         let mut route = vec![b"..".to_vec(); above];
-                        route.extend(state.route_to(&target));
+                        route.extend(steps);
                         if route.is_empty() { b".".to_vec() } else { route.join(&b'/') }
                     }
                     // It has to say something, and this leads nowhere as well.
@@ -864,19 +864,43 @@ impl Volume {
     }
 
     async fn change_mode(self: &Arc<Self>, path: &RemotePath, mode: u32) -> Answer<()> {
-        let place = {
+        let (place, creating) = {
             let state = lock(&self.state);
-            if let Some(draft) = state.drafts.get(path) {
-                draft.state().mode = Some(mode);
+            let place = state.existing(path);
+            let draft = state.drafts.get(path);
+            let mut creating = None;
+            if let Some(draft) = draft {
+                let mut inner = draft.state();
+                inner.mode = Some(mode);
+                if place.is_none() && matches!(inner.phase, crate::drafts::Phase::Sending(_)) {
+                    creating = Some(draft.clone());
+                }
             }
-            match state.existing(path) {
-                Some(place) => place,
-                None => return Ok(()),
-            }
+            (place, creating)
         };
+        if place.is_none() && creating.is_none() {
+            return Ok(());
+        }
         let (volume, path) = (self.clone(), path.clone());
         self.steps
             .run(key("mode", &[path.as_bytes(), &mode.to_be_bytes()]), async move {
+                let place = match (place, creating) {
+                    (Some(place), _) => place,
+                    // The upload already chose its permissions. Apply this change
+                    // once the file appears, unless it moved or changed again.
+                    (None, Some(draft)) => {
+                        let _sent = draft.sending.lock().await;
+                        let state = lock(&volume.state);
+                        if !state.drafts.get(&path).is_some_and(|d| Arc::ptr_eq(d, &draft))
+                            || draft.state().mode != Some(mode)
+                        {
+                            return Ok(());
+                        }
+                        let Some(place) = state.existing(&path) else { return Ok(()) };
+                        place
+                    }
+                    (None, None) => return Ok(()),
+                };
                 match volume.session().set_mode(&place, mode).await {
                     // There is no such thing on all servers, and nobody would copy anything to them if
                     // that was an error.

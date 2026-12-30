@@ -13,6 +13,7 @@ import java.io.FileNotFoundException
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
@@ -63,15 +64,27 @@ class Staging(
     private suspend fun takeFolder(tree: Uri, id: String, target: File) {
         target.mkdirs()
         val children = mutableListOf<Triple<String, String, String>>()
-        resolver.query(
-            DocumentsContract.buildChildDocumentsUriUsingTree(tree, id),
-            arrayOf(
-                DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                DocumentsContract.Document.COLUMN_MIME_TYPE,
-            ), null, null, null,
-        )?.use {
-            while (it.moveToNext()) children += Triple(it.getString(0), it.getString(1), it.getString(2))
-        } ?: throw FileNotFoundException(localized(R.string.cannot_be_read, target.name))
+        fun unreadable(): Nothing = throw FileNotFoundException(localized(R.string.cannot_be_read, target.name))
+        val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id)
+        val columns = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+        )
+        // Providers may return a partial snapshot while fetching the rest. Read a fresh
+        // cursor each time and stage only the final snapshot, never a union of the two.
+        var retries = 60
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val complete = resolver.query(uri, columns, null, null, null)?.use { cursor ->
+                if (cursor.extras.containsKey(DocumentsContract.EXTRA_ERROR)) unreadable()
+                if (cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING)) return@use false
+                while (cursor.moveToNext()) children += Triple(cursor.getString(0), cursor.getString(1), cursor.getString(2))
+                true
+            } ?: unreadable()
+            if (complete) break
+            if (retries-- == 0) unreadable()
+            delay(500)
+        }
         for ((child, name, type) in children) {
             currentCoroutineContext().ensureActive()
             val file = free(target, tidy(name), type == DocumentsContract.Document.MIME_TYPE_DIR)

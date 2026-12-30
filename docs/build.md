@@ -118,6 +118,9 @@ cd apps/android
 ./gradlew assembleRelease
 ```
 
+Gradle checks `rustls-platform-verifier` against [verification-metadata.xml](../apps/android/gradle/verification-metadata.xml).
+Whenever `rustls-platform-verifier-android` changes in `Cargo.lock`, update the version and checksums there.
+
 Use `installDebug` to test on a device with the debug key. Without signing configuration,
 `assembleRelease` produces an unsigned APK in `app/build/outputs/apk/release`. It must be
 signed before installation.

@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -71,7 +72,8 @@ fun QuestionHost(app: AppModel) {
 
 @Composable
 fun QuestionDialog(question: Question, onAnswer: (Answer) -> Unit) {
-    val text = rememberTextFieldState()
+    val text = if (question.field?.isSecret == true) remember(question) { TextFieldState() }
+    else rememberTextFieldState()
     var isOn by remember(question) { mutableStateOf(question.toggleIsOn) }
     val focus = remember(question) { FocusRequester() }
     val answer = { choice: Int? -> onAnswer(Answer(choice, text.text.toString(), question.toggle != null && isOn)) }

@@ -898,7 +898,9 @@ impl Transfer {
         let cancellation = {
             let mut current = lock(&item.cancellation);
             // Somebody may have been faster.
-            if self.queued.is_some() && !item.is(|state| matches!(state, State::Waiting)) {
+            if let Some(queued) = &self.queued
+                && (!queued.may_start() || !item.is(|state| matches!(state, State::Waiting)))
+            {
                 item.is_started.store(false, SeqCst);
                 return;
             }

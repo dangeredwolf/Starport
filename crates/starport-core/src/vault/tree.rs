@@ -52,12 +52,15 @@ const HEADERS: usize = 1024;
 /// As on Linux.
 const LINKS_IN_A_ROW: usize = 40;
 /// What systems leave in folders that they have looked at.
-const LITTER: [&str; 4] = [".DS_Store", "Thumbs.db", "desktop.ini", "@eaDir"];
+const LITTER: [&str; 3] = [".DS_Store", "Thumbs.db", "desktop.ini"];
+/// Where devices from Synology keep previews and the like, next to whatever they are of.
+const SYNOLOGY: &str = "@eaDir";
 
 /// The few things that vaults need of a server, however it is talked to. All of them are about what is really
 /// there.
 #[async_trait]
 pub trait Raw: Send {
+    fn is_object_storage(&self, path: &RemotePath) -> bool;
     async fn list(&mut self, dir: &RemotePath) -> Result<Vec<Entry>>;
     async fn stat(&mut self, path: &RemotePath) -> Result<Metadata>;
     /// Only for small files.
@@ -84,6 +87,9 @@ pub struct Many(pub Arc<dyn BulkRemote>);
 
 #[async_trait]
 impl Raw for Single<'_> {
+    fn is_object_storage(&self, _: &RemotePath) -> bool {
+        self.0.capabilities().is_object_storage
+    }
     async fn list(&mut self, dir: &RemotePath) -> Result<Vec<Entry>> {
         self.0.list(dir).await.map(without_itself)
     }
@@ -125,6 +131,9 @@ impl Raw for Single<'_> {
 
 #[async_trait]
 impl Raw for Many {
+    fn is_object_storage(&self, path: &RemotePath) -> bool {
+        self.0.is_object_storage(path)
+    }
     async fn list(&mut self, dir: &RemotePath) -> Result<Vec<Entry>> {
         let mut entries = Vec::new();
         self.0.list_stream(dir, &mut |batch| entries.extend(batch)).await?;
@@ -362,10 +371,18 @@ impl Vault {
     // What is where
 
     fn recall(&self, place: &RemotePath, modified: Option<SystemTime>) -> Option<What> {
-        let known = self.known.lock().unwrap().get(place).cloned()?;
-        let is_same =
-            known.since.elapsed() < REMEMBER || (modified.is_some() && modified == known.modified);
-        is_same.then_some(known.what)
+        let mut cache = self.known.lock().unwrap();
+        let known = cache.get(place)?;
+        // A folder that replaces another one has a date of its own.
+        if modified.is_some() && modified != known.modified {
+            // clear_up calls identify without a timestamp. It must miss too.
+            cache.remove(place);
+            return None;
+        }
+        if modified.is_none() && known.since.elapsed() >= REMEMBER {
+            return None;
+        }
+        Some(known.what.clone())
     }
 
     fn remember(&self, place: &RemotePath, what: &What, modified: Option<SystemTime>) {
@@ -557,7 +574,6 @@ impl Vault {
                 clear.push(Entry { name: name.into(), metadata });
             } else if let Some(what) = self.recall(&place, entry.metadata.modified) {
                 let metadata = Metadata { kind: what.kind(), size: None, ..entry.metadata };
-                self.remember(&place, &what, metadata.modified);
                 clear.push(Entry { name: name.into(), metadata });
             } else {
                 unclear.push(Unclear { place, name: Some(name), metadata: entry.metadata });
@@ -721,6 +737,14 @@ impl Vault {
         let kind = match known {
             Some(kind) => kind,
             None if node.is_long() => self.identify(raw, node).await?.kind(),
+            // Deleting a missing object succeeds, including the bare key of a link.
+            None if raw.is_object_storage(&node.place) => {
+                let kind = self.look(raw, node).await?.kind;
+                if kind == EntryKind::File {
+                    raw.remove_file(&node.place).await?;
+                }
+                kind
+            }
             // Nearly always. This saves asking first.
             None => match raw.remove_file(&node.place).await {
                 Ok(()) => EntryKind::File,
@@ -760,7 +784,21 @@ impl Vault {
                         || LITTER.iter().any(|name| entry.name == name.as_bytes()))
             };
             let (litter, rest): (Vec<_>, Vec<_>) = entries.iter().partition(|e| is_litter(e));
-            if !rest.is_empty() {
+            let mut leftovers = Vec::new();
+            for entry in &rest {
+                let place = inside.join(&entry.name);
+                if entry.metadata.kind != EntryKind::Directory {
+                    break;
+                }
+                if entry.name == SYNOLOGY.as_bytes() {
+                    leftovers.push(place);
+                } else if is_abandoned(raw, &place).await? {
+                    leftovers.push(place);
+                } else {
+                    break;
+                }
+            }
+            if leftovers.len() < rest.len() {
                 let (clear, unclear) = self.read_listing(&id, entries.clone());
                 return Err(match clear.is_empty() && unclear.is_empty() {
                     true => Error::new(
@@ -772,6 +810,16 @@ impl Vault {
             }
             for entry in litter {
                 is_gone(raw.remove_file(&inside.join(&entry.name)).await)?;
+            }
+            for place in leftovers {
+                match place.file_name() == Some(SYNOLOGY.as_bytes()) {
+                    true => remove_all(raw, place).await?,
+                    // Fails if there is something in it by now.
+                    false => {
+                        is_gone(raw.remove_file(&place.join(LONG_NAME)).await)?;
+                        is_gone(raw.remove_dir(&place).await)?;
+                    }
+                }
             }
             is_gone(raw.remove_dir(&inside).await)?;
         }
@@ -804,6 +852,36 @@ pub struct Unclear {
     /// Unless it is long.
     name: Option<String>,
     metadata: Metadata,
+}
+
+/// Whether this is what an interrupted attempt to create or delete something has left. Nothing shows it.
+async fn is_abandoned(raw: &mut impl Raw, place: &RemotePath) -> Result<bool> {
+    let name = place.file_name().unwrap_or_default();
+    if !name.ends_with(SHORT.as_bytes()) && !name.ends_with(LONG.as_bytes()) {
+        return Ok(false);
+    }
+    let entries = found(raw.list(place).await)?.unwrap_or_default();
+    Ok(entries.iter().all(|entry| entry.name == LONG_NAME.as_bytes()))
+}
+
+/// Only for what nobody has put there.
+async fn remove_all(raw: &mut impl Raw, folder: RemotePath) -> Result<()> {
+    let mut folders = vec![folder];
+    let mut next = 0;
+    while let Some(folder) = folders.get(next).cloned() {
+        next += 1;
+        for entry in found(raw.list(&folder).await)?.unwrap_or_default() {
+            let path = folder.join(&entry.name);
+            match entry.metadata.kind {
+                EntryKind::Directory => folders.push(path),
+                _ => is_gone(raw.remove_file(&path).await)?,
+            }
+        }
+    }
+    for folder in folders.iter().rev() {
+        is_gone(raw.remove_dir(folder).await)?;
+    }
+    Ok(())
 }
 
 /// What stands for a name that is too long.
@@ -842,4 +920,36 @@ fn normalize(parts: &mut Vec<Vec<u8>>) {
 
 fn endless(path: &RemotePath) -> Error {
     Error::new(ErrorKind::InvalidInput, text!("{path}: too many links that lead to each other"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::vault::crypt::Cipher;
+
+    #[test]
+    fn listing_a_folder_does_not_extend_its_identity() {
+        let keys = Keys::new(zeroize::Zeroizing::new([0; 64]), Cipher::Gcm);
+        let vault = Vault::new("/vault".into(), Opened { keys, longest_name: 220 });
+        let node = vault.node("", b"x").unwrap();
+        let old = What::Folder("old".into());
+        let modified = SystemTime::UNIX_EPOCH;
+        let list = |date| {
+            let mut metadata = Metadata::new(EntryKind::Directory);
+            metadata.modified = Some(date);
+            let name = node.place.file_name().unwrap().to_vec();
+            vault.read_listing("", vec![Entry { name, metadata }]).1
+        };
+        vault.remember(&node.place, &old, Some(modified));
+        let since = vault.known.lock().unwrap()[&node.place].since;
+        assert!(list(modified).is_empty());
+        assert_eq!(vault.known.lock().unwrap()[&node.place].since, since);
+        assert_eq!(list(modified + Duration::from_secs(1)).len(), 1);
+        assert_eq!(vault.recall(&node.place, None), None);
+
+        vault.remember(&node.place, &old, Some(modified));
+        vault.known.lock().unwrap().get_mut(&node.place).unwrap().since -= REMEMBER;
+        assert!(list(modified).is_empty());
+        assert_eq!(vault.recall(&node.place, None), None);
+    }
 }

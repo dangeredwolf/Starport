@@ -16,6 +16,7 @@ import com.dangeredwolf.starport.Notices
 import com.dangeredwolf.starport.core.ConflictAnswer
 import com.dangeredwolf.starport.core.ConflictRule
 import com.dangeredwolf.starport.core.Existing
+import com.dangeredwolf.starport.core.RemoteName
 import com.dangeredwolf.starport.core.Resolution
 import com.dangeredwolf.starport.core.TransferDirection
 import com.dangeredwolf.starport.core.TransferEnd
@@ -23,7 +24,7 @@ import com.dangeredwolf.starport.core.TransferHost
 import com.dangeredwolf.starport.core.TransferQueue
 import com.dangeredwolf.starport.core.TransferRoot
 import com.dangeredwolf.starport.core.TransferServer
-import com.dangeredwolf.starport.core.localName
+import com.dangeredwolf.starport.core.localNames
 import com.dangeredwolf.starport.model.AppModel
 import com.dangeredwolf.starport.model.Connection
 import com.dangeredwolf.starport.model.FileItem
@@ -193,9 +194,8 @@ class TransferCenter(private val app: AppModel, folder: File = File(app.context.
         downloads.mkdirs()
         // Nobody wants to be asked about what is in Downloads already.
         val existing = if (app.preferences.settings.conflicts == ConflictRule.ASK) Existing.KEEP_BOTH else Existing.FAIL
-        for (item in items) {
-            transfer.download(item, File(downloads, localName(item.path.name ?: ByteArray(0))), existing)
-        }
+        val names = localNames(downloads.path, items.map { RemoteName(it.path.name ?: ByteArray(0), it.isFolder) })
+        for ((item, name) in items.zip(names)) transfer.download(item, File(downloads, name), existing)
         started(transfer)
         return transfer
     }

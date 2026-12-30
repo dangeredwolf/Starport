@@ -10,7 +10,7 @@ use std::{
 
 use async_trait::async_trait;
 use hyper::{
-    Method, StatusCode,
+    Method,
     body::Bytes,
     header::{CONTENT_LENGTH, CONTENT_TYPE, HeaderValue},
 };
@@ -27,6 +27,19 @@ use crate::{
     BulkRemote, Entry, EntryKind, Error, ErrorKind, Metadata, Onto, RemotePath, Result,
     http::REPLY, session::sanitize_entries,
 };
+
+// Dropping an unsafe key silently would make a partial folder copy look complete.
+fn check_names(dir: &RemotePath, batch: &mut Vec<Entry>) -> Result<()> {
+    let count = batch.len();
+    sanitize_entries(batch);
+    if batch.len() != count {
+        return Err(Error::new(
+            ErrorKind::Unsupported,
+            text!("{dir} contains object keys that cannot be represented as file names"),
+        ));
+    }
+    Ok(())
+}
 
 /// Target concurrency for small-file folder transfers on S3.
 pub(super) const BULK_CONCURRENCY: usize = 32;
@@ -191,7 +204,7 @@ impl BulkRemote for S3Bulk {
         if let Some(mut cached) = self.cached_listings.lock().unwrap().remove(&folder) {
             next = cached.next.take();
             let mut batch = listing_entries(&folder, &cached);
-            sanitize_entries(&mut batch);
+            check_names(dir, &mut batch)?;
             if !batch.is_empty() {
                 on_batch(batch);
             }
@@ -201,11 +214,17 @@ impl BulkRemote for S3Bulk {
         }
         let mut client = self.take_client().await?;
         loop {
-            let token = next.clone();
-            let mut listing = self.inner.page(&mut client, &folder, false, None, token).await?;
+            let mut listing =
+                self.inner.page(&mut client, &folder, false, None, next.clone()).await?;
+            if next.is_some() && next == listing.next {
+                return Err(Error::new(
+                    ErrorKind::Server,
+                    text!("the server repeated a listing page"),
+                ));
+            }
             next = listing.next.take();
             let mut batch = listing_entries(&folder, &listing);
-            sanitize_entries(&mut batch);
+            check_names(dir, &mut batch)?;
             if !batch.is_empty() {
                 on_batch(batch);
             }
@@ -400,12 +419,7 @@ impl BulkRemote for S3Bulk {
                                 client.shared.give_up_conditions();
                                 client.return_to_pool();
                             }
-                            Err(refusal)
-                                if matches!(
-                                    refusal.status,
-                                    Some(StatusCode::BAD_REQUEST | StatusCode::NOT_IMPLEMENTED)
-                                ) =>
-                            {
+                            Err(refusal) if client.shared.may_lack_conditions(&refusal) => {
                                 client.shared.give_up_conditions();
                                 client.return_to_pool();
                             }
@@ -427,13 +441,7 @@ impl BulkRemote for S3Bulk {
                     client.return_to_pool();
                     return Ok(false);
                 }
-                Err(refusal)
-                    if use_condition
-                        && matches!(
-                            refusal.status,
-                            Some(StatusCode::BAD_REQUEST | StatusCode::NOT_IMPLEMENTED)
-                        ) =>
-                {
+                Err(refusal) if use_condition && client.shared.may_lack_conditions(&refusal) => {
                     tracing::debug!(error = %refusal.error, "trying again without a condition");
                     client.shared.give_up_conditions();
                 }

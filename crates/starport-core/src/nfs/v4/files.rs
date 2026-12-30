@@ -1163,7 +1163,7 @@ fn metadata(attributes: &Attributes) -> Metadata {
     });
     Metadata {
         size: Some(attributes.size),
-        modified,
+        modified: crate::types::plausible(modified),
         mode: attributes.mode.map(|mode| mode & 0o7777),
         owner: number(&attributes.owner).zip(number(&attributes.group)),
         ..Metadata::new(match attributes.kind {

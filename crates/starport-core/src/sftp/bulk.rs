@@ -31,8 +31,9 @@ use tokio_util::sync::CancellationToken;
 
 use self::slots::{Channel, Load, Need, Slot, Slots};
 use super::{
-    Connection, ConnectorCore, DATA_REPLY, MULTI_CONN_HELPERS, PreopenedDir, SFTP_READ_OVERHEAD, SFTP_WRITE_OVERHEAD, ServerFeatures, SessionGuard, SftpChannel,
-    close_handle_nowait, metadata, poll_once, sftp_path, translate,
+    Connection, ConnectorCore, DATA_REPLY, MULTI_CONN_HELPERS, PreopenedDir, SFTP_READ_OVERHEAD,
+    SFTP_WRITE_OVERHEAD, ServerFeatures, SessionGuard, SftpChannel, close_handle_nowait, metadata,
+    poll_once, sftp_path, translate,
 };
 use crate::{
     BulkRemote, DirPin, Entry, Error, ErrorKind, Metadata, Onto, PendingDir, RemotePath, Result,
@@ -221,6 +222,19 @@ impl BulkChannel {
     /// Like [`close_quietly`](Self::close_quietly).
     async fn remove_quietly(&self, path: &RemotePath) {
         let _ = tokio::time::timeout(TIDY, self.raw.remove(sftp_path(path))).await;
+    }
+}
+
+/// A temporary file, which is deleted if nobody gets to say what became of it because this was cancelled.
+struct Leftover(Option<(Arc<BulkChannel>, RemotePath)>);
+
+impl Drop for Leftover {
+    fn drop(&mut self) {
+        if let Some((channel, path)) = self.0.take()
+            && let Ok(runtime) = tokio::runtime::Handle::try_current()
+        {
+            runtime.spawn(async move { channel.remove_quietly(&path).await });
+        }
     }
 }
 
@@ -1143,6 +1157,7 @@ impl BulkRemote for SftpBulk {
 
         let temp = path.sibling(temporary_name(path, "upload"));
         let mode = original.permissions.map(|m| m & 0o7777);
+        let mut leftover = Leftover(Some((slot.channel.clone(), temp.clone())));
         let temp_attrs = FileAttributes { permissions: mode, ..FileAttributes::empty() };
         let temp_flags = OpenFlags::WRITE | OpenFlags::CREATE | OpenFlags::TRUNCATE;
         let temp_open = deadline(STEP, text_later!("preparing the upload"), async {
@@ -1163,6 +1178,7 @@ impl BulkRemote for SftpBulk {
         .map_err(|e| self.handle_timeout(ch, e))?;
 
         let Some(handle) = temp_open else {
+            leftover.0 = None;
             return Ok(false);
         };
 
@@ -1227,6 +1243,7 @@ impl BulkRemote for SftpBulk {
             }
             ch.remove_quietly(&temp).await;
         }
+        leftover.0 = None;
         result
     }
 

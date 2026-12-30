@@ -414,3 +414,29 @@ async fn refresh_known_rotates_fairly_without_starving_older_folders() {
     assert!(saw_change);
     assert!(setup.find(ids[2].1, "b.txt").is_some());
 }
+
+#[tokio::test]
+async fn a_locked_vault_does_not_block_other_folders() {
+    use starport_core::{RemotePath, Secret};
+
+    let setup = Setup::new().await;
+    setup.put("plain/one", "first");
+    let vault = RemotePath::new(setup.server.files().join("vault").to_str().unwrap());
+    setup.session.create_vault(&vault, Secret::new("wonderland".into())).await.unwrap();
+    // The mirror uses the raw server listing. Publish the vault entry there too.
+    fs::create_dir(setup.server.files().join("vault/decrypted.cryptomator")).unwrap();
+    setup.refresh(ROOT).await;
+    let folder = setup.find(ROOT, "vault").unwrap().id;
+    let plain = setup.find(ROOT, "plain").unwrap().id;
+    setup.refresh(folder).await;
+    let decrypted = setup.find(folder, "decrypted.cryptomator").unwrap().id;
+    setup.refresh(decrypted).await;
+    setup.refresh(plain).await;
+    // Make the locked folder the first one due and its sibling the second.
+    setup.refresh(ROOT).await;
+    setup.refresh(folder).await;
+    setup.session.lock(&vault);
+    setup.put("plain/two", "second");
+    assert!(setup.mirror.refresh_known(&setup.session, Duration::ZERO, 2).await.unwrap());
+    assert!(setup.find(plain, "two").is_some());
+}

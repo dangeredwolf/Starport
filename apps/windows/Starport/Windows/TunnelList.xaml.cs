@@ -4,7 +4,6 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using StarportCore;
-using Windows.ApplicationModel.DataTransfer;
 
 namespace Starport;
 
@@ -113,12 +112,7 @@ public sealed partial class TunnelList : UserControl
         }
         AddItem(item.ToggleTitle, item.ToggleGlyph, item.Toggle);
         if (report.LocalAddress is { } address)
-            AddItem(Say("Copy local address"), Command.CopyPath.Info().Glyph, () =>
-            {
-                var data = new DataPackage();
-                data.SetText(address);
-                Clipboard.SetContent(data);
-            });
+            AddItem(Say("Copy local address"), Command.CopyPath.Info().Glyph, () => BrowserView.Copy(address));
         if (report.Problem is { } problem)
             AddItem(Say("Show problem…"), "\uE7BA", () => App.Current.Context.Interface.Tell(report.Title, problem, null));
         menu.Items.Add(new MenuFlyoutSeparator());

@@ -13,9 +13,12 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
-use futures_util::future::{BoxFuture, join_all};
+use futures_util::{
+    FutureExt,
+    future::{BoxFuture, join_all},
+};
 use hyper::{
-    HeaderMap, Method, StatusCode,
+    HeaderMap, Method,
     body::{Body, Bytes},
     header::{CONTENT_LENGTH, ETAG},
 };
@@ -137,10 +140,7 @@ impl Multipart {
         };
         let count = usize::try_from(file_size.div_ceil(part)).ok()?;
         let kept = kept.filter(|kept| {
-            target == kept.target
-                && version == kept.version
-                && size == part
-                && tags.len() == count
+            target == kept.target && version == kept.version && size == part && tags.len() == count
         });
         let Some(kept) = kept else {
             let place = Place::new(&target);
@@ -271,7 +271,7 @@ impl Multipart {
         match client.call(&request).await {
             Ok((_, answer)) => {
                 self.gone();
-                Ok(xml::stored(&answer))
+                Ok(xml::stored(&answer, "CompleteMultipartUploadResult")?)
             }
             Err(refusal) => {
                 if refusal.code == "NoSuchUpload" {
@@ -293,7 +293,7 @@ impl Multipart {
         match client.call(&request).await {
             Ok((_, answer)) => {
                 self.gone();
-                Ok(xml::stored(&answer))
+                Ok(xml::stored(&answer, "CompleteMultipartUploadResult")?)
             }
             Err(refusal) if refusal.code == "NoSuchUpload" => {
                 self.is_gone.store(true, SeqCst);
@@ -381,20 +381,24 @@ impl Terms {
 
     /// Says what a refusal to store the file means, given the condition.
     fn explain(&self, shared: &Shared, has_condition: bool, refusal: Refusal) -> Error {
+        let may_lack_conditions = shared.may_lack_conditions(&refusal);
         let mut error = refusal.error;
         if !has_condition {
             return error;
         }
+        if matches!(self.expect, Expect::Absent) && error.kind == ErrorKind::RemoteChanged {
+            shared.mark_conditions_verified();
+        }
         let path = &self.path;
         let is_unmet = error.kind == ErrorKind::RemoteChanged || refusal.code == "NoSuchKey";
-        match (self.expect, refusal.status) {
-            (Expect::Absent, _) if is_unmet => Error::already_exists(path),
+        match self.expect {
+            Expect::Absent if is_unmet => Error::already_exists(path),
             _ if is_unmet => Error::new(
                 ErrorKind::RemoteChanged,
                 text!("{path} was changed on the server in the meantime"),
             ),
             // Perhaps it does not know conditions. Without them, it is up to us to look first.
-            (_, Some(StatusCode::BAD_REQUEST | StatusCode::NOT_IMPLEMENTED)) => {
+            _ if may_lack_conditions => {
                 tracing::debug!(%error, "trying again without a condition");
                 shared.give_up_conditions();
                 error.kind = ErrorKind::ConnectionLost;
@@ -597,9 +601,11 @@ pub(super) async fn upload_direct(
             trail.inspect(|trail| trail.forget());
         }
     } else {
+        // Keep the workers' nested futures out of the connector's Send obligations.
         upload_direct_parallel(
             inner, session, local, file, version, &place, &terms, trail, progress,
         )
+        .boxed()
         .await?;
     }
     Ok(true)

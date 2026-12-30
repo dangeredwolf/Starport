@@ -149,9 +149,8 @@ final class EditCenter {
     }
 
     /// Lets go of a file. What is in it goes to the Trash if it is not on the server.
-    func remove(_ edit: Edit, discardingChanges: Bool = false) {
+    func remove(_ edit: Edit, discardingChanges: Bool = false, in window: NSWindow? = nil) {
         edit.stop()
-        edits.removeAll { $0 === edit }
         do {
             if discardingChanges {
                 try edit.trashChanges()
@@ -159,7 +158,9 @@ final class EditCenter {
                 try trash(edit.folder.appending(path: edit.copy.file).deletingLastPathComponent())
             }
             try FileManager.default.removeItem(at: edit.folder)
+            edits.removeAll { $0 === edit }
         } catch {
+            if let window { NSAlert(error: error).beginSheetModal(for: window) }
             NSLog("Cannot remove %@: %@", edit.folder.path, "\(error)")
         }
         changed(edit)

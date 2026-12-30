@@ -21,6 +21,7 @@ use std::{
     time::Duration,
 };
 
+use futures_util::future::BoxFuture;
 use russh::{
     MethodKind, MethodSet, Signer,
     client::{AuthResult, Handle, KeyboardInteractiveAuthResponse},
@@ -1145,8 +1146,16 @@ async fn password(
                 methods = remaining_methods;
                 if partial_success {
                     attempt.note(text!("password"), AttemptOutcome::AcceptedMoreRequired);
-                    return challenge(handle, settings, remembered, attempt, interaction, methods)
-                        .await;
+                    methods.remove(MethodKind::Password);
+                    return after_password(
+                        handle,
+                        settings,
+                        remembered,
+                        attempt,
+                        interaction,
+                        methods,
+                    )
+                    .await;
                 }
                 remembered.password = None;
                 retry = true;
@@ -1158,6 +1167,26 @@ async fn password(
     }
     attempt.note(text!("password"), AttemptOutcome::Refused);
     Err(attempt.failure(settings, &methods))
+}
+
+/// The server wants something else as well. Each key counts only once, so this comes to an end.
+fn after_password<'a>(
+    handle: &'a mut Handle<Client>,
+    settings: &'a Settings,
+    remembered: &'a mut Remembered,
+    attempt: &'a mut Attempt,
+    interaction: &'a dyn Interaction,
+    methods: MethodSet,
+) -> BoxFuture<'a, Result<Step>> {
+    Box::pin(authenticate_with_methods(
+        handle,
+        settings,
+        remembered,
+        attempt,
+        interaction,
+        methods,
+        None,
+    ))
 }
 
 async fn challenge(
@@ -1193,8 +1222,25 @@ async fn challenge(
                     remembered.one_time_code = used_code;
                     return Ok(Step::Authenticated);
                 }
-                Ok(KeyboardInteractiveAuthResponse::Failure { remaining_methods, .. }) => {
-                    if dropped(handle, &remaining_methods).await {
+                Ok(KeyboardInteractiveAuthResponse::Failure {
+                    mut remaining_methods,
+                    partial_success,
+                }) => {
+                    if partial_success && remaining_methods.contains(&MethodKind::PublicKey) {
+                        attempt
+                            .note(text!("interactive login"), AttemptOutcome::AcceptedMoreRequired);
+                        remaining_methods.remove(MethodKind::KeyboardInteractive);
+                        return after_password(
+                            handle,
+                            settings,
+                            remembered,
+                            attempt,
+                            interaction,
+                            remaining_methods,
+                        )
+                        .await;
+                    }
+                    if !partial_success && dropped(handle, &remaining_methods).await {
                         return match used_password {
                             Some(_) => {
                                 password_dropped(handle, settings, remembered, attempt, &methods)
@@ -1204,10 +1250,10 @@ async fn challenge(
                         };
                     }
                     methods = remaining_methods;
-                    if used_password.is_some() {
+                    if used_password.is_some() && !partial_success {
                         remembered.password = None;
                     }
-                    retry = true;
+                    retry = !partial_success;
                     break;
                 }
                 Ok(KeyboardInteractiveAuthResponse::InfoRequest {
@@ -1318,6 +1364,113 @@ mod tests {
             let proceed_with_methods = Some((&[MethodKind::PublicKey][..]).into());
             Auth::Reject { proceed_with_methods, partial_success }
         }
+    }
+
+    /// Wants the password and then a key, like OpenSSH with `AuthenticationMethods password,publickey`.
+    #[derive(Clone)]
+    struct PasswordFirst {
+        key: PublicKey,
+        is_known: bool,
+    }
+
+    impl PasswordFirst {
+        fn refuse(&self, partial_success: bool) -> Auth {
+            let next = if self.is_known { MethodKind::PublicKey } else { MethodKind::Password };
+            Auth::Reject { proceed_with_methods: Some((&[next][..]).into()), partial_success }
+        }
+    }
+
+    impl server::Handler for PasswordFirst {
+        type Error = russh::Error;
+
+        async fn auth_none(&mut self, _: &str) -> Result<Auth, russh::Error> {
+            Ok(self.refuse(false))
+        }
+
+        async fn auth_password(&mut self, _: &str, password: &str) -> Result<Auth, russh::Error> {
+            self.is_known = password == "correct horse";
+            Ok(self.refuse(self.is_known))
+        }
+
+        async fn auth_publickey_offered(
+            &mut self,
+            _: &str,
+            _: PublicKeyOffer<'_>,
+        ) -> Result<Auth, russh::Error> {
+            Ok(if self.is_known { Auth::Accept } else { self.refuse(false) })
+        }
+
+        async fn auth_publickey(
+            &mut self,
+            _: &str,
+            key: VerifiedPublicKey<'_>,
+        ) -> Result<Auth, russh::Error> {
+            let is_right = self.is_known && key.public_key.key_data() == self.key.key_data();
+            Ok(if is_right { Auth::Accept } else { self.refuse(false) })
+        }
+    }
+
+    /// Trusts the server, and knows the password.
+    struct Knowing;
+
+    #[async_trait]
+    impl Interaction for Knowing {
+        async fn secret(&self, request: SecretRequest) -> Option<Secret> {
+            matches!(request, SecretRequest::Password { retry: false, .. })
+                .then(|| Secret::new("correct horse".into()))
+        }
+
+        async fn trust(&self, _: TrustQuestion) -> TrustDecision {
+            TrustDecision::Once
+        }
+    }
+
+    #[tokio::test]
+    async fn a_key_can_be_required_after_the_password() {
+        let dir = tempfile::tempdir().unwrap();
+        let text = generate_key("mine", KeyKind::Ed25519).unwrap();
+        fs::write(dir.path().join("mine"), text.as_str()).unwrap();
+        let key = decode_secret_key(&text, None).unwrap().public_key().clone();
+        let host = generate_key("host", KeyKind::Ed25519).unwrap();
+        let config = Arc::new(server::Config {
+            keys: vec![decode_secret_key(&host, None).unwrap()],
+            // Nothing else counts before it, and the server says so.
+            methods: (&[MethodKind::Password][..]).into(),
+            auth_rejection_time: Duration::from_millis(1),
+            ..Default::default()
+        });
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            while let Ok((stream, _)) = listener.accept().await {
+                let server = PasswordFirst { key: key.clone(), is_known: false };
+                let running = server::run_stream(config.clone(), stream, server).await.unwrap();
+                tokio::spawn(running);
+            }
+        });
+        let root = dir.path().to_str().unwrap().replace('\\', "/");
+        let settings = async |strict: &str| {
+            let file = dir.path().join("config");
+            let config = format!(
+                "Host test\nHostName 127.0.0.1\nPort {port}\nIdentityAgent none\n\
+                 IdentityFile \"{root}/mine\"\nStrictHostKeyChecking {strict}\n\
+                 UserKnownHostsFile \"{root}/known_hosts\"\nGlobalKnownHostsFile none\n"
+            );
+            fs::write(&file, config).unwrap();
+            let target =
+                SshTarget { host: "test".into(), config_file: Some(file), ..Default::default() };
+            resolve(&target).await.unwrap()
+        };
+        let (mut remembered, mut trusted) = Default::default();
+        log_in(&settings("ask").await, &mut remembered, &mut trusted, &Knowing, 0, None)
+            .await
+            .unwrap_or_else(|failure| panic!("{}", Error::from(failure)));
+
+        // Whoever has it configured like this is not asked about new hosts.
+        let (mut remembered, mut trusted) = Default::default();
+        let settings = settings("yes").await;
+        let failure = log_in(&settings, &mut remembered, &mut trusted, &Knowing, 0, None).await;
+        assert_eq!(failure.err().map(Error::from).unwrap().kind, ErrorKind::Untrusted);
     }
 
     impl server::Handler for Strict {

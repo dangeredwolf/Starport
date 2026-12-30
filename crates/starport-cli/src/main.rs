@@ -15,8 +15,9 @@ use clap::{Parser, Subcommand};
 use percent_encoding::percent_decode_str;
 use starport_core::{
     CopyLedger, Entry, EntryKind, Error, ErrorKind, Existing, Forward, ForwardKind, HashAlgorithm,
-    Interaction, JumpHost, Ledger, Origin, Problem, RemotePath, Result, Route, Secret, SecretRequest, Session,
-    Site, Tally, TrustDecision, TrustQuestion, Tunnel, TunnelStatus, copy_entry, download_tree,
+    Interaction, JumpHost, Ledger, Origin, Problem, RemotePath, Result, Route, Secret,
+    SecretRequest, Session, Site, Tally, TrustDecision, TrustQuestion, Tunnel, TunnelStatus,
+    copy_entry, download_tree,
     ftp::{FtpConnector, FtpTarget, Security},
     hash_file, local_name, move_entry,
     nfs::{NfsConnector, NfsTarget},
@@ -195,12 +196,30 @@ async fn main() -> ExitCode {
             _ = tokio::signal::ctrl_c() => Err(cancelled()),
         },
     };
+    if result.is_err() {
+        clean_up().await;
+    }
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("starport: {error}");
+            eprintln!("starport: {}", visible(error));
             ExitCode::FAILURE
         }
+    }
+}
+
+/// What was stopped removes its temporary files from the server in the background, which would end with this.
+/// Not for long, and not if the user is in a hurry.
+async fn clean_up() {
+    let metrics = tokio::runtime::Handle::current().metrics();
+    let done = async {
+        while metrics.num_alive_tasks() > 0 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    tokio::select! {
+        _ = tokio::time::timeout(Duration::from_secs(3), done) => {}
+        _ = tokio::signal::ctrl_c() => {}
     }
 }
 
@@ -464,6 +483,19 @@ fn can_be_deleted(path: &RemotePath) -> bool {
     path.file_name().is_some()
 }
 
+/// Keep untrusted names and prompts on one line, without terminal control sequences.
+fn visible(value: impl std::fmt::Display) -> String {
+    let mut line = String::new();
+    for c in value.to_string().chars() {
+        if c.is_control() || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}') {
+            line.extend(c.escape_default());
+        } else {
+            line.push(c);
+        }
+    }
+    line
+}
+
 fn invalid(message: impl Into<String>) -> Error {
     Error::new(ErrorKind::InvalidInput, message)
 }
@@ -503,7 +535,9 @@ fn parse_location(location: &str) -> Result<ParsedLocation> {
         .split_once("://")
         .ok_or_else(|| invalid("expected something like sftp://host/path"))?;
     let is_webdav = matches!(scheme, "davs" | "dav+insecure");
-    let rest = if is_webdav { &rest[..rest.find(['?', '#']).unwrap_or(rest.len())] } else { rest };
+    if is_webdav && rest.contains(['?', '#']) {
+        return Err(invalid("encode # as %23 and ? as %3F in WebDAV locations"));
+    }
     let (authority, raw_path) = match rest.split_once('/') {
         Some((authority, path)) => (authority, Some(path)),
         None => (rest, None),
@@ -539,9 +573,10 @@ fn parse_location(location: &str) -> Result<ParsedLocation> {
         if is_webdav {
             RemotePath::new(percent_decode_str(&format!("/{path}")).collect::<Vec<_>>())
         } else {
-            match path.strip_prefix('~') {
-                Some(home) => RemotePath::new(home.trim_start_matches('/')),
-                None => RemotePath::new(format!("/{path}")),
+            match path {
+                "~" => RemotePath::new(""),
+                _ if path.starts_with("~/") => RemotePath::new(path[1..].trim_start_matches('/')),
+                _ => RemotePath::new(format!("/{path}")),
             }
         }
     });
@@ -642,7 +677,7 @@ fn print(entry: &Entry) {
             s if s < 86400 => format!("{}h", s / 3600),
             s => format!("{}d", s / 86400),
         });
-    println!("{kind}{mode} {size:>14} {age:>7}  {}", String::from_utf8_lossy(&entry.name));
+    println!("{kind}{mode} {size:>14} {age:>7}  {}", visible(String::from_utf8_lossy(&entry.name)));
 }
 
 fn existing(replace: bool) -> Existing {
@@ -651,7 +686,7 @@ fn existing(replace: bool) -> Existing {
 
 fn report(problems: &[Problem]) -> Result<()> {
     for problem in problems {
-        eprintln!("{}", problem.error);
+        eprintln!("{}", visible(&problem.error));
     }
     match problems.len() {
         0 => Ok(()),
@@ -738,7 +773,7 @@ impl Interaction for Terminal {
         let prompt = match request {
             SecretRequest::Password { user, host, attempts, retry, .. } => {
                 for attempt in attempts {
-                    eprintln!("  {attempt}");
+                    eprintln!("  {}", visible(attempt));
                 }
                 let again = if retry { "That was not accepted. " } else { "" };
                 format!("{again}Password for {user}@{host}: ")
@@ -747,9 +782,10 @@ impl Interaction for Terminal {
                 let again = if retry { "Wrong passphrase. " } else { "" };
                 format!("{again}Passphrase for {}: ", path.display())
             }
-            SecretRequest::Challenge { instructions, prompt, .. } => {
+            SecretRequest::Challenge { host, instructions, prompt, .. } => {
+                eprintln!("Challenge from {}:", visible(host));
                 if !instructions.is_empty() {
-                    eprintln!("{instructions}");
+                    eprintln!("{}", visible(instructions));
                 }
                 prompt
             }
@@ -758,7 +794,7 @@ impl Interaction for Terminal {
                 format!("{again}Password for the vault in {folder}: ")
             }
         };
-        ask(prompt).await
+        ask(visible(prompt)).await
     }
 
     async fn trust(&self, question: TrustQuestion) -> TrustDecision {
@@ -913,7 +949,17 @@ mod tests {
     }
 
     #[test]
+    fn terminal_output_keeps_names_on_one_line() {
+        assert_eq!(visible("é\n\x1b[2J"), r"é\n\u{1b}[2J");
+    }
+
+    #[test]
     fn webdav_paths_keep_tildes_and_decode_once() {
+        for url in ["davs://nas/home/#recycle", "dav+insecure://nas/home/What?.txt"] {
+            assert!(parse_location(url).is_err());
+        }
+        let encoded = parse_location("davs://nas/home/%23recycle/What%3F.txt").unwrap();
+        assert_eq!(encoded.path, Some("/home/#recycle/What?.txt".into()));
         let tilde = parse_location("davs://host/~alice/files").unwrap();
         assert_eq!(tilde.path, Some("/~alice/files".into()));
 
@@ -934,6 +980,10 @@ mod tests {
 
     #[test]
     fn non_webdav_paths_preserve_home_tilde_spelling() {
+        assert_eq!(
+            parse_location("sftp://host/~backup/x").unwrap().path,
+            Some("/~backup/x".into())
+        );
         assert_eq!(parse_location("sftp://host/~/files").unwrap().path, Some("files".into()));
         assert_eq!(parse_location("sftp://host").unwrap().path, None);
     }

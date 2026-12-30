@@ -806,7 +806,7 @@ extension BrowserWindowController: NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         isClosed = true
         files.endSearch()
-        browser.exitSudo(reload: false)
+        browser.exitSudo(reload: false, stopsTransfers: false)
         sync?.stop()
         endOffer()
         quickLook.close()

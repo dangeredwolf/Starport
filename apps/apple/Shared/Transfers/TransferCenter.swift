@@ -117,7 +117,7 @@ final class TransferCenter {
         return transfer
     }
 
-    /// Into `folder` under the names they have on the server.
+    /// Into `folder` under the names they have on the server, unless those would be the same here.
     @discardableResult
     func download(
         _ files: [(path: RemotePath, item: FileItem)], from connection: Connection, to folder: URL,
@@ -129,8 +129,10 @@ final class TransferCenter {
             SandboxAccess.current?.remember([folder], for: SandboxAccess.transfer(transfer.number, upload: false))
         }
         #endif
-        for (path, item) in files {
-            transfer.download(path, item, to: folder.appending(path: item.name), existing: existing)
+        let names = localNames(
+            folder: folder.path, items: files.map { RemoteName(name: $0.item.rawName, isFolder: $0.item.isFolder) })
+        for ((path, item), name) in zip(files, names) {
+            transfer.download(path, item, to: folder.appending(path: name), existing: existing)
         }
         ready(transfer)
         return transfer
@@ -334,9 +336,15 @@ final class TransferCenter {
 
     /// Ends those that do not go on later.
     func cancelDirect(on connection: Connection? = nil) {
-        for transfer in direct
-        where connection == nil || transfer.connection === connection || transfer.source === connection {
-            transfer.cancel()
+        for transfer in direct where connection.map(transfer.involves) ?? true { transfer.cancel() }
+    }
+
+    /// Closes an elevated connection once nothing uses it any more.
+    func closeWhenUnused(_ elevated: Connection) {
+        guard active.contains(where: { $0.involves(elevated) }) else { return elevated.close() }
+        Task {
+            while active.contains(where: { $0.involves(elevated) }) { try? await Task.sleep(for: .seconds(1)) }
+            elevated.close()
         }
     }
 

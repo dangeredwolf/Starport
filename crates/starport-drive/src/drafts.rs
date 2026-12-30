@@ -59,8 +59,6 @@ pub struct Draft {
     state: Mutex<State>,
     /// Counts what makes an upload that is going on pointless.
     version: watch::Sender<u64>,
-    /// Held while the record is written or removed, which more than one may want to do.
-    record: Mutex<()>,
     /// Held while it is being uploaded.
     pub sending: tokio::sync::Mutex<()>,
 }
@@ -80,6 +78,8 @@ pub struct State {
     /// Whether the server lacks something that is in here.
     pub is_dirty: bool,
     is_closed: bool,
+    /// Recovery would upload this file. Invalidate the record before changing any bytes.
+    ready_on_disk: bool,
     touched: Instant,
     /// The file was deleted, or this is not needed any more.
     pub is_gone: bool,
@@ -95,6 +95,8 @@ pub enum Phase {
     Waiting(Instant, Error),
     /// It will not.
     Refused(Error),
+    /// Interrupted saves can be exported or discarded, but never retried as complete.
+    Incomplete(Error),
 }
 
 /// A draft at the time when its upload began.
@@ -111,6 +113,9 @@ struct Record {
     path: Vec<u8>,
     base: Option<String>,
     mode: Option<u32>,
+    #[serde(default)]
+    incomplete: bool,
+    size: Option<u64>,
 }
 
 impl Draft {
@@ -132,6 +137,7 @@ impl Draft {
             verifier: None,
             is_dirty: false,
             is_closed: false,
+            ready_on_disk: false,
             touched: Instant::now(),
             is_gone: false,
             phase: Phase::Resting,
@@ -142,7 +148,6 @@ impl Draft {
             file: storage.join(format!("{id:016x}")),
             state: Mutex::new(state),
             version: watch::Sender::new(0),
-            record: Mutex::default(),
             sending: tokio::sync::Mutex::default(),
         }
     }
@@ -188,6 +193,14 @@ impl Draft {
         state.mode = record.mode;
         state.is_dirty = true;
         state.is_closed = true;
+        if record.incomplete || record.size.is_some_and(|size| size != metadata.len()) {
+            state.phase = Phase::Incomplete(Error::new(
+                ErrorKind::LocalIo,
+                text!("saving this file was interrupted"),
+            ));
+        } else {
+            state.ready_on_disk = true;
+        }
         drop(state);
         Ok(draft)
     }
@@ -206,36 +219,55 @@ impl Draft {
 
     /// From now on, this survives when Starport quits, unless the server has all of it already.
     pub fn save(&self) -> Result<()> {
-        let _record = lock(&self.record);
-        let state = self.state();
+        let mut state = self.state();
         if state.is_gone {
             return Ok(());
         }
         if !state.is_dirty {
-            drop(state);
             self.remove_record();
+            state.ready_on_disk = false;
             return Ok(());
         }
+        // A new file can be recovered even before close, but an unfinished
+        // replacement must not overwrite a good copy on the server.
+        let incomplete = matches!(state.phase, Phase::Incomplete(_))
+            || (state.base.is_some() && !state.is_closed);
+        self.store(&state, incomplete).map_err(|error| {
+            Error::new(ErrorKind::LocalIo, text!("cannot save a file: {error}"))
+        })?;
+        state.ready_on_disk = !incomplete;
+        Ok(())
+    }
+
+    fn store(&self, state: &State, incomplete: bool) -> io::Result<()> {
+        use std::io::Write;
         let record = Record {
             path: state.path.as_bytes().into(),
             base: state.base.map(|base| base.to_string()),
             mode: state.mode,
+            incomplete,
+            size: Some(state.size),
         };
-        drop(state);
-        // In one step, as half a record would be worse than none.
-        let file = self.file.with_extension("json");
+        // Persist the data before publishing its recovery record. In the other
+        // direction, invalidate a complete record before modifying any bytes.
+        let content = fs::OpenOptions::new().write(true).open(self.content())?;
+        content.sync_all()?;
         let part = self.file.with_extension("part");
-        serde_json::to_vec(&record)
-            .map_err(io::Error::from)
-            .and_then(|record| fs::write(&part, record))
-            .and_then(|()| fs::rename(&part, file))
-            .map_err(|error| Error::new(ErrorKind::LocalIo, text!("cannot save a file: {error}")))
+        let mut next = fs::File::create(&part)?;
+        next.write_all(&serde_json::to_vec(&record)?)?;
+        next.sync_all()?;
+        drop(next);
+        fs::rename(&part, self.file.with_extension("json"))?;
+        #[cfg(unix)]
+        fs::File::open(self.file.parent().unwrap())?.sync_all()?;
+        Ok(())
     }
 
     /// The server should not get it, so there is nothing to go on with after quitting.
     pub fn unsave(&self) {
-        let _record = lock(&self.record);
+        let mut state = self.state();
         self.remove_record();
+        state.ready_on_disk = false;
     }
 
     fn remove_record(&self) {
@@ -255,7 +287,6 @@ impl Draft {
         state.is_gone = true;
         drop(state);
         self.interrupt();
-        let _record = lock(&self.record);
         for extension in ["json", "data"] {
             let _ = fs::remove_file(self.file.with_extension(extension));
         }
@@ -292,6 +323,10 @@ impl Draft {
         let mut state = self.state();
         if state.is_gone {
             return Ok(None);
+        }
+        if state.ready_on_disk {
+            self.store(&state, true)?;
+            state.ready_on_disk = false;
         }
         self.interrupt();
         let file = fs::OpenOptions::new().write(true).open(self.content())?;
@@ -341,7 +376,7 @@ impl Draft {
             return None;
         }
         let quiet = match state.phase {
-            Phase::Sending(_) | Phase::Refused(_) => return None,
+            Phase::Sending(_) | Phase::Refused(_) | Phase::Incomplete(_) => return None,
             Phase::Waiting(until, _) => return Some(until),
             Phase::Resting if state.is_closed => pace.closed,
             Phase::Resting if state.size == 0 => pace.empty,
@@ -381,7 +416,7 @@ impl State {
         self.is_dirty = true;
         self.is_closed = false;
         self.touched = Instant::now();
-        if let Phase::Refused(_) | Phase::Waiting(..) = self.phase {
+        if let Phase::Refused(_) | Phase::Waiting(..) | Phase::Incomplete(_) = self.phase {
             self.phase = Phase::Resting;
         }
     }
@@ -439,6 +474,7 @@ mod tests {
         let base: Fingerprint = "3@1000000000".parse().unwrap();
         let done = Draft::create(dir.path(), RemotePath::new(b"/caf\xe9"), Some(base)).unwrap();
         done.write(0, b"hello").unwrap();
+        done.state().close();
         done.save().unwrap();
         let half = Draft::create(dir.path(), "/half".into(), None).unwrap();
         half.write(0, b"hel").unwrap();
@@ -452,6 +488,36 @@ mod tests {
         assert!(!half.content().exists());
         restored[0].remove();
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn interrupted_rewrites_and_truncated_files_are_held_for_recovery() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["/edited", "/truncated"] {
+            let draft =
+                Draft::create(dir.path(), name.into(), Some("3@1000000000".parse().unwrap()))
+                    .unwrap();
+            draft.write(0, b"hello").unwrap();
+            draft.state().close();
+            draft.save().unwrap();
+            if name == "/edited" {
+                // The length need not change during a second save.
+                draft.write(0, b"HE").unwrap();
+            } else {
+                fs::write(draft.content(), b"h").unwrap();
+            }
+        }
+        let restored = Draft::restore(dir.path()).unwrap();
+        assert_eq!(restored.len(), 2);
+        for draft in restored {
+            draft.hurry(true);
+            assert_eq!(draft.due(&Pace::default()), None);
+            assert!(matches!(draft.state().phase, Phase::Incomplete(_)));
+            draft.save().unwrap();
+        }
+        for draft in Draft::restore(dir.path()).unwrap() {
+            assert!(matches!(draft.state().phase, Phase::Incomplete(_)));
+        }
     }
 
     #[tokio::test]

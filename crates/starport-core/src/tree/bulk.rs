@@ -10,6 +10,23 @@ use crate::{
     transfer::{Patience, retry},
 };
 
+/// A short reply can be a changed source or a truncated response. Either way,
+/// recheck the source and use the streaming transfer before saving anything.
+pub(super) async fn read_exact_small(
+    bulk: &dyn BulkRemote,
+    path: &RemotePath,
+    size: u64,
+) -> Result<Vec<u8>> {
+    let data = bulk.read_small(path, Some(size)).await?;
+    if data.len() as u64 != size {
+        return Err(crate::Error::new(
+            crate::ErrorKind::RemoteChanged,
+            starport_text::text!("{path} changed while it was being copied"),
+        ));
+    }
+    Ok(data)
+}
+
 /// Caps concurrent blocking local filesystem reads/writes during bulk transfers so we saturate
 /// SSDs without spinning up hundreds of OS threads.
 pub(super) const LOCAL_DISK_CONCURRENCY: usize = 16;

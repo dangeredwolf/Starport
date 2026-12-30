@@ -6,7 +6,7 @@ use std::{fs, os::unix::fs::MetadataExt, time::Duration};
 use starport_drive::Drive;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpStream,
+    net::UnixStream,
 };
 
 pub const IS_FOLDER: u32 = 21;
@@ -22,7 +22,7 @@ pub const UNSUPPORTED: u32 = 10_004;
 pub type Handle = Vec<u8>;
 
 pub struct System {
-    pub port: u16,
+    pub socket: std::path::PathBuf,
     pub root: Handle,
     pub user: u32,
 }
@@ -102,9 +102,9 @@ pub struct Attributes {
 
 impl System {
     pub async fn new(drive: &Drive) -> Self {
-        let (port, root) = drive.address().await;
+        let (socket, root) = drive.address().await;
         let user = fs::metadata(std::env::temp_dir()).unwrap().uid();
-        Self { port, root, user }
+        Self { socket, root, user }
     }
 
     /// Asks again as long as it is told to, like the system does.
@@ -127,7 +127,7 @@ impl System {
         let call = Message::default().u32(7).u32(0).u32(2).u32(100_003).u32(3).u32(procedure);
         let mut call = call.u32(1).bytes(&user.0).u32(0).u32(0);
         call.0.extend(&question.0);
-        let mut stream = TcpStream::connect(("127.0.0.1", self.port)).await.unwrap();
+        let mut stream = UnixStream::connect(&self.socket).await.unwrap();
         // In two parts, which is allowed.
         let (first, second) = call.0.split_at(40);
         stream.write_u32(first.len() as u32).await.unwrap();

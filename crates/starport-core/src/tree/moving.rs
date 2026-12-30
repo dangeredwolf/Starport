@@ -69,6 +69,14 @@ async fn move_as(
     }
     // Better now than after copying for hours.
     from.removal_kind(path, Some(kind)).await?;
+    if kind == EntryKind::Symlink
+        && retry(from, || from.follow(path)).await?.kind == EntryKind::Directory
+    {
+        return Err(Error::new(
+            ErrorKind::Unsupported,
+            text!("{path} is a link to a folder, which can only be copied to another server"),
+        ));
+    }
     let (copy, mut problems) = copy_as(origin, to, folder, name, existing, ledger).await?;
     if !problems.is_empty() {
         let kept = text!("kept the original, as not everything in it was copied");

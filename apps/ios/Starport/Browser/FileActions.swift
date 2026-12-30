@@ -151,8 +151,10 @@ extension FolderViewController: SudoHost {
     }
 
     private func show(_ item: FileItem, at path: RemotePath, as way: Way, over connection: Connection) async throws {
-        let remote = try recent.file(path, named: item.name, on: server)
+        let remote = try await RemoteFile.beginOpening(path, named: item.name, on: server, in: recent)
+        defer { remote.endOpening() }
         use(connection, for: remote)
+        guard try await FileViewerController.recover(remote, from: self) else { return }
         let drafts = Drafts(folder: app.draftFolder)
         try await waiting(
             String(localized: "Opening “\(item.name)”"), totals: { remote.totals }
@@ -172,7 +174,7 @@ extension FolderViewController: SudoHost {
                 kind: .tooLarge, message: String(localized: "It is too large to be edited here."))
         }
         let editor = TextEditorViewController(
-            remote, file: TextFile(try Data(contentsOf: remote.local)), draft: drafts.draft(for: path, on: server),
+            remote, file: TextFile(try Data(contentsOf: remote.local)), draft: drafts.draft(for: remote.path, on: server),
             drafts: drafts)
         TextEditorViewController.present(editor, from: self)
     }
@@ -384,6 +386,8 @@ extension FolderViewController: SudoHost {
             do {
                 let path = folder.child(name: name)
                 let remote = try RemoteFile(path, named: path.displayName, on: server, app: app)
+                try remote.beginOpening()
+                defer { remote.endOpening() }
                 // On the server from the start, like everything else that is shown here.
                 try await change(on: connection, String(localized: "Creating “\(path.text)”")) {
                     self.use($0, for: remote)

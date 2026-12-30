@@ -40,7 +40,7 @@ pub use {
     exchange::{Exchange, Sent, Site, check_apart},
     journal::{Journal, Note, NoteKind, Part, Trail},
     moving::{move_entry, move_entry_to},
-    names::{local_name, remote_name},
+    names::{folded as folded_name, local_name, local_names, remote_name},
     remove::{remove_entry, remove_tree},
     tally::{FileProgress, Ledger, Tally, Totals},
     upload::{upload_copy, upload_file, upload_tree},

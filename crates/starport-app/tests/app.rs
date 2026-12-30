@@ -480,6 +480,27 @@ async fn tries_again_what_failed() {
     assert_eq!(names(&setup.server.files().join("missing")), ["a"]);
 }
 
+/// Not every file system can have both, and in object storage they may even be called the same.
+#[tokio::test]
+async fn downloads_do_not_replace_each_other() {
+    let setup = Setup::new().await;
+    fs::write(setup.server.files().join("one"), "first").unwrap();
+    fs::write(setup.server.files().join("two"), "second").unwrap();
+    let folder = setup.folder();
+    let items = setup.list().await.unwrap();
+    let mut files: Vec<_> =
+        items.iter().map(|item| (folder.join(&item.raw_name), item.clone())).collect();
+    files.sort_by(|(one, _), (other, _)| one.as_bytes().cmp(other.as_bytes()));
+    for ((_, item), name) in files.iter_mut().zip(["README.md", "readme.md"]) {
+        item.raw_name = name.into();
+    }
+    let target = setup.server.root().join("downloads");
+    fs::create_dir(&target).unwrap();
+    ended(&setup.app.download(files, &setup.connection, &target, Existing::Replace)).await;
+    assert_eq!(fs::read_to_string(target.join("README.md")).unwrap(), "first");
+    assert_eq!(fs::read_to_string(target.join("readme 2.md")).unwrap(), "second");
+}
+
 #[tokio::test]
 async fn stops_and_reports_progress() {
     let server = Sshd::start("").await;

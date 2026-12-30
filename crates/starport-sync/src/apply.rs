@@ -242,7 +242,11 @@ impl Work<'_> {
         let mut known = Known {
             is_folder: false,
             versions: [sent.source, sent.stored],
-            is_settled: [sent.is_settled, true],
+            is_settled: [
+                sent.is_settled,
+                !sent.stored.modified_rounded
+                    || sent.stored.is_settled(std::time::SystemTime::now()),
+            ],
         };
         if to == End::First {
             known.versions.reverse();

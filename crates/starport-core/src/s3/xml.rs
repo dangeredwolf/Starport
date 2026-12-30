@@ -117,9 +117,9 @@ pub fn copied_part(answer: &str) -> Result<String> {
 }
 
 /// The `ETag` of a whole file that was copied or put together, if the server says.
-pub fn stored(answer: &str) -> Option<String> {
-    let document = Document::parse(answer).ok()?;
-    text(document.root_element(), "ETag").map(|tag| tag.trim().to_owned())
+pub fn stored(answer: &str, expected: &str) -> Result<Option<String>> {
+    let document = parse(answer, expected)?;
+    Ok(text(document.root_element(), "ETag").map(|tag| tag.trim().to_owned()))
 }
 
 pub fn fault(answer: &str) -> Option<Fault> {
@@ -239,9 +239,10 @@ mod tests {
     #[test]
     fn tags_of_copies() {
         let answer = "<CopyObjectResult><ETag>&quot;1a&quot;</ETag></CopyObjectResult>";
-        assert_eq!(stored(answer).as_deref(), Some("\"1a\""));
-        assert_eq!(stored("<CopyObjectResult/>"), None);
-        assert_eq!(stored(""), None);
+        assert_eq!(stored(answer, "CopyObjectResult").unwrap().as_deref(), Some("\"1a\""));
+        assert_eq!(stored("<CopyObjectResult/>", "CopyObjectResult").unwrap(), None);
+        assert!(stored("", "CopyObjectResult").is_err());
+        assert!(stored(answer, "CompleteMultipartUploadResult").is_err());
     }
 
     #[test]

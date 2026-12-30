@@ -241,6 +241,13 @@ fn usable_key(key: &str) -> Option<String> {
         Some(rest) => env::home_dir()?.join(rest),
         None => PathBuf::from(key),
     };
+    // A filesystem probe of a UNC or device path can initiate network authentication.
+    #[cfg(windows)]
+    if !matches!(file.components().next(), Some(std::path::Component::Prefix(prefix))
+        if matches!(prefix.kind(), std::path::Prefix::Disk(_)))
+    {
+        return None;
+    }
     (file.is_absolute() && file.is_file()).then(|| key.to_owned())
 }
 

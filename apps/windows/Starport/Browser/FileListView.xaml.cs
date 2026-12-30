@@ -199,6 +199,7 @@ public sealed partial class FileListView : UserControl
     {
         const int limit = 200;
         var keys = wanted.Select(item => item.Key).ToHashSet();
+        if (keys.Count != wanted.Count) return false;
         var removed = new List<int>();
         for (var i = 0; i < rows.Count; i++)
             if (!keys.Contains(rows[i].Item.Key)) removed.Add(i);

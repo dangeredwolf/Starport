@@ -6,7 +6,7 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
-    time::Instant as Moment,
+    time::{Duration, Instant as Moment, SystemTime},
 };
 
 use starport_text::{text, text_later};
@@ -32,6 +32,9 @@ use crate::{
 /// Maximum size of a single-file `Expect::Absent` upload eligible for the direct small-file fast
 /// path (`Remote::write_new_small`).
 const SMALL_DIRECT_UPLOAD: u64 = 256 * 1024;
+
+/// Servers may only say in which second a file was made, and their clocks are never quite like ours.
+const CLOCK_TOLERANCE: Duration = Duration::from_secs(2);
 
 /// Uploads `local` to `remote` and returns what the server then says about it.
 ///
@@ -124,6 +127,7 @@ pub(super) async fn upload_from(
         confirmed: None,
         may_go_direct: !session.is_for_drive(),
         direct_sent: None,
+        creating_since: None,
         opened: false,
         // It may be there already, or the beginning of it if it is small.
         interrupted: trail.filter(|trail| trail.is_again).map(|_| Interrupted {
@@ -133,6 +137,7 @@ pub(super) async fn upload_from(
                 false => 0,
             },
             is_from_before: true,
+            created_since: None,
         }),
         committing: false,
     };
@@ -175,13 +180,19 @@ pub(super) async fn upload_from(
                 }
             }
             Err(error) => {
-                if error.is_transient() && (state.opened || state.committing) {
+                if error.is_transient()
+                    && (state.opened || state.committing || state.creating_since.is_some())
+                {
                     let direct_sent = state
                         .direct_sent
                         .as_ref()
                         .map_or(0, |counter| counter.load(Ordering::Relaxed));
-                    state.interrupted =
-                        Some(Interrupted { sent: state.sent, direct_sent, is_from_before: false });
+                    state.interrupted = Some(Interrupted {
+                        sent: state.sent,
+                        direct_sent,
+                        is_from_before: false,
+                        created_since: state.creating_since,
+                    });
                 }
                 match patience.after(error, state.arrived()).await {
                     Ok(()) => continue,
@@ -438,9 +449,12 @@ struct Upload<'a> {
     may_go_direct: bool,
     /// Bytes actually written on the wire by a direct upload writer during the current attempt.
     direct_sent: Option<Arc<AtomicU64>>,
+    /// When the current attempt asked for a new file under the real name.
+    creating_since: Option<SystemTime>,
     /// Whether the current attempt got past precondition checks and opened a writer.
     opened: bool,
-    /// Set when an attempt failed transiently after opening a writer or starting commit.
+    /// Set when an attempt failed transiently after opening a writer or starting commit, or while the
+    /// server was asked to make the file.
     interrupted: Option<Interrupted>,
     /// All data is stored and the final rename has been, or is about to be, requested.
     committing: bool,
@@ -454,6 +468,22 @@ struct Interrupted {
     direct_sent: u64,
     /// The app ended meanwhile, after it had chosen this name.
     is_from_before: bool,
+    /// The server was asked to make a new file under the real name. Unless it has said that it did, all
+    /// we know is that such a file would be empty and no older than this.
+    created_since: Option<SystemTime>,
+}
+
+impl Interrupted {
+    /// Whether an empty file is what is left of this upload. Somebody else's is not to be replaced.
+    fn explains_empty(&self, modified: Option<SystemTime>, now: SystemTime) -> bool {
+        self.is_from_before
+            || self.created_since.is_some_and(|since| {
+                self.direct_sent > 0
+                    || modified.is_some_and(|modified| {
+                        modified + CLOCK_TOLERANCE >= since && modified <= now + CLOCK_TOLERANCE
+                    })
+            })
+    }
 }
 
 /// What the server has where our upload should be.
@@ -493,7 +523,9 @@ impl Upload<'_> {
         match error.kind {
             ErrorKind::RemoteChanged => true,
             ErrorKind::AlreadyExists => self.interrupted.as_ref().is_some_and(|interrupted| {
-                interrupted.sent == self.size || interrupted.direct_sent > 0
+                interrupted.sent == self.size
+                    || interrupted.direct_sent > 0
+                    || interrupted.created_since.is_some()
             }),
             _ => false,
         }
@@ -507,6 +539,7 @@ impl Upload<'_> {
     ) -> Result<Sent> {
         self.opened = false;
         self.direct_sent = None;
+        self.creating_since = None;
         if self.committing {
             let mut lease = session.transfer_lease().await?;
             let result =
@@ -546,6 +579,7 @@ impl Upload<'_> {
         {
             let direct_sent = Arc::new(AtomicU64::new(0));
             self.direct_sent = Some(direct_sent.clone());
+            self.creating_since = Some(SystemTime::now());
             let written = deadline(
                 FINISH,
                 text_later!("uploading"),
@@ -561,6 +595,7 @@ impl Upload<'_> {
                 return Ok(Sent::Stored(metadata));
             }
             self.direct_sent = None;
+            self.creating_since = None;
         }
         let is_same = source.prepare().await?;
         let resuming = self.plan.is_some() && is_same;
@@ -603,6 +638,9 @@ impl Upload<'_> {
                 Some(confirmed) => stored.min(confirmed),
                 None => stored.min(self.sent).saturating_sub(self.tail),
             };
+        }
+        if !stores_whole && plan.in_place() {
+            self.leftover.session.overwrites();
         }
         let open = async {
             if stores_whole {
@@ -763,7 +801,18 @@ impl Upload<'_> {
             return Ok(Plan { destination: target.clone(), target, replaces });
         }
 
-        let temporary = target.sibling(&self.temporary_name);
+        // A server source may not have had a known version when its first part
+        // was named. Reuse the recorded sibling only after prepare checked the version.
+        let temporary = match &self.left {
+            Some((path, _))
+                if path.parent() == target.parent()
+                    && path != &target
+                    && path.file_name().is_some_and(crate::remote::is_upload_temporary) =>
+            {
+                path.clone()
+            }
+            _ => target.sibling(&self.temporary_name),
+        };
         self.leftover.path = Some(temporary.clone());
         let plan = Plan {
             destination: temporary.clone(),
@@ -834,10 +883,11 @@ impl Upload<'_> {
         // this upload reached the server without an explicit refusal.
         let direct_sent =
             self.interrupted.as_ref().map_or(0, |interrupted| interrupted.direct_sent);
-        // The app may also have ended after the file was made, and before anything was in it. Nothing is
-        // lost if it is somebody else's after all.
-        let may_be_empty =
-            self.interrupted.as_ref().is_some_and(|interrupted| interrupted.is_from_before);
+        // The connection or the app may also have ended after the file was made, and before anything was
+        // in it. Nothing is lost if it is somebody else's after all.
+        let may_be_empty = self.interrupted.as_ref().is_some_and(|interrupted| {
+            interrupted.explains_empty(stored.modified, SystemTime::now())
+        });
         let expected = match stored.size {
             // If the server does not say, then reading it will tell.
             None => self.size,
@@ -1006,6 +1056,31 @@ async fn dress(
 mod tests {
     use super::*;
     use crate::fake::Fake;
+
+    #[test]
+    fn only_a_new_empty_file_can_be_ours() {
+        let now = SystemTime::now();
+        let since = now - Duration::from_secs(10);
+        let lost = Interrupted {
+            sent: 0,
+            direct_sent: 0,
+            is_from_before: false,
+            created_since: Some(since),
+        };
+        let ago = |seconds| Some(now - Duration::from_secs(seconds));
+        assert!(lost.explains_empty(ago(9), now));
+        // Without fractions of a second.
+        assert!(lost.explains_empty(ago(11), now));
+        assert!(!lost.explains_empty(ago(60), now));
+        assert!(!lost.explains_empty(Some(now + Duration::from_secs(60)), now));
+        assert!(!lost.explains_empty(None, now));
+        // The server has said that it is.
+        assert!(Interrupted { direct_sent: 1, ..lost }.explains_empty(None, now));
+        assert!(!Interrupted { created_since: None, ..lost }.explains_empty(ago(9), now));
+        // A whole file was sent, which the server may have refused because of this one.
+        let put = Interrupted { direct_sent: 1, created_since: None, ..lost };
+        assert!(!put.explains_empty(ago(9), now));
+    }
 
     /// Replaces a file on a server that cannot do so in one step. The connection drops once, after the
     /// `nth` renaming. If `is_final`, the next one is refused.

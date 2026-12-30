@@ -124,10 +124,14 @@ public sealed class TransferCenter
     /// <summary>Into a folder, under the names they have on the server as far as that is possible here.</summary>
     public Transfer Download(
         IEnumerable<(RemotePath Path, FileItem Item)> files, Connection connection, string folder,
-        Existing existing, string? place = null) =>
-        Download(
-            files.Select(file => (file.Path, file.Item, Path.Combine(folder, Functions.LocalName(file.Item.RawName)))),
+        Existing existing, string? place = null)
+    {
+        var all = files.ToList();
+        var names = Functions.LocalNames(folder, [.. all.Select(file => new RemoteName(file.Item.RawName, file.Item.IsFolder))]);
+        return Download(
+            all.Zip(names, (file, name) => (file.Path, file.Item, Path.Combine(folder, name))),
             connection, existing, place ?? Path.GetFileName(folder));
+    }
 
     /// <summary>Each to its own path on this PC. What another app waits for is of no use to it later.</summary>
     internal Transfer Download(

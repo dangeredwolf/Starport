@@ -259,6 +259,8 @@ pub(super) async fn remove(
                 let is_explained = not_emptied.lock().unwrap().contains(&folder.to_string());
                 match result {
                     Ok(()) => return Ok(()),
+                    // Either somebody was faster, or we did not hear that it had worked.
+                    Err(error) if error.kind == ErrorKind::NotFound => return Ok(()),
                     // A folder that couldn't be emptied is not a problem of its own.
                     Err(error) if is_explained && !stops_everything(&error) => {}
                     Err(error) => {

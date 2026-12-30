@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using StarportCore;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.ApplicationModel.DataTransfer.DragDrop;
+using Windows.Storage;
 
 namespace Starport;
 
@@ -57,15 +58,21 @@ internal sealed class Drops
     /// <summary>Other apps may offer files and then not hand them over, such as those within a ZIP file.</summary>
     private static async Task Upload(DataPackageView data, FileList files, RemotePath folder, Connection connection)
     {
-        IReadOnlyList<string> paths;
-        try { paths = [.. (await data.GetStorageItemsAsync()).Select(item => item.Path).Where(path => path.Length > 0)]; }
+        IReadOnlyList<IStorageItem> items;
+        try { items = await data.GetStorageItemsAsync(); }
         catch (Exception error)
         {
             if (!error.IsCancellation())
                 App.Current.Tell(Say("Couldn't get the files from the other app"), error.Message, connection);
             return;
         }
-        files.Upload(paths, folder, connection);
+        // Not everything that looks like a file is one that others can open.
+        var missing = items.Where(item => item.Path.Length == 0).Select(item => item.Name).ToList();
+        if (missing.Count < items.Count)
+            files.Upload([.. items.Select(item => item.Path).Where(path => path.Length > 0)], folder, connection);
+        if (missing.Count > 0)
+            App.Current.Tell(Say("Some items can't be uploaded because they aren't files on this computer"),
+                string.Join("\n", missing), connection);
     }
 
     public static bool CanPaste

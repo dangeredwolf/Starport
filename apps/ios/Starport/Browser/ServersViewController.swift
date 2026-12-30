@@ -329,7 +329,7 @@ final class ServersViewController: UICollectionViewController, Commands {
 
     private func disconnect(_ id: SavedServer.ID) {
         guard let connection = app.connections[id] else { return }
-        let active = app.transfers.active.filter { $0.connection === connection || $0.source === connection }
+        let active = app.transfers.active.filter { $0.involves(connection) }
         guard !active.isEmpty else { return app.connections.close(connection) }
         let waiting = active.count(where: \.isQueued)
         let ending = active.count - waiting

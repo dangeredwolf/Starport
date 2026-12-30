@@ -499,6 +499,35 @@ public sealed class EditingTests
     });
 
     [TestMethod]
+    public Task Locked_copies_keep_their_record_and_are_still_watched() => MainThread.Run(async () =>
+    {
+        using var app = await TestApp.With(("a.txt", "one"));
+        var file = await Edit(app, "a.txt");
+        var edit = app.Context.Edits.Edits.Single();
+        using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            await app.Context.Edits.Remove(edit);
+        Assert.AreSame(edit, app.Context.Edits.Edits.Single());
+        Assert.AreEqual(edit.Copy.Id, WorkingCopy.Load(edit.Folder).Id);
+        Save(file, "later");
+        await Arrives(app, "a.txt", "later");
+    });
+
+    [TestMethod]
+    public Task Missing_records_do_not_cost_the_user_their_work() => MainThread.Run(async () =>
+    {
+        using var app = await TestApp.With(("a.txt", "one"));
+        var file = await Edit(app, "a.txt");
+        var folder = app.Context.Edits.Edits.Single().Folder;
+        await app.Relaunch(() =>
+        {
+            File.Delete(Path.Combine(folder, "edit.json"));
+            Save(file, "mine");
+            return Task.CompletedTask;
+        });
+        Assert.AreEqual("mine", File.ReadAllText(file));
+    });
+
+    [TestMethod]
     public Task Old_copies_are_cleaned_up() => MainThread.Run(async () =>
     {
         using var app = await TestApp.With(("a.txt", "one"), ("b.txt", "one"), ("c.txt", "one"));

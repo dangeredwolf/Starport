@@ -2095,6 +2095,11 @@ msgid "Show in _Enclosing Folder"
 msgstr ""
 
 #: apps/linux/src/window.rs
+#: apps/windows/Starport/Windows/Sidebar.xaml.cs
+msgid "Some changes in its drive haven't been uploaded. They stay on this computer until you add the server again."
+msgstr ""
+
+#: apps/linux/src/window.rs
 msgid "Transfers resume when you reconnect. If a folder sync stops, synchronize again to finish it."
 msgstr ""
 
@@ -3412,11 +3417,19 @@ msgid "Starport is still here"
 msgstr ""
 
 #: apps/windows/Starport/App.xaml.cs
+msgid "Starport is still transferring files."
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
 msgid "Starport – keeps your SSH tunnels open"
 msgstr ""
 
 #: apps/windows/Starport/App.xaml.cs
 msgid "Starport – shows your servers in File Explorer"
+msgstr ""
+
+#: apps/windows/Starport/App.xaml.cs
+msgid "Starport – transferring files"
 msgstr ""
 
 #: apps/windows/Starport/App.xaml.cs
@@ -3433,6 +3446,10 @@ msgstr ""
 
 #: apps/windows/Starport/Browser/BrowserView.cs
 msgid "At least 8 characters"
+msgstr ""
+
+#: apps/windows/Starport/Browser/BrowserView.cs
+msgid "Couldn't copy"
 msgstr ""
 
 #: apps/windows/Starport/Browser/BrowserView.cs
@@ -3513,6 +3530,10 @@ msgstr ""
 #: apps/windows/Starport/Browser/Drops.cs
 #, python-brace-format
 msgid "Move to “{place}”"
+msgstr ""
+
+#: apps/windows/Starport/Browser/Drops.cs
+msgid "Some items can't be uploaded because they aren't files on this computer"
 msgstr ""
 
 #: apps/windows/Starport/Browser/Drops.cs
@@ -4610,6 +4631,10 @@ msgstr ""
 msgid "{path}: the server does not say where this link leads"
 msgstr ""
 
+#: crates/starport-client/src/queue.rs
+msgid "The transfer was interrupted while adding files. Select the files again."
+msgstr ""
+
 #: crates/starport-client/src/runtime.rs
 #: crates/starport-core/src/tree/copy.rs
 #: crates/starport-core/src/tree/exchange.rs
@@ -5349,9 +5374,19 @@ msgid "the connection to the SSH server {name} was lost: {error}"
 msgstr ""
 
 #: crates/starport-core/src/s3/bulk.rs
+#: crates/starport-core/src/s3/objects.rs
+msgid "the server repeated a listing page"
+msgstr ""
+
+#: crates/starport-core/src/s3/bulk.rs
 #: crates/starport-core/src/s3/download.rs
 #, python-brace-format
 msgid "the server stopped after {got} of {expected} bytes"
+msgstr ""
+
+#: crates/starport-core/src/s3/bulk.rs
+#, python-brace-format
+msgid "{dir} contains object keys that cannot be represented as file names"
 msgstr ""
 
 #: crates/starport-core/src/s3/bulk.rs
@@ -5874,6 +5909,11 @@ msgstr ""
 
 #: crates/starport-core/src/sftp/connection.rs
 #, python-brace-format
+msgid "{host} is not a known host, and StrictHostKeyChecking in the SSH configuration refuses those"
+msgstr ""
+
+#: crates/starport-core/src/sftp/connection.rs
+#, python-brace-format
 msgid "{host} only offers outdated {kind} algorithms: {theirs}"
 msgstr ""
 
@@ -6197,6 +6237,11 @@ msgstr ""
 
 #: crates/starport-core/src/smb/server.rs
 #, python-brace-format
+msgid "{path}: incomplete write"
+msgstr ""
+
+#: crates/starport-core/src/smb/server.rs
+#, python-brace-format
 msgid "{path}: permissions cannot be changed over SMB"
 msgstr ""
 
@@ -6294,6 +6339,7 @@ msgid "the server stopped after {left} of {size} bytes"
 msgstr ""
 
 #: crates/starport-core/src/transfer/source.rs
+#: crates/starport-core/src/tree/bulk.rs
 #, python-brace-format
 msgid "{path} changed while it was being copied"
 msgstr ""
@@ -6440,6 +6486,11 @@ msgstr ""
 
 #: crates/starport-core/src/tree/moving.rs
 msgid "kept the original, as not everything in it was copied"
+msgstr ""
+
+#: crates/starport-core/src/tree/moving.rs
+#, python-brace-format
+msgid "{path} is a link to a folder, which can only be copied to another server"
 msgstr ""
 
 #: crates/starport-core/src/tree/place.rs
@@ -6771,6 +6822,11 @@ msgstr ""
 msgid "{path}: the server sent an unexpected byte range"
 msgstr ""
 
+#: crates/starport-core/src/webdav/mod.rs
+#, python-brace-format
+msgid "{path}: unexpected content encoding"
+msgstr ""
+
 #: crates/starport-core/src/webdav/upload.rs
 #, python-brace-format
 msgid "{path} was created just now"
@@ -6790,6 +6846,10 @@ msgstr ""
 #: crates/starport-drive/src/uploads.rs
 #, python-brace-format
 msgid "cannot save a file: {error}"
+msgstr ""
+
+#: crates/starport-drive/src/drafts.rs
+msgid "saving this file was interrupted"
 msgstr ""
 
 #: crates/starport-drive/src/fuse_mount.rs

@@ -52,7 +52,7 @@ if [ "$profile" = release ]; then
     flags=(--release)
 fi
 cd "$root"
-"$cargo" rustc --quiet --package starport-ffi --lib --crate-type cdylib --target "$target" \
+"$cargo" rustc --locked --quiet --package starport-ffi --lib --crate-type cdylib --target "$target" \
     ${flags[@]+"${flags[@]}"}
 library="$root/target/$target/$folder/libstarport_ffi.so"
 mkdir -p "$libraries/$abi"
@@ -62,5 +62,5 @@ cmp -s "$library" "$libraries/$abi/libstarport_ffi.so" || cp "$library" "$librar
 if [ -n "$declarations" ]; then
     # The generator runs on this computer, so it is built as usual.
     env -u CARGO_PROFILE_DEV_STRIP -u CARGO_PROFILE_DEV_DEBUG \
-        "$cargo" run --quiet --package starport-bindgen -- kotlin "$library" "$declarations"
+        "$cargo" run --locked --quiet --package starport-bindgen -- kotlin "$library" "$declarations"
 fi

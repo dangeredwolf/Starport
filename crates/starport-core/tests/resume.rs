@@ -601,3 +601,39 @@ async fn files_that_a_power_cut_has_emptied_are_fetched_again() {
     assert_eq!(fs::read_to_string(saved.join("edited")).unwrap(), "mine");
     assert_eq!(names(&saved), ["edited", "empty", "large", "small"]);
 }
+
+#[tokio::test]
+async fn a_large_copy_between_servers_resumes_the_recorded_part() {
+    let (from, there) = server().await;
+    let (to, _) = server().await;
+    let large = from.files().join("large");
+    fs::write(&large, noise(60_000_000)).unwrap();
+    settle(&large);
+    let path = remote(&large);
+    let folder = remote(&to.files());
+    let origin = Origin { session: &there, path: &path, kind: EntryKind::File };
+    let journal = Arc::new(Memory::default());
+    {
+        let (proxy, slow) = slow(&to).await;
+        let ledger = CopyLedger::kept(journal.clone(), SEED, []);
+        let is_enough = || {
+            let part = journal.all().into_iter().find(|note| note.kind == NoteKind::Part);
+            let part = part.and_then(|note| Part::from_bytes(&note.value?, Path::new("/")));
+            matches!(part, Some(Part::Remote { arrived, .. }) if arrived >= 4_000_000)
+        };
+        tokio::select! {
+            result = copy_entry(origin, &slow, &folder, Existing::Fail, &ledger) => panic!("{result:?}"),
+            () = stop_when(is_enough, &journal.is_dead) => proxy.kill(),
+        }
+    }
+    let session = to.session(to.port, "", &Script::silent());
+    let (journal, notes) = journal.restarted();
+    let ledger = CopyLedger::kept(journal.clone(), SEED, notes);
+    let (result, first) = tokio::join!(
+        copy_entry(origin, &session, &folder, Existing::Fail, &ledger),
+        first_progress(&ledger.tally())
+    );
+    result.unwrap();
+    assert_eq!(names(&to.files()), ["large"]);
+    assert!(first >= 4_000_000, "went on from {first}");
+}

@@ -45,7 +45,7 @@ for arch in $ARCHS; do
         echo "error: Rust cannot build for $arch yet. Run: rustup target add $target"
         exit 1
     fi
-    "$cargo" build --manifest-path "$root/Cargo.toml" --package starport-ffi --target "$target" \
+    "$cargo" build --locked --manifest-path "$root/Cargo.toml" --package starport-ffi --target "$target" \
         ${flags[@]+"${flags[@]}"}
     libraries+=("$root/target/$target/$profile/libstarport_ffi.a")
 done
@@ -65,7 +65,7 @@ trap 'rm -r "$fresh"' EXIT
 (
     cd "$root"
     env -u SDKROOT -u MACOSX_DEPLOYMENT_TARGET -u IPHONEOS_DEPLOYMENT_TARGET \
-        "$cargo" run --quiet --package starport-bindgen -- \
+        "$cargo" run --locked --quiet --package starport-bindgen -- \
         --swift-sources --headers --modulemap --module-name StarportCoreFFI \
         --modulemap-filename module.modulemap "${libraries[0]}" "$fresh"
 )

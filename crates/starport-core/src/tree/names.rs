@@ -70,25 +70,29 @@ fn possible_on_windows(name: &str) -> String {
 }
 
 /// The same for names that some file systems take to be the same.
-pub(super) fn folded(name: &str) -> String {
+pub fn folded(name: &str) -> String {
     match name.is_ascii() {
         true => name.to_ascii_lowercase(),
-        false => name.nfc().collect::<String>().to_lowercase(),
+        false => caseless::default_case_fold_str(&name.nfc().collect::<String>()),
     }
 }
 
 /// Servers may have names that differ only in case, or are not UTF-8. Most Macs and PCs cannot
 /// store such files side by side, and one would silently replace the other.
-fn free_local_name(name: &[u8], is_folder: bool, taken: &mut HashSet<String>) -> String {
+fn free_local_name(
+    name: &[u8],
+    is_folder: bool,
+    taken: &mut HashSet<String>,
+    available: impl Fn(&str) -> bool,
+) -> Option<String> {
     let name = local_name(name);
     if taken.insert(folded(&name)) {
-        return name;
+        return Some(name);
     }
-    let free = candidates(name.as_bytes(), Existing::KeepBoth, is_folder)
+    candidates(name.as_bytes(), Existing::KeepBoth, is_folder)
         .skip(1)
         .map(|name| String::from_utf8_lossy(&name).into_owned())
-        .find(|name| taken.insert(folded(name)));
-    free.unwrap_or(name)
+        .find(|name| taken.insert(folded(name)) && available(name))
 }
 
 /// What everything in a folder on this computer is called.
@@ -108,15 +112,38 @@ impl FolderNames {
     }
 
     /// Always the same for the same thing, and never what something else was called before.
-    pub(super) fn get(&mut self, name: &[u8], is_folder: bool) -> String {
+    pub(super) fn get(
+        &mut self,
+        folder: &std::path::Path,
+        name: &[u8],
+        is_folder: bool,
+    ) -> Option<String> {
         let key = (name.to_vec(), is_folder);
         if let Some(given) = self.given.get(&key) {
-            return given.clone();
+            return Some(given.clone());
         }
-        let local = free_local_name(name, is_folder, &mut self.taken);
+        // Replace applies to the requested name only. A numbered alternative may
+        // already belong to an unrelated file or folder on this computer.
+        let available = |name: &str| {
+            folder
+                .join(name)
+                .symlink_metadata()
+                .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+        };
+        let local = free_local_name(name, is_folder, &mut self.taken, available)?;
         self.given.insert(key, local.clone());
-        local
+        Some(local)
     }
+}
+
+/// What to call several things from one folder on a server that are saved to `folder`, in the same
+/// order. Like [`local_name`], but no two of them end up in the same place.
+pub fn local_names(folder: &std::path::Path, items: &[(Vec<u8>, bool)]) -> Vec<String> {
+    let mut names = FolderNames::default();
+    let name = |(name, is_folder): &(Vec<u8>, bool)| {
+        names.get(folder, name, *is_folder).unwrap_or_else(|| local_name(name))
+    };
+    items.iter().map(name).collect()
 }
 
 /// macOS hands out names with accents as separate characters. Everyone else, web servers
@@ -155,6 +182,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn names_that_fold_to_the_same_spelling_get_distinct_files() {
+        for (one, two) in [("Straße", "Strasse"), ("ſ", "s"), ("ﬁ", "fi"), ("σας", "σασ")]
+        {
+            let mut taken = HashSet::new();
+            assert_eq!(free_local_name(one.as_bytes(), false, &mut taken, |_| true).unwrap(), one);
+            assert_eq!(
+                free_local_name(two.as_bytes(), false, &mut taken, |_| true).unwrap(),
+                format!("{two} 2")
+            );
+        }
+    }
+
+    #[test]
     fn numbers_go_before_the_extension() {
         let numbered = |name: &str, folder| {
             String::from_utf8(super::numbered(name.as_bytes(), 2, folder)).unwrap()
@@ -169,19 +209,50 @@ mod tests {
     fn names_that_would_collide_locally_are_kept_apart() {
         let mut taken = HashSet::new();
         let names: Vec<_> = ["README", "readme", "Readme", "caf\u{e9}", "cafe\u{301}"]
-            .map(|name| free_local_name(name.as_bytes(), false, &mut taken))
+            .map(|name| free_local_name(name.as_bytes(), false, &mut taken, |_| true).unwrap())
             .into();
         assert_eq!(names, ["README", "readme 2", "Readme 3", "caf\u{e9}", "cafe\u{301} 2"]);
     }
 
     #[test]
-    fn only_files_have_an_extension_to_keep() {
+    fn numbered_names_skip_unrelated_local_files() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("readme 2"), "mine").unwrap();
         let mut names = FolderNames::default();
-        assert_eq!(names.get(b"example.com", true), "example.com");
-        assert_eq!(names.get(b"Example.com", true), "Example.com 2");
-        assert_eq!(names.get(b"EXAMPLE.com", false), "EXAMPLE 2.com");
+        assert_eq!(names.get(dir.path(), b"README", false).unwrap(), "README");
+        assert_eq!(names.get(dir.path(), b"readme", false).unwrap(), "readme 3");
+    }
+
+    #[test]
+    fn what_is_saved_together_is_kept_apart() {
+        let dir = tempfile::tempdir().unwrap();
+        // The first one is up to whoever saves it, but nothing else may be in the way of the second.
+        std::fs::write(dir.path().join("README.md"), "mine").unwrap();
+        std::fs::write(dir.path().join("readme 2.md"), "mine").unwrap();
+        let items = [
+            ("README.md", false),
+            ("readme.md", false),
+            ("site", true),
+            ("site", false),
+            ("notes.txt", false),
+        ];
+        let items = items.map(|(name, is_folder)| (name.as_bytes().to_vec(), is_folder));
+        assert_eq!(
+            local_names(dir.path(), &items),
+            ["README.md", "readme 3.md", "site", "site 2", "notes.txt"]
+        );
+    }
+
+    #[test]
+    fn only_files_have_an_extension_to_keep() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut names = FolderNames::default();
+        let mut get = |name: &[u8], is_folder| names.get(dir.path(), name, is_folder).unwrap();
+        assert_eq!(get(b"example.com", true), "example.com");
+        assert_eq!(get(b"Example.com", true), "Example.com 2");
+        assert_eq!(get(b"EXAMPLE.com", false), "EXAMPLE 2.com");
         // The same for the same thing.
-        assert_eq!(names.get(b"Example.com", true), "Example.com 2");
+        assert_eq!(get(b"Example.com", true), "Example.com 2");
     }
 
     #[test]

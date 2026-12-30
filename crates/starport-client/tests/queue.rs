@@ -946,6 +946,46 @@ async fn asks_for_a_password_only_when_somebody_is_there() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn resuming_a_paused_transfer_does_not_approve_a_new_address() {
+    let (home, place) = (home(), Place::new("a").await);
+    let other = Place::new("b").await;
+    let file = home.path().join("a.txt");
+    fs::write(&file, "hello").unwrap();
+    let session = Session::start(home.path(), &[&place], rules()).await;
+    let transfer = session.begin(Direction::Upload, &place);
+    add_upload(&transfer, &place, &file, Existing::Fail);
+    transfer.pause();
+    transfer.ready();
+    session.quit().await;
+    let app = Arc::new(App::default());
+    let moved = ServerRef { id: place.server.id.clone(), ..other.server.clone() };
+    app.knows(&moved, &place.config);
+    let session = Session::with(app, home.path(), rules()).await;
+    let transfer = session.only();
+    transfer.resume();
+    reaches(&transfer, Status::WaitingForUser).await;
+    assert_eq!(transfer.need(), Some(Need::Server));
+    assert!(names(&place.files()).is_empty());
+    transfer.resume();
+    reaches(&transfer, Status::Completed).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_incomplete_selection_is_not_sent_after_restart() {
+    let (home, place) = (home(), Place::new("a").await);
+    let file = home.path().join("a.txt");
+    fs::write(&file, "hello").unwrap();
+    let session = Session::start(home.path(), &[&place], rules()).await;
+    let transfer = session.begin(Direction::Upload, &place);
+    add_upload(&transfer, &place, &file, Existing::Fail);
+    session.quit().await;
+    let session = Session::start(home.path(), &[&place], rules()).await;
+    let transfer = session.only();
+    reaches(&transfer, Status::Failed).await;
+    assert!(names(&place.files()).is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_server_that_is_gone_or_elsewhere_takes_the_user() {
     let (home, place) = (home(), Place::new("a").await);
     let other = Place::new("b").await;

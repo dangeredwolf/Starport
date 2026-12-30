@@ -497,3 +497,42 @@ async fn folders_have_to_be_apart_each_time() {
     assert!(setup.apply(&plan).await.is_err());
     assert_eq!(all(&one), ["inner", "inner/b"]);
 }
+
+#[tokio::test]
+async fn a_case_only_rename_cannot_delete_both_copies() {
+    let setup = Setup::new(Mode::Both).await;
+    let (one, two) = (setup.one(), setup.two());
+    for name in ["keep1", "keep2", "keep3", "Photo.JPG"] {
+        put(&two, name, "original", 1000);
+    }
+    setup.sync().await;
+    fs::rename(two.join("Photo.JPG"), two.join("photo.jpg")).unwrap();
+    let plan = setup.compare().await.unwrap();
+    // On case-sensitive hosts simulate the same obstruction between compare and apply.
+    if !one.join("photo.jpg").exists() {
+        fs::hard_link(one.join("Photo.JPG"), one.join("photo.jpg")).unwrap();
+    }
+    let report = setup.apply(&plan).await.unwrap();
+    assert_eq!(report.removed, 0, "{report:?}");
+    assert!(!report.problems.is_empty());
+    assert_eq!(fs::read(one.join("Photo.JPG")).unwrap(), b"original");
+    let plan = setup.compare().await.unwrap();
+    setup.apply(&plan).await.unwrap();
+    assert_eq!(fs::read(two.join("photo.jpg")).unwrap(), b"original");
+}
+
+#[tokio::test]
+async fn size_only_does_not_forget_an_edit_that_was_never_copied() {
+    let mut setup = Setup::new(Mode::Both).await;
+    setup.options.trusts_size = true;
+    let (one, two) = (setup.one(), setup.two());
+    put(&one, "a", "version 1", 1000);
+    setup.sync().await;
+    put(&one, "a", "version 2", 500);
+    assert!(setup.sync().await.steps().is_empty());
+    assert_eq!(fs::read(two.join("a")).unwrap(), b"version 1");
+    fs::remove_file(two.join("a")).unwrap();
+    setup.sync().await;
+    assert_eq!(fs::read(one.join("a")).unwrap(), b"version 2");
+    assert_eq!(fs::read(two.join("a")).unwrap(), b"version 2");
+}

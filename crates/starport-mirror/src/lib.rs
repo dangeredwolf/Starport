@@ -195,10 +195,22 @@ impl Mirror {
                 Ok(different) => changed |= different,
                 // Gone, which is news as well.
                 Err(error) if error.kind == ErrorKind::NotFound => changed = true,
-                Err(error) if error.kind == ErrorKind::PermissionDenied => {
+                Err(error) => {
+                    // A locked vault may have no saved password. That affects
+                    // only this subtree, even if opening it asked for credentials.
+                    let affects_only_folder = match error.kind {
+                        ErrorKind::PermissionDenied => true,
+                        ErrorKind::AuthenticationFailed | ErrorKind::Cancelled => {
+                            session.is_locked(&self.path(session, folder).await?)
+                        }
+                        ErrorKind::Untrusted | ErrorKind::LocalIo => false,
+                        _ => folder != ROOT && !error.is_transient(),
+                    };
+                    if !affects_only_folder {
+                        return Err(error);
+                    }
                     self.refreshed.lock().unwrap().insert(folder, Instant::now());
                 }
-                Err(error) => return Err(error),
             }
         }
         Ok(changed)

@@ -25,7 +25,7 @@ use starport_drive::{Drive, Observer, Pace};
 use system::*;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpStream,
+    net::UnixStream,
 };
 
 #[derive(Default)]
@@ -315,6 +315,8 @@ async fn is_for_nobody_else() {
     assert!(setup.system.ask(1, &Message::default().bytes(&root)).await.is_none());
     setup.system.user = 0;
     assert!(setup.system.ask(1, &Message::default().bytes(&root)).await.is_some());
+    let private = fs::metadata(setup.system.socket.parent().unwrap()).unwrap();
+    assert_eq!(private.permissions().mode() & 0o777, 0o700);
     let storage = fs::metadata(setup.server.root().join("storage")).unwrap();
     assert_eq!(storage.permissions().mode() & 0o777, 0o700);
 }
@@ -938,8 +940,9 @@ async fn the_system_accepts_it() {
     let is_named = |place: &Path| {
         let output = std::process::Command::new("/sbin/mount").output().unwrap();
         let name = place.file_name().unwrap().to_str().unwrap();
-        let line = format!("{name}:/ on {} (nfs", place.display());
-        String::from_utf8_lossy(&output.stdout).lines().any(|other| other.starts_with(&line))
+        // macOS prefixes the export with the local socket address.
+        let line = format!(">:/{name} on {} (nfs", place.display());
+        String::from_utf8_lossy(&output.stdout).lines().any(|other| other.contains(&line))
     };
     let folder = setup.server.root().join("volumes");
     // There may be a link on the way, as with `/tmp`.
@@ -1065,7 +1068,7 @@ async fn letters_can_be_written_in_several_ways() {
 #[tokio::test]
 async fn whoever_never_listens_is_not_heard_forever() {
     let setup = Setup::new(|files| fs::write(files.join("a"), "x").unwrap()).await;
-    let mut stream = TcpStream::connect(("127.0.0.1", setup.system.port)).await.unwrap();
+    let mut stream = UnixStream::connect(&setup.system.socket).await.unwrap();
     // Asks for nothing, and does not say who it is.
     let mut question = Vec::new();
     for number in [1 << 31 | 40, 7, 0, 2, 100_003, 3, 0, 0, 0, 0, 0_u32] {
@@ -1175,4 +1178,94 @@ async fn locked_vaults_have_nothing_to_show() {
     assert_eq!(names, ["d", "masterkey.cryptomator", "vault.cryptomator"]);
     assert_eq!(system.find(&vault, vault::DECRYPTED).await.unwrap_err(), MISSING);
     assert_eq!(system.list(root).await, ["vault"]);
+}
+
+#[tokio::test]
+async fn writing_during_an_upload_in_place() {
+    let setup = Setup::slow(Some(2_000_000), PACE, |files| {
+        fs::create_dir(files.join("d")).unwrap();
+        fs::write(files.join("d/a"), "the good old version").unwrap();
+        fs::set_permissions(files.join("d"), fs::Permissions::from_mode(0o555)).unwrap();
+    })
+    .await;
+    let system = &setup.system;
+    let mut content = noise(4_000_000);
+    let file = system.at("d/a").await;
+    for (index, chunk) in content.chunks(100_000).enumerate() {
+        assert_eq!(system.write(&file, index as u64 * 100_000, chunk).await, 0);
+    }
+    system.close(&file).await;
+    until("it is being uploaded", || setup.drive.report().bytes_done > 1_000_000).await;
+    assert_eq!(system.write(&file, 0, b"later").await, 0);
+    system.close(&file).await;
+    content[..5].copy_from_slice(b"later");
+    setup.arrives("d/a", &content).await;
+    setup.settles().await;
+    fs::set_permissions(setup.file("d"), fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[tokio::test]
+async fn written_while_both_are_kept() {
+    let link = Link { delay: Duration::from_millis(200), ..Link::default() };
+    let setup =
+        Setup::linked(link, PACE, |files| fs::write(files.join("a.txt"), "old").unwrap()).await;
+    let system = &setup.system;
+    let file = system.at("a.txt").await;
+    assert_eq!(system.write(&file, 0, b"mine").await, 0);
+    fs::write(setup.file("a.txt"), "theirs, which is longer").unwrap();
+    system.close(&file).await;
+    until("the copy is there", || {
+        names(&setup.server.files()).iter().any(|name| name != "a.txt" && !name.starts_with('.'))
+    })
+    .await;
+    assert_eq!(system.write(&file, 0, b"MINE").await, 0);
+    system.close(&file).await;
+    setup.settles().await;
+    assert_eq!(fs::read(setup.file("a.txt")).unwrap(), b"theirs, which is longer");
+    assert!(
+        names(&setup.server.files())
+            .iter()
+            .any(|name| fs::read(setup.file(name)).unwrap() == b"MINE")
+    );
+}
+
+#[tokio::test]
+async fn quit_in_the_middle_of_a_second_save() {
+    let pace = Pace { closed: Duration::from_secs(60), ..PACE };
+    let setup =
+        Setup::slow(None, pace, |files| fs::write(files.join("a"), "a good old file").unwrap())
+            .await;
+    let system = &setup.system;
+    let file = system.at("a").await;
+    assert_eq!(system.change(&file, None, Some(0)).await, 0);
+    assert_eq!(system.write(&file, 0, b"a complete new file").await, 0);
+    system.close(&file).await;
+    // The app saves again, and everything ends in the middle of it.
+    assert_eq!(system.change(&file, None, Some(0)).await, 0);
+    assert_eq!(system.write(&file, 0, b"a co").await, 0);
+    let Setup { server, proxy, log, drive, .. } = setup;
+    drop(drive);
+    let drive = start(&server, &client(&server, &proxy), PACE, &log).await.unwrap();
+    drive.finish().await;
+    assert_eq!(fs::read(server.files().join("a")).unwrap(), b"a good old file");
+    let pending = drive.report().files;
+    assert_eq!(pending.len(), 1);
+    assert!(pending[0].is_stuck);
+    let mut recovered = Vec::new();
+    drive.export_to(pending[0].id, &mut recovered).unwrap();
+    assert_eq!(recovered, b"a co");
+}
+
+#[tokio::test]
+async fn permissions_changed_during_the_first_upload_are_applied() {
+    let setup = Setup::slow(Some(2_000_000), PACE, |_| {}).await;
+    let system = &setup.system;
+    let file = system.save(&system.root, "a", &noise(2_000_000)).await;
+    until("the upload has started", || setup.drive.report().bytes_done > 100_000).await;
+    assert_eq!(system.change(&file, Some(0o600), None).await, 0);
+    setup.settles().await;
+    until("the file is private", || {
+        fs::metadata(setup.file("a")).is_ok_and(|m| m.mode() & 0o777 == 0o600)
+    })
+    .await;
 }

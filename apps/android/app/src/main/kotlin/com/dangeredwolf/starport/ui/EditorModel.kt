@@ -24,6 +24,7 @@ import com.dangeredwolf.starport.model.errorKind
 import com.dangeredwolf.starport.model.isCancellation
 import com.dangeredwolf.starport.model.localized
 import com.dangeredwolf.starport.model.versionIfAny
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -87,14 +88,9 @@ class EditorModel(
         error = null
         viewModelScope.launch {
             try {
-                val copy = permitted(localized(R.string.opening, path.text)) { app.edits.prepare(it, path) }
-                val data = withContext(Dispatchers.IO) {
-                    seen = Stamp.of(copy.content)
-                    copy.content.readBytes()
-                }
-                version = copy.record.version
-                val draft = withContext(Dispatchers.IO) { app.drafts.find(server, path) }
-                if (draft != null && !ignoresDraft) {
+                // First, as what was typed here does not depend on the server, or on whether the file is still there.
+                val draft = if (ignoresDraft) null else withContext(Dispatchers.IO) { app.drafts.find(server, path) }
+                if (draft != null) {
                     when (askAbout(draft)) {
                         0 -> {
                             version = draft.version
@@ -103,13 +99,21 @@ class EditorModel(
                             show(draft.text, isEdited = true)
                             return@launch
                         }
-                        1 -> {}
+                        1 -> forgetDraft(path)
                         else -> {
                             isClosed = true
                             return@launch
                         }
                     }
                 }
+                val copy = permitted(localized(R.string.opening, path.text)) { app.edits.prepare(it, path) }
+                val data = withContext(Dispatchers.IO) {
+                    // It may have grown since it was opened the last time.
+                    if (copy.content.length() > TextFormat.LIMIT) throw IOException(localized(R.string.it_is_too_large_to_be))
+                    seen = Stamp.of(copy.content)
+                    copy.content.readBytes()
+                }
+                version = copy.record.version
                 forgetDraft(path)
                 val (text, format) = withContext(Dispatchers.Default) { TextFormat.decode(data) }
                 this@EditorModel.format = format

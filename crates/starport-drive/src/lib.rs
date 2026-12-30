@@ -139,9 +139,9 @@ pub async fn top_folder(client: &Client, start: &str) -> Result<RemotePath> {
 
 pub struct Drive {
     volume: Arc<Volume>,
-    /// The port at which we speak NFS, and what the system needs to find the top folder.
+    /// The private directory in which we speak NFS, and what the system needs to find the top folder.
     #[cfg(unix)]
-    nfs: OnceLock<(u16, Vec<u8>)>,
+    nfs: OnceLock<(tempfile::TempDir, Vec<u8>)>,
     #[cfg(all(unix, not(target_os = "linux")))]
     mounted: Mutex<Option<PathBuf>>,
     #[cfg(target_os = "macos")]
@@ -200,7 +200,7 @@ impl Drive {
             claim: Mutex::new(Some(claim)),
         };
         #[cfg(target_os = "macos")]
-        drive.speak_nfs().await?;
+        drive.speak_nfs()?;
         drive.until_closed(uploads::upload_all(volume.clone()));
         drive.until_closed(volume.spread_news());
         Ok(drive)
@@ -214,13 +214,12 @@ impl Drive {
     }
 
     #[cfg(unix)]
-    async fn speak_nfs(&self) -> Result<()> {
+    fn speak_nfs(&self) -> Result<()> {
         let cannot_listen = |error| Error::new(ErrorKind::LocalIo, text!("cannot listen: {error}"));
-        let listener = nfs::Server::listen().await.map_err(cannot_listen)?;
-        let port = listener.local_addr().map_err(cannot_listen)?.port();
+        let (dir, listener) = nfs::Server::listen().map_err(cannot_listen)?;
         let server = nfs::Server { volume: self.volume.clone(), secret: rand::random() };
         let server = Arc::new(server);
-        if self.nfs.set((port, server.root())).is_ok() {
+        if self.nfs.set((dir, server.root())).is_ok() {
             self.until_closed(server.run(listener));
         }
         Ok(())
@@ -257,7 +256,9 @@ impl Drive {
                     (true, None, false)
                 }
                 Phase::Waiting(_, error) => (false, Some(error.clone()), false),
-                Phase::Refused(error) => (false, Some(error.clone()), true),
+                Phase::Refused(error) | Phase::Incomplete(error) => {
+                    (false, Some(error.clone()), true)
+                }
             };
             // Nothing will become of the others for now.
             if !is_stuck {
@@ -370,7 +371,7 @@ impl Drive {
     /// [`claim_mounts`].
     pub async fn mount(&self, folder: &Path, title: &str, is_browsable: bool) -> Result<PathBuf> {
         let (folder, title) = (folder.to_owned(), file_name(title));
-        let (port, root) = self.nfs.get().cloned().unwrap_or_default();
+        let (socket, root) = self.nfs_address();
         let work = move || {
             /// Where others are about to mount something, which the system does not know yet.
             static CHOSEN: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
@@ -388,13 +389,13 @@ impl Drive {
             let place = free.next().ok_or_else(|| io::Error::from(io::ErrorKind::AlreadyExists))?;
             chosen.push(place.clone());
             drop(chosen);
-            // Finder lists servers by where their volumes come from, so that has to be the title as well. With
-            // the number, as it takes two of the same name for one server.
-            let server = place.file_name().unwrap_or_default().to_string_lossy();
-            let name = format!("{server}:/");
+            // The kernel uses the export name as the volume name, including the
+            // number that distinguishes two mounts with the same title.
+            let name = place.file_name().unwrap_or_default().to_string_lossy();
             let mount = || {
                 fs::DirBuilder::new().recursive(true).mode(0o700).create(&place)?;
-                let source = mount::Source { port, root: &root, name: &name, is_browsable };
+                let source =
+                    mount::Source { socket: &socket, root: &root, name: &name, is_browsable };
                 mount::mount(&source, &place).inspect_err(|_| drop(fs::remove_dir(&place)))
             };
             let result = mount();
@@ -594,11 +595,16 @@ fn claim(folder: &Path) -> io::Result<Option<Claim>> {
 #[cfg(unix)]
 #[doc(hidden)]
 impl Drive {
-    pub async fn address(&self) -> (u16, Vec<u8>) {
+    fn nfs_address(&self) -> (PathBuf, Vec<u8>) {
+        let (dir, root) = self.nfs.get().expect("listening");
+        (dir.path().join("nfs"), root.clone())
+    }
+
+    pub async fn address(&self) -> (PathBuf, Vec<u8>) {
         lock(&self.volume.state).is_mac = true;
         if self.nfs.get().is_none() {
-            self.speak_nfs().await.expect("a port");
+            self.speak_nfs().expect("a socket");
         }
-        self.nfs.get().cloned().expect("just made sure of it")
+        self.nfs_address()
     }
 }

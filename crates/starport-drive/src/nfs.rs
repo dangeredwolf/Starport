@@ -1,10 +1,10 @@
 //! The part of NFS that a Mac needs to use a volume, see RFC 1813 and RFC 5531.
 //!
-//! It only listens to this computer. Anybody on it could connect, but not without the handle of the top
-//! folder, which only the system gets from us. It never leaves this computer, so it need not be encrypted.
+//! Mount information can include the root handle. Keep the socket in a private directory so another
+//! user on this Mac cannot connect even with that handle.
 
 use std::{
-    net::Ipv4Addr,
+    os::unix::fs::PermissionsExt,
     sync::Arc,
     time::{Duration, SystemTime},
 };
@@ -13,7 +13,7 @@ use starport_client::detach;
 use starport_core::Space;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::{TcpListener, TcpStream},
+    net::{UnixListener, UnixStream},
     sync::{OwnedSemaphorePermit, Semaphore, mpsc},
     time::Instant,
 };
@@ -53,15 +53,18 @@ impl Server {
         [&self.secret[..], &id.to_be_bytes()].concat()
     }
 
-    pub async fn listen() -> std::io::Result<TcpListener> {
-        TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await
+    pub fn listen() -> std::io::Result<(tempfile::TempDir, UnixListener)> {
+        let dir = tempfile::Builder::new()
+            .permissions(std::fs::Permissions::from_mode(0o700))
+            .tempdir()?;
+        let listener = UnixListener::bind(dir.path().join("nfs"))?;
+        Ok((dir, listener))
     }
 
-    pub async fn run(self: Arc<Self>, listener: TcpListener) {
+    pub async fn run(self: Arc<Self>, listener: UnixListener) {
         loop {
             match listener.accept().await {
                 Ok((stream, _)) => {
-                    let _ = stream.set_nodelay(true);
                     let server = self.clone();
                     detach(async move {
                         tokio::select! {
@@ -80,7 +83,7 @@ impl Server {
         }
     }
 
-    async fn serve(self: Arc<Self>, stream: TcpStream) -> std::io::Result<()> {
+    async fn serve(self: Arc<Self>, stream: UnixStream) -> std::io::Result<()> {
         let (mut reader, mut writer) = stream.into_split();
         let (replies, mut outbox) = mpsc::unbounded_channel::<(Vec<u8>, OwnedSemaphorePermit)>();
         let room = Arc::new(Semaphore::new(AT_ONCE));

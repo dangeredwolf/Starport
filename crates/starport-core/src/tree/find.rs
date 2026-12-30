@@ -82,7 +82,7 @@ impl Destination for ThisComputer<'_> {
         if !names.contains_key(folder) {
             names.insert(folder.clone(), FolderNames::default());
         }
-        let name = names.get_mut(folder)?.get(name, is_folder);
+        let name = names.get_mut(folder)?.get(folder, name, is_folder)?;
         Some(folder.join(name))
     }
 

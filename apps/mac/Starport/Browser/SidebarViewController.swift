@@ -235,6 +235,10 @@ final class SidebarViewController: NSViewController {
         guard let server = clickedServer, let window = view.window else { return }
         let alert = NSAlert()
         alert.messageText = String(localized: "Remove “\(server.title)” from the sidebar?")
+        if app.drives.hasLeftovers(server) {
+            alert.informativeText = String(
+                localized: "Some changes in its drive haven't been uploaded. They stay on this Mac until you add the server again.")
+        }
         alert.addButton(withTitle: String(localized: "Remove"))
         alert.addButton(withTitle: String(localized: "Cancel"))
         alert.beginSheetModal(for: window) { [app] response in

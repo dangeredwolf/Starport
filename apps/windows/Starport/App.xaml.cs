@@ -236,6 +236,7 @@ public sealed partial class App : Application, IUserInterface
 
     /// <summary>Whether closing the last window would take something away.</summary>
     private bool IsNeeded =>
+        Context.Transfers.WouldBeLost > 0 || Context.Syncs > 0 ||
         Context.Drives.IsInUse || Context.Tunnels.AreInUse || Context.Edits.Edits.Any(edit => edit.IsInUse);
 
     private void UpdateTray()
@@ -244,6 +245,7 @@ public sealed partial class App : Application, IUserInterface
             : windows.Count > 0 || !IsNeeded ? null
             : Context.Drives.IsInUse ? Say("Starport – shows your servers in File Explorer")
             : Context.Tunnels.AreInUse ? Say("Starport – keeps your SSH tunnels open")
+            : Context.Transfers.WouldBeLost > 0 || Context.Syncs > 0 ? Say("Starport – transferring files")
             : Say("Starport – uploads files when you save them");
         if (tray?.Tip == tip) return;
         tray?.Dispose();
@@ -385,6 +387,8 @@ public sealed partial class App : Application, IUserInterface
                 ? Say("Your servers are still available in File Explorer. To disconnect them all, right-click this icon and choose Exit.")
                 : Context.Tunnels.AreInUse
                 ? Say("Your SSH tunnels are still open. To disconnect them all, right-click this icon and choose Exit.")
+                : Context.Transfers.WouldBeLost > 0 || Context.Syncs > 0
+                ? Say("Starport is still transferring files.")
                 : Say("Files from your servers may still be open in other apps. Starport uploads them when you save."));
     }
 

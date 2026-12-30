@@ -22,6 +22,49 @@ final class RemoteFile {
     /// Whether the copy is what `version` stands for.
     private var isCurrent = false
     private var job: Job?
+    var annotations: Drafts { Drafts(folder: app.draftFolder) }
+    var savingAnnotations: Task<Void, Never>?
+
+    /// There may be several windows and several recent-file lists, but only one draft per file.
+    private static let openFiles = NSHashTable<RemoteFile>.weakObjects()
+    weak var editor: UIViewController?
+    private var opening = false
+
+    static func beginOpening(
+        _ path: RemotePath, named name: String, on server: SavedServer, in recent: RecentFiles
+    ) async throws -> RemoteFile {
+        func matches(_ file: RemoteFile) -> Bool {
+            file.path == path && file.server.isSameConnection(as: server)
+        }
+        while let saving = openFiles.allObjects.filter(matches).compactMap(\.savingAnnotations).first {
+            await saving.value
+            try Task.checkCancellation()
+        }
+        let file = try recent.file(path, named: name, on: server)
+        try file.beginOpening()
+        return file
+    }
+
+    func beginOpening() throws {
+        guard !Self.openFiles.allObjects.contains(where: {
+            $0.path == path && $0.server.isSameConnection(as: server)
+                && ($0.opening || $0.editor?.presentingViewController != nil || $0.savingAnnotations != nil)
+        }) else {
+            throw StarportError.Failed(
+                kind: .alreadyExists, message: String(localized: "“\(name)” is already open in another window."))
+        }
+        opening = true
+        Self.openFiles.add(self)
+    }
+
+    func endOpening() { opening = false }
+
+    func restore(_ draft: Drafts.Annotation) throws {
+        let temporary = staging.folder.appending(path: UUID().uuidString)
+        try FileManager.default.copyItem(at: annotations.contents(of: draft), to: temporary)
+        guard rename(temporary.path, local.path) == 0 else { throw CocoaError(.fileWriteUnknown) }
+        resume(from: draft.version)
+    }
 
     init(_ path: RemotePath, named name: String, on server: SavedServer, app: AppContext) throws {
         self.app = app

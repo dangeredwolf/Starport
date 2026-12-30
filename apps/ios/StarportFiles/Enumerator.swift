@@ -104,12 +104,21 @@ nonisolated final class Enumerator: NSObject, NSFileProviderEnumerator, Sendable
         nonisolated(unsafe) let observer = observer
         Task { @MainActor in
             do {
-                do { try await server.refreshKnown() } catch let error as StarportError where error.isTransient {
-                    // What was found out before is still worth reporting.
-                }
+                var refreshError: (any Error)?
+                do { try await server.refreshKnown() }
+                catch { refreshError = error }
                 guard let since = Int64(String(decoding: anchor.rawValue, as: UTF8.self)),
                     let changes = try server.mirror.changes(since: since)
                 else { throw NSFileProviderError(.syncAnchorExpired) }
+                // Changes already recorded are still deliverable if a later listing failed.
+                let count = changes.updated.count + changes.gone.count
+                if count == 0, let refreshError, (refreshError as? StarportError)?.isTransient != true {
+                    throw refreshError
+                }
+                // Changes may share one revision, so there is no safe intermediate anchor.
+                if let size = observer.suggestedBatchSize, size > 0, size < (count + 99) / 100 {
+                    throw NSFileProviderError(.syncAnchorExpired)
+                }
                 observer.didUpdate(changes.updated.map(server.provide))
                 observer.didDeleteItems(withIdentifiers: changes.gone.map(ProvidedItem.identifier))
                 observer.finishEnumeratingChanges(upTo: Self.anchor(changes.anchor), moreComing: false)

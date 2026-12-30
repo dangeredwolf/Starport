@@ -204,9 +204,10 @@ pub(super) async fn copy_as(
                 && job.metadata.kind != EntryKind::Symlink
             {
                 let _mem = mem_budget.acquire_many(budget_kib(small)).await.expect("never closed");
-                let data =
-                    retry_bulk(from, &tally.files_done, || reader.read_small(&job.source, size))
-                        .await;
+                let data = retry_bulk(from, &tally.files_done, || {
+                    super::bulk::read_exact_small(reader, &job.source, small)
+                })
+                .await;
                 match data {
                     Ok(data) => {
                         let written = store_small_pinned(
@@ -313,9 +314,18 @@ async fn copy_single(
                 let progress = |p| share.update(p);
                 let trail = ledger.log.trail(origin.path.as_bytes(), true);
                 let trail = trail.as_ref();
-                let stored =
-                    copy(origin.session, origin.path, known, None, to, &target, expect, trail, progress)
-                        .await?;
+                let stored = copy(
+                    origin.session,
+                    origin.path,
+                    known,
+                    None,
+                    to,
+                    &target,
+                    expect,
+                    trail,
+                    progress,
+                )
+                .await?;
                 finish(target.clone(), stored);
             }
             None => share.finish(),
@@ -342,10 +352,11 @@ async fn copy_single(
         let trail = trail.as_ref();
         let progress = |p| share.update(p);
         let known = known.clone();
-        result = copy(origin.session, origin.path, known, None, to, &target, expect, trail, progress)
-            .await
-            .map(|stored| (target, stored))
-            .map_err(|error| not_agreed(error, existing, is_again));
+        result =
+            copy(origin.session, origin.path, known, None, to, &target, expect, trail, progress)
+                .await
+                .map(|stored| (target, stored))
+                .map_err(|error| not_agreed(error, existing, is_again));
         if !matches!(&result, Err(error) if error.kind == ErrorKind::AlreadyExists) {
             break;
         }
@@ -375,7 +386,17 @@ async fn check_places(
     let mut suspects = Vec::new();
     if let Some(target) = replaced {
         match retry(to, || to.stat(&target)).await {
-            Ok(_) => suspects.push((path.parent(), true)),
+            Ok(_) => {
+                suspects.push((path.parent(), true));
+                if is_folder {
+                    // Merging into an ancestor can overwrite the source during the walk.
+                    for ancestor in path.parent().ancestry() {
+                        if ancestor.file_name() == Some(name) {
+                            suspects.push((ancestor.parent(), true));
+                        }
+                    }
+                }
+            }
             Err(error) if error.kind == ErrorKind::NotFound => {}
             Err(error) => return Err(error),
         }

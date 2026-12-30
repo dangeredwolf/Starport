@@ -224,7 +224,7 @@ final class DriveCenter {
         return files.contains { $0.hasSuffix(".json") }
     }
 
-    private func hasLeftovers(_ server: SavedServer) -> Bool { storages(for: server).contains(where: hasLeftovers) }
+    func hasLeftovers(_ server: SavedServer) -> Bool { storages(for: server).contains(where: hasLeftovers) }
 
     /// Connects to the servers that do not have everything yet.
     private func resumeUploads() {

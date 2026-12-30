@@ -12,7 +12,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use futures_util::future::join_all;
+use futures_util::{FutureExt, future::join_all};
 use hyper::{
     Method, Response, StatusCode,
     body::{Body, Incoming},
@@ -340,6 +340,7 @@ async fn attempt_download(
             // Large file with a strong ETag: stream chunk 0 while workers fetch remaining ranges
             // in parallel with `If-Match: <etag>`.
             let etag = etag.expect("checked");
+            // Keep the workers' nested futures out of the connector's Send obligations.
             let saved = download_parallel(
                 inner,
                 session,
@@ -358,6 +359,7 @@ async fn attempt_download(
                 etag,
                 progress,
             )
+            .boxed()
             .await?;
             Ok(DirectDownload::Saved(saved))
         }

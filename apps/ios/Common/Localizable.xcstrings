@@ -100,6 +100,9 @@
     "“%@” is a folder. Only files can be downloaded." : {
 
     },
+    "“%@” is already open in another window." : {
+
+    },
     "“%@” is no longer on the server" : {
 
     },
@@ -1904,6 +1907,9 @@
 
     },
     "You’ll lose pending changes to %lld or more files." : {
+
+    },
+    "Your annotations on “%@” haven’t uploaded." : {
 
     },
     "Your edits from %@ haven’t uploaded." : {

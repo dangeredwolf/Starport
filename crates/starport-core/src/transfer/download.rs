@@ -91,12 +91,10 @@ pub(crate) async fn download_known(
         let store = async {
             #[cfg(windows)]
             mark_as_downloaded(&part.path);
-            // Only flush to disk before replacing an existing local file, where a rename-before-flush
-            // power cut could otherwise lose the previous contents. New files have nothing to lose,
-            // and Windows's FlushFileBuffers adds ~1 s+ of synchronous disk stall on large downloads.
+            // A new file can become the baseline for sync or an external editor immediately.
             let replacing_existing =
                 existing == Existing::Replace && local.symlink_metadata().is_ok();
-            if sync_to_disk && replacing_existing {
+            if sync_to_disk {
                 file.sync_all().await?;
             }
             let file = file.into_std().await;
@@ -170,8 +168,22 @@ fn check_free(local: &Path, existing: Existing) -> Result<()> {
     Ok(())
 }
 
-/// Saves a small file whose complete bytes are already in memory. When creating a new file (always
-/// the case inside a newly created folder), this writes directly in one blocking step without
+/// Sync requires a new file, even when an existing name leads to identical bytes.
+/// Its history can be committed as soon as this returns.
+pub(crate) fn save_new_synced_file(
+    local: &Path,
+    data: &[u8],
+    modified: Option<SystemTime>,
+) -> Result<PathBuf> {
+    use std::io::Write;
+    let (part, mut file) = stage_download(local, Existing::Fail, None)?;
+    file.write_all(data)
+        .map_err(|e| Error::local(text!("cannot save {local}", local = local.display()), e))?;
+    commit_download(part, file, local, modified, Existing::Fail, true)
+}
+
+/// Saves a small file whose complete bytes are already in memory. Inside a newly created folder,
+/// this writes directly in one blocking step without
 /// temporary files, renames, or per-file `fsync`.
 ///
 /// Unless it is to be replaced, a file that has these very bytes already counts as saved. An
@@ -185,36 +197,27 @@ pub(crate) fn save_small_file(
 ) -> Result<PathBuf> {
     use std::io::Write;
     let failed = |e| Error::local(text!("cannot save {local}", local = local.display()), e);
-    let direct = if fresh_dir && existing == Existing::Replace {
-        std::fs::File::create(local)
-    } else {
-        std::fs::File::create_new(local)
-    };
-    match direct {
-        Ok(mut file) => {
-            if let Err(error) = file.write_all(data) {
-                drop(file);
-                let _ = std::fs::remove_file(local);
-                return Err(failed(error));
+    if fresh_dir {
+        match std::fs::File::create_new(local) {
+            Ok(mut file) => {
+                if let Err(error) = file.write_all(data) {
+                    drop(file);
+                    let _ = std::fs::remove_file(local);
+                    return Err(failed(error));
+                }
+                set_time(&file, modified, local);
+                #[cfg(windows)]
+                mark_as_downloaded(local);
+                return Ok(local.to_owned());
             }
-            set_time(&file, modified, local);
-            #[cfg(windows)]
-            mark_as_downloaded(local);
-            return Ok(local.to_owned());
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(failed(error)),
         }
-        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-        Err(error) => return Err(failed(error)),
     }
     if existing != Existing::Replace && has_contents(local, data) {
         return Ok(local.to_owned());
     }
-    if existing == Existing::Fail {
-        return Err(Error::new(
-            ErrorKind::AlreadyExists,
-            text!("{local} already exists", local = local.display()),
-        ));
-    }
-    let (part, mut file) = PartFile::open(local, None)?;
+    let (part, mut file) = stage_download(local, existing, None)?;
     file.write_all(data).map_err(failed)?;
     set_time(&file, modified, local);
     if existing == Existing::Replace {
@@ -250,7 +253,7 @@ pub(crate) fn commit_download(
         #[cfg(windows)]
         mark_as_downloaded(&part.path);
         let replacing_existing = existing == Existing::Replace && local.symlink_metadata().is_ok();
-        if sync_to_disk && replacing_existing {
+        if sync_to_disk {
             file.sync_all()?;
         }
         set_time(&file, modified, local);
@@ -433,7 +436,16 @@ impl PartFile {
         }
         let (file, version, ranges) = match left {
             Some((file, version, ranges)) => (file, Some(version), ranges),
-            None => (std::fs::File::create_new(&path).map_err(failed)?, None, Vec::new()),
+            None => {
+                let mut open = std::fs::OpenOptions::new();
+                open.read(true).write(true).create_new(true);
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::OpenOptionsExt;
+                    open.mode(0o600);
+                }
+                (open.open(&path).map_err(failed)?, None, Vec::new())
+            }
         };
         let kept = trail.map(|trail| {
             let state = KeptState {
@@ -777,6 +789,26 @@ impl Download<'_> {
 mod tests {
     use super::*;
     use crate::fake::Fake;
+
+    #[test]
+    fn a_new_sync_download_must_create_a_distinct_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("a");
+        save_new_synced_file(&path, b"same", None).unwrap();
+        let error = save_new_synced_file(&path, b"same", None).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&path).unwrap(), b"same");
+        assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn parts_are_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = tempfile::tempdir().unwrap();
+        let (_part, file) = PartFile::open(&folder.path().join("a"), None).unwrap();
+        assert_eq!(file.metadata().unwrap().permissions().mode() & 0o077, 0);
+    }
 
     /// Loses the connection while the first write is still waiting for the disk.
     fn resume_during_first_write(size: usize, cut: usize) {

@@ -68,6 +68,7 @@ private final class Device {
     private(set) var sync: ServerSync
     /// Nothing to start from the beginning.
     private var position: Int?
+    private var beforeRefetch: Int?
 
     init(_ cloud: FakeCloud, _ servers: [SavedServer] = []) throws {
         self.cloud = cloud
@@ -84,6 +85,7 @@ private final class Device {
         sync = ServerSync(list: list, folder: folder)
         sync.start()
         if sync.state.refetch == .running { position = nil }
+        if sync.state.refetch == .due, let beforeRefetch { position = beforeRefetch }
     }
 
     /// Whether there is more to fetch, as it has to start from the beginning.
@@ -91,6 +93,7 @@ private final class Device {
         let latest = cloud.fetch(sync, from: position)
         guard !sync.needsSaving else { return false }
         let startsOver = sync.fetched()
+        beforeRefetch = startsOver ? latest : nil
         position = startsOver ? nil : latest
         sync.change { $0.isMerged = true }
         return startsOver
@@ -459,12 +462,36 @@ extension AppTests {
             #expect(phone.fetch() && phone.sync.state.engine == nil)
             #expect(phone.sync.pending().saves.isEmpty)
             phone.restart()
-            #expect(phone.sync.state.refetch == .running, "it was interrupted")
+            #expect(phone.sync.state.refetch == .due, "it was interrupted")
+            #expect(phone.sync.state.engine == Data())
             phone.synchronize()
             mac.synchronize()
             red.name = "Website"
             #expect(phone.sync.state.refetch == nil)
             #expect(phone.list.servers == [red] && mac.list.servers == [red], "the other one stays removed")
+        }
+
+        @Test func restartingAFullFetchReplaysDeletions() throws {
+            let cloud = FakeCloud()
+            let (mac, phone) = (try Device(cloud, [web]), try Device(cloud))
+            mac.synchronize()
+            phone.synchronize()
+            phone.sync.change {
+                $0.format = nil
+                $0.engine = Data([1])
+            }
+            phone.restart()
+            #expect(phone.fetch())
+            try mac.list.remove(web.id)
+            _ = mac.sync.pending()
+            mac.synchronize()
+            // Simulate a partial full fetch having already advanced the engine.
+            phone.sync.change { $0.engine = Data([2]) }
+            phone.restart()
+            #expect(phone.sync.state.engine == Data([1]))
+            phone.synchronize()
+            #expect(phone.list.servers.isEmpty)
+            #expect(phone.sync.state.beforeRefetch == nil)
         }
 
         @Test func removedServersCanBeSavedAgain() throws {
@@ -480,6 +507,23 @@ extension AppTests {
             try phone.list.remove(web.id)
             for device in [phone, mac, phone] { device.synchronize() }
             #expect(mac.list.servers == [web] && phone.list.servers.count == 1 && cloud.ids.count == 1)
+        }
+
+        @Test func newerFieldsAreLeftAloneEvenOnKnownProtocols() throws {
+            let cloud = FakeCloud()
+            let mac = try Device(cloud, [web])
+            mac.synchronize()
+            let content = try #require(mac.sync.content(web.id))
+            var record = try #require(try JSONSerialization.jsonObject(with: content) as? [String: Any])
+            record["format"] = ServerSync.State.latestFormat + 1
+            record["futureField"] = "preserve"
+            cloud.put(try JSONSerialization.data(withJSONObject: record), id: web.id)
+            mac.synchronize()
+            var renamed = web
+            renamed.name = "Renamed"
+            try mac.list.save(renamed)
+            mac.synchronize()
+            #expect(mac.sync.state.isIncomplete && cloud.texts.last?.contains("preserve") == true)
         }
 
         @Test func newerVersionsAreLeftAlone() throws {

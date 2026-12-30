@@ -42,6 +42,7 @@ final class Edit {
     private let tracker = EditTracker()
     private var opening: Task<Void, any Error>?
     private var worker: Task<Void, Never>?
+    private var replacingTheirs = false
     private var retry: Task<Void, Never>?
     /// In a row, and since the user was told.
     var failures: Int { Int(tracker.failures()) }
@@ -62,8 +63,9 @@ final class Edit {
     }
 
     var file: URL { folder.appending(path: copy.file) }
-    private var outgoing: URL { folder.appending(path: "outgoing") }
-    private var incoming: URL { folder.appending(path: "incoming") }
+    // Server folders never begin with a dot, including in restored working copies.
+    private var outgoing: URL { folder.appending(path: ".outgoing") }
+    private var incoming: URL { folder.appending(path: ".incoming") }
 
     var path: RemotePath { RemotePath(bytes: copy.path) }
     var name: String { path.displayName }
@@ -169,7 +171,7 @@ final class Edit {
             do {
                 let digest = try await WorkingCopy.copy(file, to: outgoing)
                 guard FileStamp(file) == stamp else { continue }
-                if tracker.needsUpload(isSame: digest == copy.digest) {
+                if replacingTheirs || tracker.needsUpload(isSame: digest == copy.digest) {
                     try await upload(digest)
                 }
                 tracker.settle(now: stamp)
@@ -196,15 +198,35 @@ final class Edit {
 
     private func upload(_ digest: String) async throws {
         let connection = try connect()
-        let job = tracker.keepsBoth()
-            ? connection.session.storeCopy(local: outgoing.path, remote: path)
-            : connection.session.store(local: outgoing.path, remote: path, expected: copy.version)
-        state = .uploading(job)
-        let outcome = try await job.run()
-        if let stored = outcome.remote { copy.path = stored.bytes }
-        copy.version = outcome.version
+        while true {
+            try Task.checkCancellation()
+            let target = path
+            let job = tracker.keepsBoth()
+                ? connection.session.storeCopy(local: outgoing.path, remote: target)
+                : connection.session.store(local: outgoing.path, remote: target, expected: copy.version)
+            state = .uploading(job)
+            let outcome: Outcome
+            do {
+                outcome = try await job.run()
+            } catch let error as StarportError where target != path && !tracker.keepsBoth()
+                && (error.kind == .remoteChanged || error.kind == .notFound)
+            {
+                // The old name disappeared. Check the same base version at the new one.
+                continue
+            }
+            if tracker.keepsBoth(), let stored = outcome.remote {
+                copy.path = stored.bytes
+            } else if target != path {
+                // The rename may have moved the completed upload. Never roll the path back.
+                let moved = path
+                guard try await versionOnServer() == outcome.version, path == moved else { continue }
+            }
+            copy.version = outcome.version
+            break
+        }
         copy.digest = digest
         copy.used = .now
+        replacingTheirs = false
         tracker.uploaded()
         uploaded = .now
         // If this fails, the next start finds that the server has the same content already.
@@ -309,12 +331,14 @@ final class Edit {
     /// Uploads this version in place of what is there now, but not of anything that comes later.
     func replaceTheirs() {
         guard case .conflict(let theirs) = state, worker == nil else { return }
+        replacingTheirs = true
         copy.version = theirs
         start()
     }
 
     func keepBoth() {
         guard case .conflict = state, worker == nil else { return }
+        replacingTheirs = false
         tracker.keepBoth()
         start()
     }
@@ -336,6 +360,7 @@ final class Edit {
         let before = state
         do {
             let mine = FileStamp(file)
+            replacingTheirs = false
             try trashChanges()
             try await fetch(over: connect(), replacing: mine)
             if case .opening = state { state = .settled }
@@ -348,7 +373,7 @@ final class Edit {
     /// A copy of them, as the app that has the file open would follow it into the Trash.
     func trashChanges() throws {
         guard FileStamp(file) != nil else { return }
-        let discarded = folder.appending(path: "discarded")
+        let discarded = folder.appending(path: ".discarded")
         try? FileManager.default.removeItem(at: discarded)
         try FileManager.default.createDirectory(at: discarded, withIntermediateDirectories: true)
         let copy = discarded.appending(path: file.lastPathComponent)

@@ -325,7 +325,8 @@ impl App {
 
     // From one start to the next
 
-    fn has_leftovers(&self, server: &SavedServer) -> bool {
+    /// Whether changes that were made in the drive of this server are not on it yet.
+    pub fn has_leftovers(&self, server: &SavedServer) -> bool {
         storages(&self.0.folder, server, &self.known_servers())
             .iter()
             .any(|storage| has_leftovers(storage))

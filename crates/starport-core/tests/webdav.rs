@@ -828,11 +828,15 @@ async fn incomplete_listings_refuse_collection_deletion() {
     server.make_dir("/dav/dir");
     server.put("/dav/dir/secret", "hidden");
     let session = server.session();
+    assert_eq!(
+        session.list(&"/dav/dir".into()).await.unwrap_err().kind,
+        ErrorKind::PermissionDenied
+    );
     let error = session.remove_dir(&"/dav/dir".into()).await.unwrap_err();
     assert_eq!(error.kind, ErrorKind::PermissionDenied, "{error}");
-    let problems = remove_tree(&session, &"/dav/dir".into(), &Tally::default()).await.unwrap();
-    assert_eq!(problems.len(), 1);
-    assert_eq!(problems[0].error.kind, ErrorKind::PermissionDenied);
+    let error =
+        remove_tree(&session, &"/dav/dir".into(), &Tally::default()).await.map(|_| ()).unwrap_err();
+    assert_eq!(error.kind, ErrorKind::PermissionDenied, "{error}");
     assert!(!server.methods().iter().any(|method| method == "DELETE"));
     assert_eq!(server.contents("/dav/dir/secret"), b"hidden");
 }

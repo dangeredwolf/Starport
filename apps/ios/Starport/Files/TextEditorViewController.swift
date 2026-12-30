@@ -38,6 +38,7 @@ final class TextEditorViewController: UIViewController, UITextViewDelegate {
     static func present(_ editor: TextEditorViewController, from controller: UIViewController) {
         let navigation = UINavigationController(rootViewController: editor)
         navigation.modalPresentationStyle = .fullScreen
+        editor.remote.editor = navigation
         controller.topmost.present(navigation, animated: true)
     }
 
@@ -118,7 +119,7 @@ final class TextEditorViewController: UIViewController, UITextViewDelegate {
     private var titleMenu: UIMenu {
         let revert = UIAction(
             title: String(localized: "Discard Changes"), image: UIImage(systemName: "arrow.uturn.backward"),
-            attributes: isEdited ? .destructive : .disabled
+            attributes: isEdited && saving == nil ? .destructive : .disabled
         ) { [weak self] _ in self?.revert() }
         let share = UIAction(
             title: String(localized: "Share…"), image: UIImage(systemName: "square.and.arrow.up")
@@ -129,6 +130,7 @@ final class TextEditorViewController: UIViewController, UITextViewDelegate {
     }
 
     private func update() {
+        close.isEnabled = saving == nil
         save.isEnabled = isEdited && saving == nil
         // Swiping down is not an answer to whether to save.
         navigationController?.isModalInPresentation = isEdited
@@ -160,6 +162,7 @@ final class TextEditorViewController: UIViewController, UITextViewDelegate {
     }
 
     private func revert() {
+        guard saving == nil else { return }
         Task {
             do {
                 try await waiting(
@@ -247,7 +250,7 @@ final class TextEditorViewController: UIViewController, UITextViewDelegate {
             switch await ask(question)?.choice {
             case 0: if await store(), !isEdited { dismiss(animated: true) }
             case 1:
-                saving?.cancel()
+                guard saving == nil else { return }
                 forgetDraft(at: remote.path)
                 dismiss(animated: true)
             default: break

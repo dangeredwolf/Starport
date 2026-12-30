@@ -166,9 +166,15 @@ impl Client {
         flat: bool,
         mut each: impl FnMut(Listing) + Send,
     ) -> Result<()> {
-        let mut next = None;
+        let mut next: Option<String> = None;
         loop {
-            let mut listing = self.page(folder, flat, None, next).await?;
+            let mut listing = self.page(folder, flat, None, next.clone()).await?;
+            if next.is_some() && next == listing.next {
+                return Err(Error::new(
+                    ErrorKind::Server,
+                    text!("the server repeated a listing page"),
+                ));
+            }
             next = listing.next.take();
             each(listing);
             if next.is_none() {
@@ -319,7 +325,17 @@ impl Client {
         let mut request =
             Request::new(Method::PUT, to).header("x-amz-copy-source", copy_source(from));
         request.patience = COPYING;
-        // Everything else is copied along.
+        // CopyObject does not inherit the source encryption settings or website redirect.
+        for name in [
+            "x-amz-server-side-encryption",
+            "x-amz-server-side-encryption-aws-kms-key-id",
+            "x-amz-server-side-encryption-bucket-key-enabled",
+            "x-amz-website-redirect-location",
+        ] {
+            if let Some(value) = head.0.get(name) {
+                request = request.header(name, value.as_bytes());
+            }
+        }
         if let Some(class) = head.storage_class() {
             request = request.header("x-amz-storage-class", class);
         }
@@ -333,7 +349,7 @@ impl Client {
                 false => self.call(&request).await,
             };
             match result {
-                Ok((_, answer)) => return Ok(xml::stored(&answer)),
+                Ok((_, answer)) => return xml::stored(&answer, "CopyObjectResult"),
                 Err(refusal) if has_condition => self.explain_copy(to, refusal)?,
                 Err(refusal) => return Err(refusal.into()),
             }

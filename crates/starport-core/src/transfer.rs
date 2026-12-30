@@ -29,7 +29,7 @@ pub(crate) use copy::copy;
 pub use download::download;
 pub(crate) use download::{
     PartFile, commit_download, download_known, download_over, download_to, remove_part,
-    save_small_file, stage_download,
+    save_new_synced_file, save_small_file, stage_download,
 };
 pub use hash::{FileHash, hash_file};
 pub(crate) use source::{SourceCheck, digest};

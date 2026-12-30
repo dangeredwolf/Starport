@@ -161,6 +161,8 @@ enum Phase {
 const ACTIVE: i64 = 0;
 const PAUSED: i64 = 1;
 const ENDED: i64 = 2;
+/// No item may start until ready() has persisted the full selection.
+const FILLING: i64 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Wish {
@@ -196,6 +198,9 @@ struct Control {
     /// The user has just asked for this, so they will not wonder about questions.
     is_attended: bool,
     has_consent: bool,
+    /// Address changes need their own confirmation, for the particular end that moved.
+    pending_server: Option<(bool, ServerRef)>,
+    approved_server: Option<(bool, ServerRef)>,
     needs_user: bool,
     stop: CancellationToken,
     ended: Option<SystemTime>,
@@ -371,6 +376,15 @@ impl Queue {
             if restored < own.len() {
                 tracing::warn!(id = record.id, "cannot make sense of some of a transfer");
             }
+            if record.phase == FILLING {
+                // Only a prefix of the selection survived. Nothing has been sent yet.
+                transfer.fail_open(&Error::new(
+                    ErrorKind::InvalidInput,
+                    starport_text::text!(
+                        "The transfer was interrupted while adding files. Select the files again."
+                    ),
+                ));
+            }
             let phase = {
                 let mut control = lock(&queued.control);
                 let is_ended = control.phase == Phase::Ended;
@@ -541,6 +555,10 @@ impl Queue {
                 let Some((_, index)) = next else { break };
                 let transfer = ready.remove(index);
                 let mut control = lock(&transfer.queued().control);
+                // Pause can arrive after the candidate list was collected.
+                if control.phase != Phase::Queued {
+                    continue;
+                }
                 control.phase = Phase::Running;
                 control.is_started = false;
                 control.stop = CancellationToken::new();
@@ -615,8 +633,15 @@ impl Queue {
                 None => {
                     let (now, client) =
                         self.client(&server).await.ok_or(Halt::Need(Need::Server))?;
-                    if !now.is_same(&server) && !has_consent {
-                        return Err(Halt::Need(Need::Server));
+                    if !now.is_same(&server) {
+                        let mut control = lock(&queued.control);
+                        let approved = control.approved_server.take();
+                        if !approved.is_some_and(|(side, address)| {
+                            side == is_source && address.is_same(&now)
+                        }) {
+                            control.pending_server = Some((is_source, now));
+                            return Err(Halt::Need(Need::Server));
+                        }
                     }
                     link.set(client.clone());
                     {
@@ -1052,6 +1077,8 @@ impl Control {
             done: (0, 0),
             is_attended: false,
             has_consent: false,
+            pending_server: None,
+            approved_server: None,
             needs_user: false,
             stop: CancellationToken::new(),
             ended: None,
@@ -1121,6 +1148,7 @@ impl Queued {
             is_prioritized: control.is_prioritized,
             phase: match control.phase {
                 Phase::Ended => ENDED,
+                _ if control.is_filling => FILLING,
                 Phase::Paused => PAUSED,
                 _ if control.wish == Some(Wish::Pause) => PAUSED,
                 _ => ACTIVE,
@@ -1151,6 +1179,13 @@ impl Queued {
             true => transfer.start(item.clone()),
             false => self.changed(),
         }
+    }
+
+    /// Checked while holding the item's cancellation lock. Any later pause must
+    /// therefore cancel the new token, and an earlier pause prevents starting.
+    pub(crate) fn may_start(&self) -> bool {
+        let control = lock(&self.control);
+        control.phase == Phase::Running && !control.stop.is_cancelled()
     }
 
     pub(crate) fn is_busy(&self, transfer: &Transfer) -> bool {
@@ -1304,6 +1339,10 @@ impl Queued {
                 }
             };
             control.phase = phase;
+            control.approved_server = None;
+            if phase != Phase::Asking(Need::Server) {
+                control.pending_server = None;
+            }
             if wish != Some(Wish::GoOn) {
                 (control.is_attended, control.has_consent) = (false, false);
             }
@@ -1329,7 +1368,7 @@ impl Queued {
         is_over
     }
 
-    /// Goes on. If the user has asked for it, that is all the consent it takes.
+    /// A manual retry confirms a changed address only if that was the pending question.
     pub(crate) fn retry(&self, transfer: &Arc<Transfer>, is_automatic: bool) -> Vec<usize> {
         let mut control = lock(&self.control);
         if is_automatic && control.phase == Phase::Running {
@@ -1362,6 +1401,9 @@ impl Queued {
             return selected;
         }
         if !is_automatic {
+            if control.phase == Phase::Asking(Need::Server) {
+                control.approved_server = control.pending_server.take();
+            }
             (control.is_attended, control.has_consent) = (true, true);
         }
         control.phase = Phase::Queued;
@@ -1496,6 +1538,8 @@ impl Transfer {
         }
         if !self.has_items() {
             queued.cancelled(self);
+        } else {
+            queued.save();
         }
         queued.changed();
     }

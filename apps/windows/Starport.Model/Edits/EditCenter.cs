@@ -176,8 +176,10 @@ public sealed class EditCenter
             }
             catch (FileNotFoundException)
             {
-                // Starport was quit while downloading it.
-                Storage.Discard(own);
+                // A failed cleanup may have removed the record before the user's file.
+                try { Directory.Delete(own); } // Only succeeds for an empty directory.
+                catch (IOException) { Trace.TraceWarning($"Keeping files without an edit record in {own}"); }
+                catch (UnauthorizedAccessException error) { Trace.TraceError($"Cannot clean up {own}: {error}"); }
             }
             catch (Exception error)
             {
@@ -209,12 +211,24 @@ public sealed class EditCenter
     /// <summary>Lets go of a file. What is in it goes to the Recycle Bin if it is not on the server.</summary>
     internal async Task Remove(Edit edit, bool discardingChanges = false)
     {
+        var discarded = edit.Folder;
         try
         {
             if (edit.Copy.HasCompany(edit.Folder))
                 Trash(Path.GetDirectoryName(edit.File)!);
             else if (discardingChanges)
                 await edit.TrashChanges();
+            else if (Directory.Exists(edit.Folder))
+            {
+                // Recursive deletion can remove edit.json before encountering a locked file.
+                // Keep watching the original directory if it cannot be moved as a unit.
+                if (File.Exists(edit.File))
+                {
+                    using var check = File.Open(edit.File, FileMode.Open, FileAccess.Read, FileShare.None);
+                }
+                discarded = Path.Combine(folder, Guid.NewGuid().ToString());
+                Directory.Move(edit.Folder, discarded);
+            }
         }
         catch (Exception error) when (!discardingChanges)
         {
@@ -224,7 +238,7 @@ public sealed class EditCenter
         }
         edit.Stop();
         edits.Remove(edit);
-        Storage.Discard(edit.Folder);
+        Storage.Discard(discarded);
         OnChanged(edit);
     }
 

@@ -105,8 +105,36 @@ async fn upload(volume: &Arc<Volume>, draft: &Arc<Draft>) -> bool {
         prepare(volume, &session, draft, &outgoing, &place).await
     };
     let (result, is_all) = match unless_pointless(work, &outgoing.tally, &mut news).await {
+        (Some(Ok(expect @ Expect::Unchanged(_))), true) => {
+            // The server may only support overwriting this file in place. Once that has begun, it
+            // has to be finished, whatever is written in the meantime. So it gets a copy.
+            let snapshot =
+                Scrap(draft.content().with_extension(format!("{}.part", rand::random::<u64>())));
+            let content = match tokio::fs::copy(draft.content(), &snapshot.0).await {
+                Ok(_) => snapshot.0.clone(),
+                Err(error) => {
+                    tracing::warn!(%error, "uploading a file that others can write to");
+                    draft.content()
+                }
+            };
+            if news.has_changed().unwrap_or(false) {
+                (None, false)
+            } else {
+                let work = send(&session, &content, &outgoing, &place, expect);
+                let mut work = pin!(work);
+                tokio::select! {
+                    biased;
+                    result = &mut work => (Some(result), true),
+                    _ = news.changed() => match session.is_overwriting() {
+                        true => (Some(work.await), false),
+                        false => (finish_if_late(work, &outgoing.tally).await, false),
+                    },
+                }
+            }
+        }
         (Some(Ok(expect)), true) => {
-            let work = send(&session, draft, &outgoing, &place, expect);
+            let content = draft.content();
+            let work = send(&session, &content, &outgoing, &place, expect);
             unless_pointless(work, &outgoing.tally, &mut news).await
         }
         // The next upload goes on from here.
@@ -164,14 +192,19 @@ async fn unless_pointless<T>(
         result = &mut work => return (Some(result), true),
         _ = news.changed() => {}
     }
+    (finish_if_late(work, tally).await, false)
+}
+
+/// The server may be putting it in place already, and we had better know about that.
+async fn finish_if_late<T>(
+    work: impl Future<Output = Result<T>>,
+    tally: &Tally,
+) -> Option<Result<T>> {
     let totals = tally.totals();
-    // The server may be putting it in place already, and we had better know about that.
-    let is_too_late = totals.counted && totals.bytes_done >= totals.bytes;
-    let result = match is_too_late {
+    match totals.counted && totals.bytes_done >= totals.bytes {
         true => tokio::time::timeout(LAST_STEP, work).await.ok(),
         false => None,
-    };
-    (result, false)
+    }
 }
 
 fn settle(
@@ -264,14 +297,13 @@ async fn left_exposed(
 
 async fn send(
     session: &Session,
-    draft: &Draft,
+    content: &std::path::Path,
     outgoing: &Outgoing,
     place: &RemotePath,
     expect: Expect,
 ) -> Result<Metadata> {
-    let content = draft.content();
     let new_mode = outgoing.mode.filter(|_| outgoing.base.is_none());
-    let mut metadata = upload_file(session, &content, place, expect, &outgoing.tally).await?;
+    let mut metadata = upload_file(session, content, place, expect, &outgoing.tally).await?;
     if let Some(mode) = new_mode.filter(|mode| mode & 0o111 != 0 && mode & 0o077 != 0) {
         // Programs should still be programs. The rest is up to the server.
         let now = metadata.mode.unwrap_or(0o644);
@@ -327,8 +359,9 @@ async fn keep_both(
     // As long as nobody can write to it, this does not change any more.
     let is_needed = |_: &State| !is_all || news.has_changed().unwrap_or(false);
     if !lock(&volume.state).drop_draft_unless(&outgoing.path, is_needed) {
-        // What was written since replaces the one that was found.
-        settle(volume, draft, &outgoing.path, found.fingerprint(), false, news);
+        // Our copy did not replace the original. The next edit must still
+        // conflict with it, even if it arrived while we were making that copy.
+        draft.rest();
     }
     volume.observer.kept_both(place, &copy);
     Ok(())

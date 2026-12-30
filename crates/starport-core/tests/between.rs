@@ -299,6 +299,7 @@ async fn nothing_is_copied_onto_or_into_itself() {
     let a = Server::start("", Link::default()).await;
     let again = a.again();
     let site = make_site(&a.files(), 700_000);
+    fs::create_dir(site.join("site")).unwrap();
     let original = contents(&a.files());
     let file = site.join("index.html");
     // By another path as well, as if it were a share.
@@ -312,6 +313,7 @@ async fn nothing_is_copied_onto_or_into_itself() {
             (&file, &site),
             (&file, &alias.join("site")),
             (&site, &a.files()),
+            (&site.join("site"), &a.files()),
             (&site, &site),
             (&site, &site.join("css")),
             (&site, &alias.join("site/css/deep")),

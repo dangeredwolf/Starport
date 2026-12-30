@@ -34,6 +34,20 @@ extension AppTests {
 
         // MARK: Without trouble
 
+        @Test(arguments: ["outgoing", "discarded", "incoming"])
+        func serverNamesDoNotCollideWithStaging(_ name: String) async throws {
+            let app = try await TestApp.start(["a.txt": "one"])
+            app.saved.name = name
+            try app.context.servers.save(app.saved)
+            try await app.open()
+            let file = try await edit("a.txt", in: app)
+            try save("two", to: file)
+            try await arrives("two", at: "a.txt", on: app)
+            try await settles(app)
+            try app.context.edits.edits[0].trashChanges()
+            #expect(try String(contentsOf: file, encoding: .utf8) == "two")
+        }
+
         @Test func savingUploads() async throws {
             let app = try await app(["index.html": "one", "other.txt": ""])
             let file = try await edit("index.html", in: app)
@@ -233,6 +247,28 @@ extension AppTests {
             }
             try await settles(app)
             #expect(app.window.attachedSheet == nil)
+        }
+
+        @Test func replacingAlsoUploadsTheOriginalContents() async throws {
+            let app = try await app(["a.txt": "one"])
+            let file = try await edit("a.txt", in: app)
+            try app.server.add("a.txt", "theirs")
+            try save("mine", to: file)
+            _ = try await app.sheet()
+            try save("one", to: file)
+            try await app.press("Replace Theirs")
+            try await arrives("one", at: "a.txt", on: app)
+        }
+
+        @Test func failedDiscardKeepsTheWorkingCopy() async throws {
+            let app = try await app(["a.txt": "one"])
+            let file = try await edit("a.txt", in: app)
+            let center = app.context.edits
+            let edit = try #require(center.edits.first)
+            center.trash = { _ in throw CocoaError(.fileWriteNoPermission) }
+            center.remove(edit, discardingChanges: true)
+            #expect(center.edits.first === edit)
+            #expect(try String(contentsOf: file, encoding: .utf8) == "one")
         }
 
         @Test func openingWaitsForTheirVersion() async throws {

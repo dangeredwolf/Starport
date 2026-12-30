@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 using StarportCore;
 
 namespace Starport.Tests;
@@ -69,6 +70,26 @@ public sealed class FileOperationTests
             new[] { "README", "readme 2", "a_b.txt", "a_b 2.txt", "caf\u00e9", "cafe\u0301 2", "reports", "reports 2" },
             names);
         Assert.HasCount(names.Length, names.ToHashSet(StringComparer.OrdinalIgnoreCase));
+    }
+
+    [TestMethod]
+    public void Downloads_with_colliding_local_names_stay_separate()
+    {
+        using var folder = new TemporaryFolder();
+        RemoteName Name(string name, bool isFolder = false) => new(Encoding.UTF8.GetBytes(name), isFolder);
+        var names = Functions.LocalNames(folder.Path, [Name("README"), Name("readme"), Name("a:b"), Name("a?b"), Name("a", true)]);
+        CollectionAssert.AreEqual(new[] { "README", "readme 2", "a_b", "a_b 2", "a" }, names.ToArray());
+    }
+
+    [TestMethod]
+    public void Only_newer_installers_are_run()
+    {
+        var file = typeof(SharedContext).Assembly.Location;
+        var version = typeof(SharedContext).Assembly.GetName().Version!;
+        Assert.IsTrue(Installers.IsNewer(file, new(version.Major - 1, 9, 9)));
+        Assert.IsFalse(Installers.IsNewer(file, version));
+        Assert.IsFalse(Installers.IsNewer(file, new(version.Major, version.Minor, version.Build + 1)));
+        Assert.IsFalse(Installers.IsNewer(file + ".missing", new(0, 0, 0)));
     }
 
     [TestMethod]

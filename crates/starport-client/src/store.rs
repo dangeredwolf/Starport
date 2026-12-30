@@ -51,8 +51,14 @@ pub fn save(folder: &Path, name: &str, value: &impl Serialize) -> io::Result<()>
     {
         return Err(error);
     }
-    options.open(&new)?.write_all(&content)?;
-    fs::rename(new, folder.join(format!("{name}.json")))
+    let mut file = options.open(&new)?;
+    file.write_all(&content)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(new, folder.join(format!("{name}.json")))?;
+    #[cfg(unix)]
+    fs::File::open(folder)?.sync_all()?;
+    Ok(())
 }
 
 #[cfg(all(test, unix))]

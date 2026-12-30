@@ -131,6 +131,7 @@ pub struct Shared {
     pub home: OnceLock<RemotePath>,
     /// The server lets us prove that we know the password, so the password itself is never sent.
     wants_proof: AtomicBool,
+    accepts_basic: AtomicBool,
     /// Changes cannot be made to depend on what is there.
     pub lacks_conditions: AtomicBool,
     /// It does not recognize its own name, as happens behind a proxy that takes care of encryption.
@@ -148,6 +149,7 @@ impl Shared {
             login: OnceLock::new(),
             home: OnceLock::new(),
             wants_proof: AtomicBool::new(false),
+            accepts_basic: AtomicBool::new(false),
             lacks_conditions: AtomicBool::new(false),
             wants_bare_destinations: AtomicBool::new(false),
             refuses_temporary: AtomicBool::new(false),
@@ -221,10 +223,17 @@ impl Client {
 
     /// Whether the server wants something else than what we sent. If so, it is worth another try.
     fn learn(&mut self, headers: &HeaderMap) -> bool {
-        let offers = headers.get_all(WWW_AUTHENTICATE).iter();
-        let Some(challenge) = offers.filter_map(|offer| challenge(offer.to_str().ok()?)).next()
-        else {
-            return false;
+        let offers =
+            || headers.get_all(WWW_AUTHENTICATE).iter().filter_map(|offer| offer.to_str().ok());
+        let Some(challenge) = offers().find_map(challenge) else {
+            return !self.shared.wants_proof.load(SeqCst)
+                && offers().any(|offer| {
+                    offer
+                        .split_ascii_whitespace()
+                        .next()
+                        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("Basic"))
+                })
+                && !self.shared.accepts_basic.swap(true, SeqCst);
         };
         self.challenge = Some(challenge);
         self.shared.wants_proof.store(true, SeqCst);
@@ -246,7 +255,11 @@ impl Client {
                 Secret::new(challenge.respond(&context).ok()?.to_string())
             }
             // The server has to say first what to prove it with. That is no reason to reveal it.
-            None if self.shared.wants_proof.load(SeqCst) => return None,
+            None if self.shared.wants_proof.load(SeqCst)
+                || (!self.shared.target.encrypted && !self.shared.accepts_basic.load(SeqCst)) =>
+            {
+                return None;
+            }
             None => {
                 let pair = Secret::new(format!("{user}:{}", password.as_str()));
                 Secret::new(format!("Basic {}", BASE64.encode(pair.as_bytes())))
@@ -469,9 +482,9 @@ impl Client {
         {
             return Err(Error::new(ErrorKind::InvalidInput, text!("{folder} is not a folder")));
         }
-        if listing.folder.is_none()
-            && listing.entries.is_empty()
-            && let Some((status, path)) = listing.failures.into_iter().next()
+        let empty = listing.folder.is_none() && listing.entries.is_empty();
+        if let Some((status, path)) =
+            listing.failures.into_iter().find(|(status, _)| empty || *status != 404)
         {
             let status = StatusCode::from_u16(status).unwrap_or(StatusCode::MULTI_STATUS);
             return Err(explain(&String::from_utf8_lossy(&path), status, None).error);

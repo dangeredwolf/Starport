@@ -77,6 +77,23 @@ class TransferTests {
         }
     }
 
+    /** Where people keep their files, both would be the same. */
+    @Test
+    fun downloadsDoNotReplaceEachOther() {
+        val name = "test ${UUID.randomUUID()}"
+        on.add("$name.txt", "one")
+        on.add("$name.TXT", "two")
+        val transfer = download("$name.txt", "$name.TXT")
+        eventually("they are here") { !transfer.isActive }
+        val found = TransferCenter.downloads.listFiles().orEmpty().filter { it.name.startsWith(name) }
+        try {
+            assertEquals(emptyList<Throwable>(), transfer.items.mapNotNull { it.error })
+            assertEquals(setOf("one", "two"), found.map { it.readText() }.toSet())
+        } finally {
+            found.forEach { it.delete() }
+        }
+    }
+
     @Test
     fun settingsAnswerAndClear() {
         fun change(change: SettingChange) = runBlocking(Dispatchers.Main) { on.app.preferences.change(change) }

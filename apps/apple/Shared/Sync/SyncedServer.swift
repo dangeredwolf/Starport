@@ -10,6 +10,9 @@ nonisolated struct SyncedServer: Codable, Equatable, Sendable {
     /// Those with a lower one are above it in the list. Moving a server only changes its own. If two are the
     /// same, their identities decide.
     var position: Double?
+    /// Absent on records written before versioning. A reader that cannot preserve
+    /// every field must leave the record to a newer version.
+    var format: Int? = ServerSync.State.latestFormat
 
     /// Each device may have pinned them in another order.
     static func == (one: Self, other: Self) -> Bool {

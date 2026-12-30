@@ -317,6 +317,15 @@ async fn handshake(
                 )
                 .into());
             }
+            Verdict::Unknown { .. } if settings.refuses_unknown_hosts => {
+                return Err(Error::new(
+                    ErrorKind::Untrusted,
+                    text!(
+                        "{host} is not a known host, and StrictHostKeyChecking in the SSH configuration refuses those"
+                    ),
+                )
+                .into());
+            }
             Verdict::Unknown { known } => known,
         };
         let decision = interaction

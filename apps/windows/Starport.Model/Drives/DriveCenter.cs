@@ -292,7 +292,8 @@ public sealed class DriveCenter
     internal static bool HasLeftovers(string storage) =>
         Directory.Exists(storage) && Directory.EnumerateFiles(storage, "*.json").Any();
 
-    private bool HasLeftovers(SavedServer server) => Storages(server).Any(HasLeftovers);
+    /// <summary>Whether changes that were made in the drive of this server are not on it yet.</summary>
+    public bool HasLeftovers(SavedServer server) => Storages(server).Any(HasLeftovers);
 
     /// <summary>Connects to the servers that do not have everything yet.</summary>
     private void ResumeUploads()

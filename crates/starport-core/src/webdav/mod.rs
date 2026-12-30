@@ -448,6 +448,17 @@ impl Remote for WebdavRemote {
             request = request.header("range", format!("bytes={offset}-"));
         }
         let (head, body) = self.client.lock().await.fetch(&request).await?.into_parts();
+        if head
+            .headers
+            .get_all(hyper::header::CONTENT_ENCODING)
+            .iter()
+            .any(|value| !value.as_bytes().eq_ignore_ascii_case(b"identity"))
+        {
+            return Err(Error::new(
+                ErrorKind::Unsupported,
+                text!("{path}: unexpected content encoding"),
+            ));
+        }
         // Between looking at it and opening it. Looking again helps. This goes by the time, because
         // not every server uses the same tags here as in listings.
         let modified = head.headers.get(LAST_MODIFIED).and_then(|time| date(time.to_str().ok()?));

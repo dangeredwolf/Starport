@@ -60,11 +60,15 @@ pub async fn secret(
     let dialog = adw::AlertDialog::new(Some(&question.title), Some(&question.detail));
     let list = boxed_list();
     let field: gtk::Editable = if question.is_visible {
-        let row = adw::EntryRow::builder().title(&question.label).activates_default(true).build();
+        let row = adw::EntryRow::builder()
+            .use_markup(false)
+            .title(&question.label)
+            .activates_default(true)
+            .build();
         list.append(&row);
         row.upcast()
     } else {
-        let row = adw::PasswordEntryRow::builder().title(&question.label).build();
+        let row = adw::PasswordEntryRow::builder().use_markup(false).title(&question.label).build();
         row.set_activates_default(true);
         list.append(&row);
         row.upcast()
@@ -214,8 +218,10 @@ pub async fn vault(window: &Window) -> Option<(String, Secret, bool)> {
     );
     let name = adw::EntryRow::builder().title(text!("Name")).build();
     let password = adw::PasswordEntryRow::builder().title(text!("Password")).build();
-    let again =
-        adw::PasswordEntryRow::builder().title(text!("Repeat Password")).activates_default(true).build();
+    let again = adw::PasswordEntryRow::builder()
+        .title(text!("Repeat Password"))
+        .activates_default(true)
+        .build();
     let remember = adw::SwitchRow::builder().title(text!("Remember")).build();
     let list = boxed_list();
     list.append(&name);
@@ -247,7 +253,10 @@ pub async fn vault(window: &Window) -> Option<(String, Secret, bool)> {
             let is_same = secret == again.text();
             hint.set_text(&match (is_long, is_same || again.text().is_empty()) {
                 (false, _) => {
-                    text!("The password needs at least {count} characters.", count = vault::SHORTEST_PASSWORD)
+                    text!(
+                        "The password needs at least {count} characters.",
+                        count = vault::SHORTEST_PASSWORD
+                    )
                 }
                 (true, false) => text!("The passwords are not the same."),
                 (true, true) => String::new(),

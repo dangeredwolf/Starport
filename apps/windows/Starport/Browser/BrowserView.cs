@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -393,12 +394,29 @@ public sealed partial class BrowserView : UserControl
     private void CopyPath() =>
         Copy(string.Join("\n", Files.Selection.Select(item => Files.PathOf(item).Text)));
 
-    internal static void Copy(string text)
+    internal static async void Copy(string text)
     {
-        var data = new DataPackage();
-        data.SetText(text);
-        Clipboard.SetContent(data);
-        // So that it is still there after the app was closed.
-        Clipboard.Flush();
+        // Only one app can use the clipboard at a time, and usually not for long.
+        for (var attempts = 10; ; attempts--)
+        {
+            try
+            {
+                var data = new DataPackage();
+                data.SetText(text);
+                Clipboard.SetContent(data);
+                // So that it is still there after the app was closed.
+                Clipboard.Flush();
+                return;
+            }
+            catch (COMException error)
+            {
+                if (attempts <= 1)
+                {
+                    App.Current.Tell(Say("Couldn't copy"), error.Message, null);
+                    return;
+                }
+            }
+            await Task.Delay(50);
+        }
     }
 }

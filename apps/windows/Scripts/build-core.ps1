@@ -28,7 +28,7 @@ if ($Configuration -eq 'Release') {
 # Without this the app would need the Visual C++ runtime to be installed.
 $variable = 'CARGO_TARGET_' + $target.Replace('-', '_').ToUpper() + '_RUSTFLAGS'
 Set-Item "env:$variable" '-C target-feature=+crt-static'
-cargo rustc --quiet --package starport-ffi --lib --crate-type cdylib --target $target @flags
+cargo rustc --locked --quiet --package starport-ffi --lib --crate-type cdylib --target $target @flags
 if ($LASTEXITCODE -ne 0) {
     if ($Platform -eq 'ARM64') {
         Stop-Build ("The core could not be built. For ARM64, Visual Studio needs the components " +
@@ -43,7 +43,7 @@ $declarations = "$generated\StarportCore.cs"
 
 # Files that did not change are left alone, so that nothing is compiled again because of them.
 New-Item -ItemType Directory -Force (Split-Path $copy) | Out-Null
-cargo run --quiet --package starport-bindgen -- csharp $library $declarations
+cargo run --locked --quiet --package starport-bindgen -- csharp $library $declarations
 if ($LASTEXITCODE -ne 0) { Stop-Build 'The declarations for the core could not be generated.' }
 if (-not (Test-Path $copy) -or
     (Get-Item $copy).LastWriteTimeUtc -ne (Get-Item $library).LastWriteTimeUtc) {

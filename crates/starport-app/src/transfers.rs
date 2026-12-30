@@ -198,11 +198,14 @@ impl Transfer {
         known.unwrap_or_else(|| SavedServer::from(&server))
     }
 
-    /// Whether anything goes to this server, or comes from it.
+    /// Whether anything goes to this server, or comes from it. That includes what is done there in sudo mode.
     pub fn involves(&self, connection: &Arc<Connection>) -> bool {
         if let Some((target, source)) = &self.direct {
-            return Arc::ptr_eq(connection, target)
-                || source.as_ref().is_some_and(|source| Arc::ptr_eq(connection, source));
+            let is_it = |end: &Arc<Connection>| {
+                Arc::ptr_eq(connection, end)
+                    || end.sudo().is_some_and(|ordinary| Arc::ptr_eq(connection, ordinary))
+            };
+            return is_it(target) || source.as_ref().is_some_and(is_it);
         }
         let address = connection.server().address();
         let is_it = |server: ServerRef| server.address.is_same_connection(&address);
@@ -649,8 +652,15 @@ impl App {
     ) -> Arc<Transfer> {
         let place = folder.file_name().unwrap_or(folder.as_os_str()).to_string_lossy().into();
         let transfer = self.begin(Direction::Download, connection, None, place);
-        for (remote, item) in files {
-            let local = folder.join(local_name(&item.raw_name));
+        let names: Vec<_> =
+            files.iter().map(|(_, item)| (item.raw_name.clone(), item.is_folder())).collect();
+        let names = starport_core::local_names(folder, &names);
+        for ((remote, item), name) in files.into_iter().zip(names) {
+            // Only what would be in the way of something else gets another name.
+            let local = match name == starport_core::local_name(&item.raw_name) {
+                true => folder.join(local_name(&item.raw_name)),
+                false => folder.join(name),
+            };
             let work = Work::Download { remote, kind: item.kind, local, existing };
             transfer.group.add(item.name.clone(), item.is_folder(), work);
         }

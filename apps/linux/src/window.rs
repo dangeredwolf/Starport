@@ -1118,7 +1118,13 @@ impl Window {
             #[strong(rename_to = window)]
             self,
             async move {
-                if !questions::confirm(&window, &title, "", &text!("_Remove")).await {
+                let detail = match window.ui.app.has_leftovers(&server) {
+                    true => text!(
+                        "Some changes in its drive haven't been uploaded. They stay on this computer until you add the server again."
+                    ),
+                    false => String::new(),
+                };
+                if !questions::confirm(&window, &title, &detail, &text!("_Remove")).await {
                     return;
                 }
                 if let Err(error) = window.ui.app.remove_server(server.id) {

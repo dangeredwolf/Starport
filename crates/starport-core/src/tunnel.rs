@@ -601,8 +601,13 @@ impl Shared {
         let connection = tokio::time::timeout(PATIENCE, there).await.ok().flatten();
         let connection = connection
             .ok_or_else(|| Error::lost(text!("{name} is not connected", name = self.name)))?;
+        // Goes on if it takes too long, as the server may still open it. Nobody would close that otherwise.
+        let opening = tokio::spawn({
+            let (connection, host) = (connection.clone(), host.to_owned());
+            async move { connection.open_direct(&host, port).await }
+        });
         let opened = deadline(STEP, text_later!("connecting"), async {
-            let opened = connection.open_direct(host, port).await;
+            let opened = opening.await.map_err(|error| Error::lost(error.to_string()))?;
             opened.map_err(|error| route::unopened(&self.name, host, port, error))
         })
         .await;

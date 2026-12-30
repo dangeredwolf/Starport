@@ -95,15 +95,20 @@ final class Browser {
 
     private func isUnused(_ elevated: Connection) -> Bool {
         elevated.session.idleSeconds() >= Self.sudoLimit
-            && !app.transfers.active.contains { $0.connection === elevated || $0.source === elevated }
+            && !app.transfers.active.contains { $0.involves(elevated) }
     }
 
-    func exitSudo(reload: Bool = true) {
+    /// Transfers cannot be resumed, so if the user only goes elsewhere, they get to finish.
+    func exitSudo(reload: Bool = true, stopsTransfers: Bool = true) {
         guard let elevated = connection, let ordinary = elevated.ordinary else { return }
         sudoWatch?.cancel()
         task?.cancel()
-        app.transfers.cancelDirect(on: elevated)
-        elevated.close()
+        if stopsTransfers {
+            app.transfers.cancelDirect(on: elevated)
+            elevated.close()
+        } else {
+            app.transfers.closeWhenUnused(elevated)
+        }
         connection = ordinary
         if reload { load(select: nil) }
     }
@@ -166,12 +171,14 @@ final class Browser {
         self.location = location
         do {
             let ordinary = try app.connections.open(location.server)
+            // If its address was changed, that has closed what was shown here, and with it where we are.
+            self.location = location
             if connection?.ordinary !== ordinary {
-                exitSudo(reload: false)
+                exitSudo(reload: false, stopsTransfers: false)
                 connection = ordinary
             }
         } catch {
-            exitSudo(reload: false)
+            exitSudo(reload: false, stopsTransfers: false)
             connection = nil
             fail(error)
             return

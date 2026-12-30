@@ -346,7 +346,7 @@ async fn save(
             {
                 let _mem = mem_budget.acquire_many(budget_kib(size)).await.expect("never closed");
                 let data = retry_bulk(session, &tally.files_done, || {
-                    bulk.read_small(&job.source, job.metadata.size)
+                    super::bulk::read_exact_small(bulk, &job.source, size)
                 })
                 .await;
                 match data {

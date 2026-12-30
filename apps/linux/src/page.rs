@@ -184,7 +184,7 @@ impl Page {
     pub fn dispose(&self) {
         self.abandon();
         if let Some(connection) = self.connection.take() {
-            connection.end_sudo();
+            connection.leave_sudo();
         }
         self.files.dispose();
     }
@@ -343,7 +343,7 @@ impl Page {
         let Some(current) = self.connection.borrow().clone() else { return };
         let Some(ordinary) = current.sudo() else { return };
         self.connection.replace(Some(ordinary.clone()));
-        current.end_sudo();
+        current.leave_sudo();
         if let Some(window) = self.window() {
             window.end_search(self);
         }
@@ -453,13 +453,13 @@ impl Page {
                     .and_then(|c| c.sudo())
                     .is_some_and(|ordinary| Arc::ptr_eq(ordinary, &connection));
                 if !keep && let Some(old) = self.connection.replace(Some(connection)) {
-                    old.end_sudo();
+                    old.leave_sudo();
                 }
                 self.load(false, select);
             }
             Err(error) => {
                 if let Some(old) = self.connection.take() {
-                    old.end_sudo();
+                    old.leave_sudo();
                 }
                 self.fail(error);
             }

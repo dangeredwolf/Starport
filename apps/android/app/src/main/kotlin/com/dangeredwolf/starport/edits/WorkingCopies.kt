@@ -225,7 +225,7 @@ class WorkingCopies(private val app: AppModel) {
         if (connection.isElevated) copy.mayUseSudo = true
         copy.access.withLock {
             copy.update { copy(used = System.currentTimeMillis()) }
-            if (copy.isChanged || copy.writers > 0) return@withContext copy
+            if (copy.isInUse(null)) return@withContext copy
             val version = copy.record.version
             if (copy.content.exists() && version != null && copy.record.diversion == null) {
                 val current = try {
@@ -450,7 +450,7 @@ class WorkingCopies(private val app: AppModel) {
                 if (!isConflict || ++tries > 3) throw error
                 // If somebody deleted it, there is nothing to lose by bringing it back.
                 if (session.versionIfAny(ServerPath(path)) != null) return session.storeCopy(local, path).run()
-                expected = null
+                if (copy.record.run { diversion ?: this.path } == ServerPath(path)) expected = null
             }
         }
     }
@@ -545,7 +545,10 @@ class WorkingCopies(private val app: AppModel) {
                 }
                 // What was deleted is the file that has replaced it.
                 is Change.Gone -> if (!copy.record.isReplaced && change.removesFile(copy.record.path)) {
-                    drop(copy)
+                    // A move only transferred the server's version. Keep pending or open
+                    // edits separate from any new file created at the old path.
+                    if (copy.isInUse(null)) copy.update { copy(isReplaced = true) }
+                    else drop(copy)
                     publish()
                 }
                 is Change.Folder -> {}
@@ -557,7 +560,7 @@ class WorkingCopies(private val app: AppModel) {
     private fun prune() {
         val now = System.currentTimeMillis()
         var size = 0L
-        for (copy in all().filter { it.writers == 0 && !it.isChanged }.sortedByDescending { it.record.used }) {
+        for (copy in all().filter { !it.isInUse(null) }.sortedByDescending { it.record.used }) {
             size += copy.content.length()
             if (now - copy.record.used > MAXIMUM_AGE || size > MAXIMUM_SIZE) drop(copy)
         }

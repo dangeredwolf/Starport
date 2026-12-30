@@ -226,7 +226,9 @@ public sealed partial class Sidebar : UserControl
     private async void Remove(SidebarItem item)
     {
         var answer = await window.Dialogs.Show(dialog => QuestionDialog.Show(
-            new(Say($"Remove “{item.Title}” from the sidebar?"))
+            new(Say($"Remove “{item.Title}” from the sidebar?"), app.Drives.HasLeftovers(item.Server)
+                ? Say("Some changes in its drive haven't been uploaded. They stay on this computer until you add the server again.")
+                : "")
             {
                 Choices = [new(Say("Remove"))],
             }, dialog, default), Answer.Cancelled, default);

@@ -176,15 +176,15 @@ pub async fn run(arguments: Arguments, sites: [Site; 2], jump: Option<&str>) -> 
     let plan = shown(&meter, compared, compare(sites.clone(), &pair, &options, &meter)).await?;
     for (end, site) in [End::First, End::Second].into_iter().zip(&sites) {
         if plan.is_missing(end) {
-            println!("{} create {site}", arrow(end));
+            println!("{} create {}", arrow(end), crate::visible(site));
         }
     }
     for step in plan.steps() {
-        println!("{}", described(step));
+        println!("{}", crate::visible(described(step)));
     }
     for note in &plan.notes {
         let name = note.name();
-        eprintln!("left alone: {name}: {}", explained(&note.why));
+        eprintln!("left alone: {}: {}", crate::visible(name), crate::visible(explained(&note.why)));
     }
     println!("{}", summary(&plan));
     if arguments.dry_run {
@@ -199,7 +199,7 @@ pub async fn run(arguments: Arguments, sites: [Site; 2], jump: Option<&str>) -> 
         }
     } else if !plan.is_empty() {
         if let Some(warning) = is_drastic {
-            eprintln!("Careful: {warning}.");
+            eprintln!("Careful: {}.", crate::visible(warning));
         }
         eprint!("Go ahead? [y]es, [N]o: ");
         if !matches!(answer().await.as_str(), "y" | "yes") {

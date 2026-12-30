@@ -36,6 +36,9 @@ final class ServerSync {
         var account: String?
         /// Where `CloudSync` has left off.
         var engine: Data?
+        /// A full fetch only delivers records that still exist. If interrupted, replay
+        /// changes from the last incremental fetch first to pick up any deletions.
+        var beforeRefetch: Data?
 
         /// To be raised with everything new that is saved about a server. Older versions have left that out of
         /// what they have got, and iCloud does not send it again on its own.
@@ -85,7 +88,11 @@ final class ServerSync {
             change {
                 $0.format = State.latestFormat
                 $0.isIncomplete = false
-                if $0.engine == nil || $0.refetch == .running {
+                if $0.refetch == .running, let previous = $0.beforeRefetch {
+                    $0.engine = previous
+                    $0.beforeRefetch = nil
+                    $0.refetch = .due
+                } else if $0.engine == nil || $0.refetch == .running {
                     $0.refetch = .running
                     $0.engine = nil
                 } else {
@@ -122,6 +129,7 @@ final class ServerSync {
         guard !needsSaving, let refetch = state.refetch else { return false }
         change {
             $0.refetch = refetch == .due ? .running : nil
+            $0.beforeRefetch = refetch == .due ? $0.engine : nil
             if refetch == .due { $0.engine = nil }
         }
         return refetch == .due
@@ -251,7 +259,9 @@ nonisolated private extension ServerSync.Entry {
 
 nonisolated private extension SyncedServer {
     init?(content: Data) {
-        guard let server = try? JSONDecoder().decode(Self.self, from: content) else { return nil }
+        guard let server = try? JSONDecoder().decode(Self.self, from: content),
+            (server.format ?? 0) <= ServerSync.State.latestFormat
+        else { return nil }
         self = server
     }
 }

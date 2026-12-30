@@ -110,7 +110,7 @@ extension Edit {
         case .export: export(from: window)
         case .discard:
             guard case .conflict(theirs: .some) = state else {
-                center?.remove(self, discardingChanges: true)
+                center?.remove(self, discardingChanges: true, in: window)
                 return
             }
             attempt(in: window, failure: String(localized: "Couldn't get their version of “\(name)”")) { [self] in

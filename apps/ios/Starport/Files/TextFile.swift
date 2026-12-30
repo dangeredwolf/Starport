@@ -44,7 +44,9 @@ nonisolated struct TextFile: Codable, Equatable, Sendable {
 
     /// `nil` if there is something in it that the encoding of the file has no room for.
     var data: Data? {
-        let text = hasReturns ? text.replacingOccurrences(of: "\n", with: "\r\n") : text
+        let text = hasReturns
+            ? text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\n", with: "\r\n")
+            : text
         return text.data(using: String.Encoding(rawValue: encoding)).map { mark + $0 }
     }
 

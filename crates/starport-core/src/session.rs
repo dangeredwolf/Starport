@@ -53,6 +53,8 @@ pub struct Session {
     data: Purpose,
     /// Whether the user may be asked for the password of a vault.
     asks: bool,
+    /// Set while a file is written to under its real name, see [`Session::is_overwriting`].
+    overwrites: Arc<AtomicBool>,
 }
 
 struct Shared {
@@ -250,24 +252,40 @@ impl Session {
             }),
             data,
             asks: true,
+            overwrites: Arc::default(),
         }
     }
 
     /// The same session, for uploads and downloads that somebody is waiting for. They do not queue
     /// up behind ordinary ones.
     pub fn for_edits(&self) -> Self {
-        Self { shared: self.shared.clone(), data: Purpose::Edits, ..*self }
+        Self { data: Purpose::Edits, ..self.clone() }
     }
 
     /// The same session, for what other apps read and write as if it were on this computer.
     pub fn for_drive(&self) -> Self {
-        Self { shared: self.shared.clone(), data: Purpose::Drive, asks: false }
+        Self {
+            shared: self.shared.clone(),
+            data: Purpose::Drive,
+            asks: false,
+            overwrites: Arc::default(),
+        }
     }
 
     /// The same session, for what nobody has asked for. Locked vaults stay locked. That also goes for
     /// [`for_drive`](Self::for_drive), as any app that looks around would lead to a question.
     pub fn without_asking(&self) -> Self {
-        Self { shared: self.shared.clone(), asks: false, ..*self }
+        Self { asks: false, ..self.clone() }
+    }
+
+    /// Whether an upload through this very session has begun to overwrite a file in place, as the server
+    /// does not allow anything better. Stopping it now would leave half a file.
+    pub fn is_overwriting(&self) -> bool {
+        self.overwrites.load(SeqCst)
+    }
+
+    pub(crate) fn overwrites(&self) {
+        self.overwrites.store(true, SeqCst);
     }
 
     pub(crate) fn is_for_drive(&self) -> bool {

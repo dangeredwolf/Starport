@@ -481,6 +481,12 @@ impl FtpClient {
         password: &str,
         pipeline_password: bool,
     ) -> Result<bool, FtpError> {
+        if user.contains(['\r', '\n', '\0']) || password.contains(['\r', '\n', '\0']) {
+            return Err(FtpError::ConnectionError(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid character in FTP credentials",
+            )));
+        }
         let mut cc = self.lock_control().await?;
         if pipeline_password && (self.vsftpd || self.pure_ftpd) {
             let mut cmd = Vec::with_capacity(12 + user.len() + password.len());
@@ -769,8 +775,8 @@ impl FtpClient {
         if let Some(offset) = restart {
             cc.command(format!("REST {offset}").as_bytes(), &[350]).await?;
         }
-        let peer_ip = match &self.detour {
-            None => Some(cc.reader.get_ref().peer_addr().map_err(FtpError::ConnectionError)?.ip()),
+        let peer = match &self.detour {
+            None => Some(cc.reader.get_ref().peer_addr().map_err(FtpError::ConnectionError)?),
             Some(_) => None,
         };
         let timed_out = |_| FtpError::ConnectionError(io::ErrorKind::TimedOut.into());
@@ -782,9 +788,10 @@ impl FtpClient {
         // receiving its 150/125 reply. Never pass file bytes until both have succeeded.
         let connect_and_secure = async {
             // Behind NAT, servers often announce an internal address; always dial the control peer.
-            let socket = match (detour, peer_ip) {
-                (None, Some(ip)) => {
-                    let connecting = TcpStream::connect(SocketAddr::new(ip, port));
+            let socket = match (detour, peer) {
+                (None, Some(mut address)) => {
+                    address.set_port(port);
+                    let connecting = TcpStream::connect(address);
                     let connected = tokio::time::timeout(connect_timeout, connecting).await;
                     let tcp = connected.map_err(timed_out)?.map_err(FtpError::ConnectionError)?;
                     let _ = tcp.set_nodelay(true);

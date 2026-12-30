@@ -16,6 +16,19 @@ pub enum EntryKind {
     Other,
 }
 
+/// Drops dates that no calendar has. Some servers send them, and the apps have no way to represent them.
+pub(crate) fn plausible(date: Option<SystemTime>) -> Option<SystemTime> {
+    /// From the first of January of the year 1, and until the end of the year 9999.
+    const RANGE: std::ops::Range<i64> = -62_135_596_800..253_402_300_800;
+    date.filter(|date| {
+        let seconds = match date.duration_since(SystemTime::UNIX_EPOCH) {
+            Ok(after) => i64::try_from(after.as_secs()),
+            Err(error) => i64::try_from(error.duration().as_secs()).map(|before| -before - 1),
+        };
+        seconds.is_ok_and(|seconds| RANGE.contains(&seconds))
+    })
+}
+
 /// How many bytes fit where a folder is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Space {
@@ -196,6 +209,17 @@ impl FromStr for Fingerprint {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dates_that_no_calendar_has_are_left_out() {
+        let at = |seconds| SystemTime::UNIX_EPOCH + Duration::from_secs(seconds);
+        for date in [at(0), at(1_700_000_000), at(0) - Duration::from_secs(60_000_000_000)] {
+            assert_eq!(plausible(Some(date)), Some(date));
+        }
+        for date in [at(253_402_300_800), at(1 << 60), at(0) - Duration::from_secs(1 << 60)] {
+            assert_eq!(plausible(Some(date)), None);
+        }
+    }
 
     #[test]
     fn rounded_dates_are_compared_with_each_other() {

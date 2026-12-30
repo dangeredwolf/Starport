@@ -22,6 +22,9 @@ internal sealed partial class Updates
     /// <summary>What the installer has to be told to replace this app, and not one installed the other way.</summary>
     private static readonly string? scope =
         IsInstalledIn(RegistryHive.CurrentUser) ? "/CURRENTUSER" : IsInstalledIn(RegistryHive.LocalMachine) ? "/ALLUSERS" : null;
+    private static readonly Version version = Assembly.GetExecutingAssembly().GetName().Version!;
+    /// <summary>What WinSparkle calls <c>WINSPARKLE_RETURN_ERROR</c>. It tells the user.</summary>
+    private const int failed = -1;
     private static Updates? current;
 
     private readonly SynchronizationContext context = SynchronizationContext.Current!;
@@ -40,7 +43,7 @@ internal sealed partial class Updates
         (this.mayExit, this.exit) = (mayExit, exit);
         current = this;
         win_sparkle_set_registry_path(settings);
-        win_sparkle_set_app_details("Starport", "Starport", Assembly.GetExecutingAssembly().GetName().Version!.ToString(3));
+        win_sparkle_set_app_details("Starport", "Starport", version.ToString(3));
         win_sparkle_set_appcast_url(feed);
         // Without a key it would install anything.
         if (win_sparkle_set_eddsa_public_key(key) == 0) throw new InvalidOperationException("The key for updates is not valid.");
@@ -139,7 +142,14 @@ internal sealed partial class Updates
     [UnmanagedCallersOnly]
     private static unsafe int TakeInstaller(char* path)
     {
-        current!.installer = new(path);
+        var file = new string(path);
+        // Only the installer itself is signed, and not what the feed says about it.
+        if (!Installers.IsNewer(file, version))
+        {
+            Trace.TraceError($"What was downloaded as an update is not newer than {version}");
+            return failed;
+        }
+        current!.installer = file;
         return 1;
     }
 

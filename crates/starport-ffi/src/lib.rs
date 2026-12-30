@@ -214,6 +214,22 @@ pub fn local_name(name: Vec<u8>) -> String {
     starport_core::local_name(&name)
 }
 
+/// What a server calls something in a folder.
+#[derive(uniffi::Record)]
+pub struct RemoteName {
+    pub name: Vec<u8>,
+    /// Object storage can have both a file and a folder of the same name.
+    pub is_folder: bool,
+}
+
+/// What to call several things from one folder that are saved to `folder` on this computer, in the same
+/// order. Names that differ on the server may be the same here, and one would replace the other.
+#[uniffi::export]
+pub fn local_names(folder: String, items: Vec<RemoteName>) -> Vec<String> {
+    let items: Vec<_> = items.into_iter().map(|item| (item.name, item.is_folder)).collect();
+    starport_core::local_names(folder.as_ref(), &items)
+}
+
 /// One row of a folder listing, with everything about it that needs to be worked out.
 #[derive(uniffi::Record)]
 pub struct Entry {

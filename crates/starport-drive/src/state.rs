@@ -644,13 +644,19 @@ impl State {
     }
 
     /// The same for something on the server.
-    pub fn route_to(&self, target: &RemotePath) -> Vec<Vec<u8>> {
+    pub fn route_to(&self, target: &RemotePath) -> Option<Vec<Vec<u8>>> {
+        // Only the drive may supply parent steps. A server's answer must never let
+        // the kernel walk out of the mount, even when it starts with our root.
+        if !target.as_bytes().starts_with(b"/") || target.as_bytes().contains(&0) {
+            return None;
+        }
+        let target = target.normalized();
         if target.is_inside(&self.root) {
-            return steps_below(target, &self.root);
+            return Some(steps_below(&target, &self.root));
         }
         let mut route = vec![names::OUTSIDE.to_vec()];
-        route.extend(steps_below(target, &"/".into()));
-        route
+        route.extend(steps_below(&target, &"/".into()));
+        Some(route)
     }
 }
 
@@ -760,12 +766,16 @@ mod tests {
     fn links_find_their_way() {
         let state = state(&[]);
         let route = |path: &str| {
-            let names = state.route_to(&path.into());
+            let names = state.route_to(&path.into()).unwrap();
             String::from_utf8(names.join(&b'/')).unwrap()
         };
         assert_eq!(route("/home/a/b"), "a/b");
         assert_eq!(route("/etc/hosts"), ".server/etc/hosts");
         assert_eq!(route("/home2"), ".server/home2");
         assert_eq!(route("/home"), "");
+        assert_eq!(route("/home/../../../../../.zshrc"), ".server/.zshrc");
+        assert_eq!(route("/home/dir/../a"), "a");
+        assert_eq!(state.route_to(&"../a".into()), None);
+        assert_eq!(state.route_to(&"/home/..\0/a".into()), None);
     }
 }

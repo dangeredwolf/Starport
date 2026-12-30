@@ -480,6 +480,36 @@ impl Shared {
         }
     }
 
+    /// Whether a refusal may mean that the server does not know conditions. Once it has shown that it
+    /// does, there is no reason to do without.
+    pub fn may_lack_conditions(&self, refusal: &Refusal) -> bool {
+        /// All of these come with the same status, but are about something else.
+        const UNRELATED: [&str; 16] = [
+            "BadDigest",
+            "EntityTooLarge",
+            "EntityTooSmall",
+            "ExpiredToken",
+            "IncompleteBody",
+            "InvalidBucketName",
+            "InvalidDigest",
+            "InvalidPart",
+            "InvalidPartOrder",
+            "InvalidStorageClass",
+            "InvalidToken",
+            "KeyTooLongError",
+            "MalformedXML",
+            "RequestTimeout",
+            "TokenRefreshRequired",
+            "XAmzContentSHA256Mismatch",
+        ];
+        !self.conditions_verified()
+            && match refusal.status {
+                Some(StatusCode::NOT_IMPLEMENTED) => true,
+                Some(StatusCode::BAD_REQUEST) => !UNRELATED.contains(&refusal.code.as_str()),
+                _ => false,
+            }
+    }
+
     pub fn try_begin_condition_probe(&self) -> bool {
         !self.probing_conditions.swap(true, Relaxed)
     }

@@ -153,10 +153,19 @@ impl Authenticator {
 
     /// What secrets for this host are saved under.
     pub(crate) fn place(&self, host: &str) -> String {
-        match self.behind.last() {
-            Some(jump) => format!("{host} via {}", jump.host.host),
-            None => host.to_owned(),
+        if self.behind.is_empty() {
+            return host.to_owned();
         }
+        // Never fall back to the old last-hop key. It may belong to a different route.
+        let route: Vec<_> = self
+            .behind
+            .iter()
+            .map(|hop| {
+                let jump = &hop.host;
+                (&jump.host, jump.port, &jump.user)
+            })
+            .collect();
+        format!("{host} via {}", serde_json::to_string(&route).unwrap())
     }
 
     /// Sudo uses the existing login. Do not announce a new login or commit pending SSH secrets.
@@ -616,8 +625,15 @@ mod tests {
             lock(&stub.saved)[&SecretPurpose::Password { user, host, port, scheme }].clone()
         };
         assert_eq!(secret("example.org", 22, Scheme::Sftp), "one");
-        assert_eq!(secret("example.org via gate", 22, Scheme::Sftp), "two");
-        assert_eq!(secret("example.org via bastion", 445, Scheme::Smb), "three");
+        assert_eq!(secret(r#"example.org via [["gate",null,null]]"#, 22, Scheme::Sftp), "two");
+        assert_eq!(
+            secret(
+                r#"example.org via [["gate",null,null],["bastion",null,null]]"#,
+                445,
+                Scheme::Smb
+            ),
+            "three"
+        );
 
         // The same host is not enough to be the same server.
         stub.log();

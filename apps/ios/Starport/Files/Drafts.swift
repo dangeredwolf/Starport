@@ -49,3 +49,55 @@ final class Drafts {
         try? FileManager.default.removeItem(at: file(for: path, on: server))
     }
 }
+
+extension Drafts {
+    /// Quick Look can annotate large files. Keep a file-system copy and publish the
+    /// reference to it only once the copy is complete.
+    struct Annotation: Codable {
+        let server: SavedServer
+        let path: Data
+        let version: String?
+        let id: UUID
+    }
+
+    private func annotationRecord(_ path: RemotePath, on server: SavedServer) -> URL {
+        file(for: path, on: server).appendingPathExtension("annotation")
+    }
+
+    func annotation(for path: RemotePath, on server: SavedServer) throws -> Annotation? {
+        let record = annotationRecord(path, on: server)
+        do {
+            let draft = try JSONDecoder().decode(Annotation.self, from: Data(contentsOf: record))
+            guard draft.path == path.bytes, draft.server.isSameConnection(as: server) else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            return draft
+        } catch CocoaError.fileReadNoSuchFile { return nil }
+    }
+
+    func contents(of draft: Annotation) -> URL { folder.appending(path: draft.id.uuidString) }
+
+    func keepAnnotations(_ remote: RemoteFile) throws {
+        let old = try annotation(for: remote.path, on: remote.server)
+        let draft = Annotation(server: remote.server, path: remote.path.bytes, version: remote.version, id: UUID())
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try AppContext.excludeFromBackup(folder)
+        let copy = contents(of: draft)
+        do {
+            try FileManager.default.copyItem(at: remote.local, to: copy)
+            try JSONEncoder().encode(draft).write(
+                to: annotationRecord(remote.path, on: remote.server),
+                options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch {
+            try? FileManager.default.removeItem(at: copy)
+            throw error
+        }
+        if let old { try? FileManager.default.removeItem(at: contents(of: old)) }
+    }
+
+    func removeAnnotations(for path: RemotePath, on server: SavedServer) throws {
+        guard let draft = try annotation(for: path, on: server) else { return }
+        try FileManager.default.removeItem(at: annotationRecord(path, on: server))
+        try? FileManager.default.removeItem(at: contents(of: draft))
+    }
+}

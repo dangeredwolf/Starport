@@ -123,6 +123,35 @@ extension AppTests {
             }
         }
 
+        @Test func aDismissedViewerKeepsAnnotationsUntilExplicitlyDiscarded() async throws {
+            let app = try await TestApp(TestServer())
+            let path = RemotePath("/notes.pdf")
+            let file = try RemoteFile(path, named: "notes.pdf", on: app.saved, app: app.context)
+            file.resume(from: "original")
+            let viewer = FileViewerController(file)
+            let item = viewer.previewController(viewer, previewItemAt: 0)
+            let changes = Data("signed".utf8)
+            try changes.write(to: file.local)
+            viewer.previewController(viewer, didUpdateContentsOf: item)
+            await file.savingAnnotations?.value
+
+            let reopened = try RemoteFile(path, named: "notes.pdf", on: app.saved, app: app.context)
+            let pending = try #require(try reopened.annotations.annotation(for: path, on: app.saved))
+            try reopened.restore(pending)
+            #expect(try Data(contentsOf: reopened.local) == changes)
+            #expect(reopened.version == "original")
+            #expect(try await !FileViewerController.recover(reopened, from: UIViewController()))
+            #expect(try reopened.annotations.annotation(for: path, on: app.saved) != nil)
+            try reopened.annotations.removeAnnotations(for: path, on: app.saved)
+            #expect(try reopened.annotations.annotation(for: path, on: app.saved) == nil)
+        }
+
+        @Test func pastedWindowsLineEndingsAreNotDoubled() {
+            var file = TextFile(Data("one\r\n".utf8))
+            file.text += "two\r\nthree\n"
+            #expect(file.data == Data("one\r\ntwo\r\nthree\r\n".utf8))
+        }
+
         @Test func newTextFilesOpenRightAway() async throws {
             let server = try TestServer()
             let app = try await TestApp(server)

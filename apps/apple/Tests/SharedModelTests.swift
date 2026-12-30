@@ -496,6 +496,30 @@ extension AppTests {
             #expect(elsewhere !== connection)
         }
 
+        /// Most Macs cannot have both side by side.
+        @Test func downloadsDoNotReplaceEachOther() async throws {
+            let app = try await TestApp.start(["one": "first", "two": "second"])
+            let connection = try app.context.connections.open(app.saved)
+            defer { app.context.connections.close(connection) }
+            func item(_ name: String) -> FileItem {
+                FileItem(Entry(
+                    name: Data(name.utf8), text: name, extension: "md", kind: .file, size: nil, modified: nil,
+                    mode: nil, permissions: nil))
+            }
+            let folder = RemotePath(app.server.files.path)
+            let target = app.server.root.appending(path: "target")
+            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+            let transfer = app.context.transfers.download(
+                [
+                    (folder.child(name: Data("one".utf8)), item("README.md")),
+                    (folder.child(name: Data("two".utf8)), item("readme.md")),
+                ], from: connection, to: target, existing: .replace)
+            try await eventually("it is over") { transfer.isOver }
+            #expect(transfer.problems.isEmpty)
+            #expect(try String(contentsOf: target.appending(path: "README.md"), encoding: .utf8) == "first")
+            #expect(try String(contentsOf: target.appending(path: "readme 2.md"), encoding: .utf8) == "second")
+        }
+
         @Test func filesGoFromOneServerToAnother() async throws {
             let app = try await TestApp.start(["here/a.txt": "one", "here/site/b.txt": "two", "there/x": ""])
             let (here, there) = (

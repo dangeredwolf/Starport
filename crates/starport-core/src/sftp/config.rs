@@ -299,6 +299,8 @@ pub struct Settings {
     pub user_known_hosts: Vec<PathBuf>,
     pub global_known_hosts: Vec<PathBuf>,
     pub hash_known_hosts: bool,
+    /// Hosts that are not known yet are refused instead of asking about them.
+    pub refuses_unknown_hosts: bool,
     /// Whether to also record the other keys of hosts that are known, as they announce them.
     pub update_host_keys: bool,
     pub host_key_alias: Option<String>,
@@ -401,6 +403,7 @@ fn own_settings(target: &SshTarget, own: &OwnFiles) -> Result<Settings> {
         user_known_hosts: vec![own.known_hosts.clone()],
         global_known_hosts: vec![],
         hash_known_hosts: false,
+        refuses_unknown_hosts: false,
         update_host_keys: true,
         host_key_alias: None,
     })
@@ -614,6 +617,7 @@ fn parse(
         user_known_hosts: list("userknownhostsfile", &["~/.ssh/known_hosts"]),
         global_known_hosts: list("globalknownhostsfile", &["/etc/ssh/ssh_known_hosts"]),
         hash_known_hosts: get("hashknownhosts") == Some("yes"),
+        refuses_unknown_hosts: matches!(get("stricthostkeychecking"), Some("true" | "yes")),
         // There is nobody to answer if it says `ask`.
         update_host_keys: match get("updatehostkeys") {
             Some(value) => matches!(value, "true" | "yes"),
@@ -646,14 +650,8 @@ fn private(path: String) -> PathBuf {
     }
 }
 
-#[cfg(not(windows))]
-fn split(paths: &str) -> Vec<String> {
-    paths.split_ascii_whitespace().map(str::to_owned).collect()
-}
-
 /// `ssh` does not quote what it prints, and on Windows the names of users, and so of their
 /// folders, often have spaces in them. So this goes by what paths start with.
-#[cfg(windows)]
 fn split(paths: &str) -> Vec<String> {
     let is_start = |word: &str| {
         word.starts_with(['~', '%', '/', '\\'])
@@ -676,6 +674,14 @@ fn split(paths: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn known_hosts_paths_with_spaces() {
+        assert_eq!(
+            split("/Users/A B/known hosts ~/.ssh/other"),
+            ["/Users/A B/known hosts", "~/.ssh/other"]
+        );
+    }
 
     #[cfg(windows)]
     #[test]

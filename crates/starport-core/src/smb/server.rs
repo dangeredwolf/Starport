@@ -109,6 +109,12 @@ impl Server {
         }
     }
 
+    /// Links of a distributed file system look like ordinary folders, but lead to the top of another
+    /// share, which nobody meant to empty.
+    async fn check_removable(&self, path: &RemotePath) -> Result<()> {
+        self.inside(path, NOT_DELETED).await.map(drop)
+    }
+
     async fn answers(&self) -> bool {
         self.ping().await.is_ok()
     }
@@ -425,6 +431,12 @@ impl Server {
     async fn write_small(&self, path: &RemotePath, data: &[u8], onto: Onto) -> Result<bool> {
         let mut place = self.inside(path, NOT_REPLACED).await?;
         let Place { connection, share, path: inner } = &mut place;
+        let checked = |written: u64| {
+            if written != data.len() as u64 {
+                return Err(Error::new(ErrorKind::Server, text!("{path}: incomplete write")));
+            }
+            Ok(true)
+        };
         if onto != Onto::FreshFolder {
             match share.write_file_compound_exclusive(connection, inner, data).await {
                 Err(error) if error.kind() == Reason::AlreadyExists => {
@@ -433,7 +445,7 @@ impl Server {
                     }
                 }
                 result => {
-                    return result.map(|_| true).map_err(|error| translate(path, &error));
+                    return result.map_err(|error| translate(path, &error)).and_then(checked);
                 }
             }
             let info = share.stat(connection, inner).await;
@@ -450,7 +462,7 @@ impl Server {
             {
                 Ok(false)
             }
-            result => result.map(|_| true).map_err(|error| translate(path, &error)),
+            result => result.map_err(|error| translate(path, &error)).and_then(checked),
         }
     }
 
@@ -528,10 +540,7 @@ impl Remote for SmbRemote {
     }
 
     async fn check_removable(&mut self, path: &RemotePath) -> Result<()> {
-        match split(path)? {
-            Some((_, rest)) if !rest.is_empty() => Ok(()),
-            _ => Err(not_for_shares(path, NOT_DELETED)),
-        }
+        self.0.check_removable(path).await
     }
 
     async fn rename(&mut self, from: &RemotePath, to: &RemotePath, replace: bool) -> Result<()> {
@@ -655,6 +664,10 @@ impl BulkRemote for Bulk {
         self.run(async |server| server.stat(path).await).await
     }
 
+    async fn check_removable(&self, path: &RemotePath) -> Result<()> {
+        self.run(async |server| server.check_removable(path).await).await
+    }
+
     async fn read_small(&self, path: &RemotePath, size: Option<u64>) -> Result<Vec<u8>> {
         let limit = self.small_file_limit;
         self.run(async |server| server.read_small(path, size, limit).await).await
@@ -698,7 +711,7 @@ fn metadata(is_link: bool, is_dir: bool, size: u64, modified: smb2::pack::FileTi
     };
     Metadata {
         size: (kind == EntryKind::File).then_some(size),
-        modified: modified.to_system_time(),
+        modified: crate::types::plausible(modified.to_system_time()),
         ..Metadata::new(kind)
     }
 }

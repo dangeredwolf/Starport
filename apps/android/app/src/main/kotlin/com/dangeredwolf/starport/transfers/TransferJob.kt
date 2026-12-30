@@ -127,6 +127,6 @@ class TransferService : Service() {
 class StopReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val transfers = context.app.transfers
-        if (transfers.canPauseAny) transfers.pauseAll() else transfers.cancelDirect()
+        if (transfers.active.any { it.canPause }) transfers.pauseAll() else transfers.cancelDirect()
     }
 }

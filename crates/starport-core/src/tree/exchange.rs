@@ -23,7 +23,7 @@ use crate::{
     hash::Hasher,
     remote::temporary_name,
     transfer::{
-        SourceCheck, copy, digest, download_known, download_over, retry, save_small_file,
+        SourceCheck, copy, digest, download_known, download_over, retry, save_new_synced_file,
         upload_version,
     },
 };
@@ -322,7 +322,7 @@ impl Exchange {
                         let (existing, check) =
                             (Existing::Fail, Some(&check_source as &SourceCheck));
                         download_known(
-                            session, path, local, existing, None, known, check, false, None,
+                            session, path, local, existing, None, known, check, true, None,
                             progress,
                         )
                         .await?;
@@ -377,7 +377,7 @@ impl Exchange {
                 }
             }
             (Site::There(session, path), Some(bulk)) => {
-                let read = || bulk.read_small(path, Some(size));
+                let read = || super::bulk::read_exact_small(&**bulk, path, size);
                 match retry_bulk(session, &self.sent, read).await {
                     Ok(data) => {
                         // Nothing else says which version that was.
@@ -399,7 +399,7 @@ impl Exchange {
             (Site::Here(local), _) => {
                 let _disk = self.disk.acquire().await.expect("never closed");
                 let (path, modified) = (local.clone(), known.modified);
-                let save = move || save_small_file(&path, &data, modified, Existing::Fail, false);
+                let save = move || save_new_synced_file(&path, &data, modified);
                 let saved = tokio::task::spawn_blocking(save).await;
                 saved.map_err(|e| Error::new(ErrorKind::LocalIo, e.to_string()))??;
                 Ok(Small::Sent(version, self.stored_here(local).await?))
@@ -696,6 +696,16 @@ mod tests {
         async fn remove_dir(&self, _: &RemotePath) -> Result<()> {
             unreachable!()
         }
+    }
+
+    #[tokio::test]
+    async fn short_bulk_replies_cannot_be_saved_as_complete() {
+        let fake = Fake::new(|_, _| Ok(()));
+        fake.state.lock().unwrap().put("/file", "short", 1000);
+        let bulk = CutOff { fake, has_other: false };
+        let error =
+            crate::tree::bulk::read_exact_small(&bulk, &"/file".into(), 10).await.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::RemoteChanged);
     }
 
     #[tokio::test]

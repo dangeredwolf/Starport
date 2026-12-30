@@ -116,7 +116,7 @@ pub struct Step {
 
 /// The same for names that only differ in case.
 pub(crate) fn folded(key: &[u8]) -> String {
-    String::from_utf8_lossy(key).to_lowercase()
+    starport_core::folded_name(&String::from_utf8_lossy(key))
 }
 
 impl Step {
@@ -366,7 +366,11 @@ impl Comparison<'_> {
                             let is_known = known.is_some_and(|known| {
                                 changes(&self.sites, files.each_ref(), known) == [Some(false); 2]
                             });
-                            if !is_known {
+                            // Size alone can skip a copy, but cannot establish that a later
+                            // edit reached the other side. Keep the baseline for deletions.
+                            let skipped =
+                                self.options.trusts_size && known.is_some() && read.is_none();
+                            if !is_known && !skipped {
                                 let mut known = Known::file(&self.sites, files, self.started);
                                 if read.is_none() && look_same(&files[0], &files[1]) != Some(true) {
                                     // Only the size says so, which not everybody may trust the next time.

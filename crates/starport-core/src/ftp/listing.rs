@@ -197,13 +197,10 @@ fn parse_posix_entry(line: &[u8]) -> Option<Entry> {
     let (year_or_time, rest) = take_token(rest)?;
     let modified = parse_posix_date(month, day, year_or_time)?;
 
-    // One or more spaces separate the date from the file name.
-    let mut name = rest;
-    if !name.first().is_some_and(u8::is_ascii_whitespace) {
+    // Only the first separator belongs to LIST. The filename may start with spaces.
+    let (separator, mut name) = rest.split_first()?;
+    if !separator.is_ascii_whitespace() {
         return None;
-    }
-    while let Some((first, tail)) = name.split_first() {
-        if first.is_ascii_whitespace() { name = tail } else { break }
     }
     if kind == EntryKind::Symlink
         && let Some(pos) = name.windows(4).position(|w| w == b" -> ")
@@ -275,8 +272,8 @@ fn parse_dos(line: &[u8]) -> Option<Entry> {
     let (time_tok, mut rest) = take_token(rest)?;
     let time_str = std::str::from_utf8(time_tok).ok()?;
     let (hm, ampm) = if time_str.len() >= 2
-        && (time_str[time_str.len() - 2..].eq_ignore_ascii_case("AM")
-            || time_str[time_str.len() - 2..].eq_ignore_ascii_case("PM"))
+        && (time_tok[time_tok.len() - 2..].eq_ignore_ascii_case(b"AM")
+            || time_tok[time_tok.len() - 2..].eq_ignore_ascii_case(b"PM"))
     {
         (&time_str[..time_str.len() - 2], &time_str[time_str.len() - 2..])
     } else {
@@ -366,6 +363,13 @@ fn parse_permissions(bytes: &[u8]) -> Option<u32> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn list_names_and_malformed_dates() {
+        let entry =
+            super::parse_posix_entry(b"-rw-r--r-- 1 me me 5 Jan 01 2024  report.txt").unwrap();
+        assert_eq!(entry.name, b" report.txt");
+        assert!(super::parse_dos("01-02-24  € x".as_bytes()).is_none());
+    }
     use super::*;
 
     #[test]

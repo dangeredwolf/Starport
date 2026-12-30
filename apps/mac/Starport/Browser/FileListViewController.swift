@@ -143,6 +143,7 @@ final class FileListViewController: NSViewController {
         // Whatever was saved, it is of use only while searching.
         showLocations(results != nil)
         outline.menu = MainMenu.fileContextMenu()
+        outline.menu?.delegate = self
         outline.headerView?.menu = columnMenu()
 
         let scroll = NSScrollView()
@@ -193,6 +194,7 @@ final class FileListViewController: NSViewController {
     /// Shows a folder, or updates it if it is already shown.
     func show(_ items: [FileItem], in folder: RemotePath, of connection: Connection, select: Data?) async {
         let sorted = await order.sort(items)
+        if root?.path == folder, self.connection === connection { await waitForInteraction() }
         guard !Task.isCancelled else { return }
         let isElsewhere = root?.path != folder
         if isElsewhere || self.connection !== connection {
@@ -261,9 +263,24 @@ final class FileListViewController: NSViewController {
         onChange()
     }
 
+    // Background updates must not commit a partial name or move a different file under a context menu.
+    private var isChoosingCommand = false
+
+    private func waitForInteraction() async {
+        while (hasTypedName || isChoosingCommand), !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
     private var isEditingName: Bool {
         guard let editor = view.window?.firstResponder as? NSTextView else { return false }
         return editor.isFieldEditor && editor.isDescendant(of: outline)
+    }
+
+    /// Whether there is anything to lose. Otherwise, whoever refreshes gets to see what is new.
+    private var hasTypedName: Bool {
+        guard isEditingName, let editor = view.window?.firstResponder as? NSTextView else { return false }
+        return (outline.item(atRow: outline.row(for: editor)) as? FileNode)?.item.name != editor.string
     }
 
     private func rearrange() {
@@ -291,6 +308,7 @@ final class FileListViewController: NSViewController {
             do {
                 let items = try await connection.contents(of: path, fresh: fresh)
                 let sorted = await order.sort(items)
+                await waitForInteraction()
                 guard !Task.isCancelled else { return }
                 loads[id] = nil
                 update(node, with: sorted)
@@ -357,10 +375,12 @@ final class FileListViewController: NSViewController {
         guard self.search === search else { return }
         // Results may come in all the time, which is no reason to end what the user is doing.
         while isEditingName, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+        await waitForInteraction()
         guard self.search === search, !Task.isCancelled else { return }
         searchState = state
         let order = order
         let sorted = await order.sort(state.hits.map { FileItem($0) })
+        await waitForInteraction()
         // Something newer or in another order may have been faster.
         guard self.search === search, order == self.order, searchState?.revision == state.revision, let root else {
             return
@@ -581,7 +601,8 @@ final class FileListViewController: NSViewController {
                         try await edits.open(path, named: name, on: $0, with: app)
                     }
                 } else {
-                    self?.download([node], to: nil)
+                    guard let self, self.connection === connection, node.path == path else { return }
+                    self.download([node], to: nil)
                 }
             }
         }
@@ -996,7 +1017,16 @@ extension FileListViewController: NSOutlineViewDataSource, NSOutlineViewDelegate
         return cell
     }
 
+    func menuWillOpen(_ menu: NSMenu) {
+        if menu === outline.menu { isChoosingCommand = true }
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        if menu === outline.menu { isChoosingCommand = false }
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
+        guard menu !== outline.menu else { return }
         for item in menu.items {
             guard let id = item.representedObject as? String else { continue }
             item.state = outline.tableColumn(withIdentifier: .init(id))?.isHidden == false ? .on : .off

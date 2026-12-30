@@ -58,8 +58,8 @@ pub use transfer::{Expect, FileHash, Progress, download, hash_file, upload};
 pub use tree::{
     CopyLedger, Exchange, Existing, FileProgress, Journal, Ledger, Note, NoteKind, Origin, Part,
     Problem, Sent, Site, Tally, Totals, Trail, Visit, check_apart, copy_entry, download_entry,
-    download_file, download_tree, local_name, move_entry, move_entry_to, remote_name, remove_entry,
-    remove_tree, upload_copy, upload_file, upload_tree, walk,
+    download_file, download_tree, folded_name, local_name, local_names, move_entry, move_entry_to,
+    remote_name, remove_entry, remove_tree, upload_copy, upload_file, upload_tree, walk,
 };
 pub use tunnel::{Forward, ForwardKind, Tunnel, TunnelState, TunnelStatus, join_port};
 pub use types::{Entry, EntryKind, Fingerprint, Metadata, Space};

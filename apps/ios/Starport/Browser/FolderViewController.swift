@@ -237,7 +237,7 @@ final class FolderViewController: UICollectionViewController, Commands {
         guard parent == nil, let elevated = browser.connection, elevated.ordinary != nil else { return }
         // Going back is no reason to leave sudo mode, unless there is nobody left who is in it.
         if !Self.folders(in: trail).contains(where: { $0 !== self && $0.browser.connection === elevated }) {
-            browser.exitSudo(reload: false)
+            browser.exitSudo(reload: false, stopsTransfers: false)
         }
     }
 
@@ -658,7 +658,7 @@ final class FolderViewController: UICollectionViewController, Commands {
         let pin = connection == nil ? nil : folder.map(pinAction)
         var choices: [UIMenuElement] = []
         if browser.connection?.ordinary != nil {
-            choices.append(action("Exit Sudo Mode", "shield.fill") { $0.browser.exitSudo() })
+            choices.append(action("Exit Sudo Mode", "shield.fill") { $0.browser.exitSudo(stopsTransfers: false) })
         } else if browser.connection?.offersSudo == true {
             choices.append(action("Enter Sudo Mode…", "shield") { $0.enterSudo() })
         }
