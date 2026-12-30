@@ -42,7 +42,14 @@ final class CloudSync {
         guard let name = Self.container else { return nil }
         self.list = list
         container = CKContainer(identifier: name)
-        sync = ServerSync(list: list, folder: folder)
+        // Xcode runs and distributed apps share a local server list, but CloudKit's
+        // change tokens and record versions belong to one database only.
+        #if DEBUG
+        let environment = ServerSync.Environment.development
+        #else
+        let environment = ServerSync.Environment.production
+        #endif
+        sync = ServerSync(list: list, folder: folder, environment: environment)
         observers.observe(Preferences.didChange) { [weak self] _ in self?.update() }
         observers.observe(ServerList.didChange, from: list) { [weak self] _ in self?.send() }
         observers.observe(activation) { [weak self] _ in self?.activated() }

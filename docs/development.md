@@ -60,7 +60,8 @@ next time is like the first: keeping both the same deletes nothing, and files th
   or `STARPORT_LOG=debug` for logging. GNOME notifications need the installed desktop file.
 - **Windows** uses `%LOCALAPPDATA%\Starport` and Credential Manager. The app accepts server URLs,
   `--support-folder`, and `--ssh-config`.
-- **Apple** apps keep `Sync.json` next to the servers, with what [iCloud](../apps/apple/Shared/Sync/CloudSync.swift)
+- **Apple** apps keep separate sync state next to the servers in `Sync-Development.json` for Debug and
+  `Sync.json` for distribution builds. Each file records what [iCloud](../apps/apple/Shared/Sync/CloudSync.swift)
   had the last time. [ServerSync](../apps/apple/Shared/Sync/ServerSync.swift) compares the list with it to find
   changes, and can be tested without an account.
 - **Apple** apps use Keychain. On iOS, the app and extensions share data through an app group.

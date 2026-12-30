@@ -71,9 +71,16 @@ final class ServerSync {
     /// would look like the user has removed it. Whatever was received since has to come again.
     private(set) var needsSaving = false
 
-    init(list: ServerList, folder: URL) {
+    enum Environment {
+        case development, production
+
+        // Keep existing release users' change tokens and pending uploads.
+        var filename: String { self == .development ? "Sync-Development.json" : "Sync.json" }
+    }
+
+    init(list: ServerList, folder: URL, environment: Environment = .production) {
         self.list = list
-        file = StoredFile(folder.appending(path: "Sync.json"))
+        file = StoredFile(folder.appending(path: environment.filename))
         state = file.load(State.self) ?? State()
     }
 
@@ -379,9 +386,13 @@ private struct Arrivals {
         return runs.max { $0.count < $1.count } ?? []
     }
 
-    /// Puts the list into the order that the positions say. Those that iCloud does not know yet come last.
+    /// Follow the shared order when devices disagree. Otherwise keep gaps for local servers on first sync.
     mutating func arrange() {
-        let sorted = places.filter { $0.position != nil }.sorted { $0.isAbove($1) }
+        let positioned = places.filter { $0.position != nil }
+        let sorted = positioned.sorted { $0.isAbove($1) }
+        // A partial first fetch may already match our list. pending() will assign positions
+        // to the remaining servers in place once the whole fetch has finished.
+        if !state.isMerged, positioned.map(\.id) == sorted.map(\.id) { return }
         let ranks = Dictionary(
             uniqueKeysWithValues: sorted.enumerated().compactMap { rank, place in
                 state.entries[place.id].map { ($0.local, rank) }

@@ -368,6 +368,29 @@ extension AppTests {
             #expect(hosts(mac) == last && hosts(phone) == last)
         }
 
+        @Test func switchingDatabasesUploadsUneditedServersAndPreservesTheirOrder() throws {
+            let development = FakeCloud()
+            let production = FakeCloud()
+            let servers = ["a", "b", "c", "d"].map { SavedServer(host: $0) }
+            let mac = try Device(production, servers)
+            let debug = ServerSync(list: mac.list, folder: mac.folder, environment: .development)
+            debug.start()
+            debug.change { $0.isMerged = true }
+            #expect(!development.send(debug))
+            #expect(development.ids.count == 4)
+
+            let phone = try Device(production, Array(servers.dropFirst()))
+            phone.synchronize()
+            mac.restart()
+            #expect(!mac.sync.state.isMerged)
+            #expect(mac.sync.pending().saves.isEmpty)
+            mac.synchronize()
+            phone.synchronize()
+            #expect(production.ids == development.ids)
+            #expect(hosts(mac) == "abcd" && hosts(phone) == "abcd")
+            #expect(production.texts.count == 4)
+        }
+
         @Test func newOnesComeAfterThoseInTheCloud() throws {
             let cloud = FakeCloud()
             let (mac, phone) = (
