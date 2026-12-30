@@ -16,7 +16,7 @@
     <PublishReadyToRun Condition="'$(Configuration)' == 'Release'">true</PublishReadyToRun>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <!-- The public half of the key that updates are signed with. Scripts\release.ps1 makes it. -->
-    <StarportUpdateKey></StarportUpdateKey>
+    <StarportUpdateKey>f73H+2VGurIE3AWQ+ln8E0QrOE3hy5b3ulmyo4AwQ9Q=</StarportUpdateKey>
     <!-- Where the app looks for updates. Only Scripts\release.ps1 sets this. All other builds never look. -->
     <StarportFeedUrl></StarportFeedUrl>
   </PropertyGroup>
