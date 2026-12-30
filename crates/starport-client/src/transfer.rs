@@ -933,11 +933,18 @@ impl Transfer {
                 *lock(&item.attempt) = None;
             }
             item.is_started.store(false, SeqCst);
-            item.set(state);
-            let was_last = transfer.running.fetch_sub(1, SeqCst) == 1;
-            let is_over = match &transfer.queued {
-                Some(queued) => was_last && queued.settle(&transfer, None),
-                None => was_last,
+            let is_over = if let Some(queued) = &transfer.queued {
+                item.set(state);
+                transfer.running.fetch_sub(1, SeqCst) == 1 && queued.settle(&transfer, None)
+            } else {
+                // An ended() waiter can retry immediately. Count this attempt out before
+                // exposing its final state, while holding the state lock.
+                let mut was_last = false;
+                item.state.send_modify(|current| {
+                    *current = state;
+                    was_last = transfer.running.fetch_sub(1, SeqCst) == 1;
+                });
+                was_last
             };
             (transfer.on_end)(&item, is_over);
         });
